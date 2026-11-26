@@ -1,5 +1,34 @@
 # 测试结果
 
+## 2026-11-26 · 1.13.1 手电筒与双人庇护帐
+
+- 根工程和 SCIE-Port 的 `Test-Environment.ps1` 均通过。用 `dotnet build SCIE-Port/src/SCIEPort/SCIEPort.csproj -c Release --nologo -v:q -p:NoWarn=1591` 针对固定 Windows `Net_x25.01.17` 编译，0 警告、0 错误。
+- `Test-Flashlight.ps1` 调用原生 `ComponentFirstPersonModel.Update`。旧 DLL 在第 2 秒的电量更新触发换持物动画。修复版验证扣电到耗尽期间模型立即接收新值且无换持物动画，普通物品切换仍沿用原生动画，空电保留物品。
+- `Test-MountainShelter.ps1` 通过 1791 项。旧 DLL 无法在点击位置中心被挡、旁侧有合适占地的用例搭起帐篷。修复版经 `ComponentMiner.Use` 识别原生地面点击，选择合法占地。离线主机执行原生选槽包后处理搭帐，远端原生输入重放期间无额外搭建。持折叠帐仍可开合已展开的帐门。既有遮挡、跨区块、施工中断恢复、库存和睡眠用例通过。
+- 书柜注册、五分类及物品栏 396 项、钓鱼 2526 项、野生生物原生模型和数据库 157 项、墓室装饰原生导入均通过。云天书典通过 627 项核心和 36,142 项 Windows 固定目标检查。
+- Android 7723 实际触屏与真实多人房间 **待验证**。本次交付为 Release 编译与源码修复。
+
+## 2026-11-26 · 1.13.0 苔背巨龟和云翼巨鳐
+
+- 根目录与 SCIE-Port 的 Test-Environment.ps1 使用 E:/SCNET/SCNETx25.01.17，通过固定环境和原生 ID 检查。执行 dotnet build SCIE-Port/src/SCIEPort/SCIEPort.csproj -c Release -p:SCNetGameDir=E:/SCNET/SCNETx25.01.17，0 警告、0 错误。
+- Test-WildlifeAssets.py 检查 8878 个三角形和实际尺寸。Test-Wildlife.ps1 通过 157 项原生数据库和生境检查，包括巨龟浅水路径及断崖、巨鳐降落净空与未加载区块、新编号和创造栏变体。生态规则通过 11133 项，XDB 静态检查通过。
+- 按实际模型制作同尺度预览。Android 7723、真实联机及游戏内刷新密度和动作观感待实测。[大型野生生物](LARGE-WILDLIFE.md)
+
+## 2026-11-26 · 1.12.0 野外沙蝎和招潮蟹
+
+- 在 Git 暂存快照执行 powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir E:/SCNET/SCNETx25.01.17。固定环境、Release 完整回归和 .netmod 内容校验通过。版本包 SHA-256 为 c6cf66317af88878cc1b2fbfcca419a67d335f27067fde746215c860bb820dba。
+- python SCIE-Port/scripts/Test-WildlifeAssets.py 通过 5150 项三角形检查，核对两种生物的着地高度和静止尺寸。
+- dotnet run --project SCIE-Port/tests/SCIEPort.Ecology.Tests -c Release 通过 11127 项生态规则检查。Test-Wildlife.ps1 使用固定目标引擎导入 14 骨骼沙蝎和 11 骨骼招潮蟹，另通过 126 项有效数据库、生境、命中、鱼饵和网络注册检查。
+- 用实际导出的 DAE 制作同比例预览。Android 7723 画面、触屏命中、野外刷新频率和真实联机待实测。[尺寸及首测入口](WILD-ARTHROPODS.md)
+
+## 2026-11-26 · 1.11.0 手电筒
+
+- 固定 Windows `Net_x25.01.17` 的根工程与 SCIE-Port 两套 `Test-Environment.ps1` 均通过。游戏 SHA-256 为 `3D14B8D698546F13E66FBF49DBCFAC45A2CDDFC97709D738050DF2E1CC74A7AD`，Engine SHA-256 为 `98F2035B98129259567E39ECAC46638226B46A842D3062D83AA934716E770694`。从主线与手电筒改动的独立快照执行 `dotnet build <SCIEPort.csproj> -c Release --nologo -v:q -p:NoWarn=1591`，0 警告、0 错误。
+- `Test-Flashlight.ps1 -GameDir E:/SCNET/SCNETx25.01.17 -AssemblyPath <SCIEPort.dll>` 通过物品注册、300 档电量、熄灭、暂停、存档值、原生合成、原生槽位读写、客户端只读、请求包往返及三个着色器补丁检查。`Test-Database.ps1` 通过 XDB 继承和合并检查。
+- 固定目标 Engine 的独立 GPU 场景编译三对原生地形着色器，调用实际补丁与绘制方法检查光束中心变亮、纹理颜色、边缘、距离和深度遮挡。手电筒模型及开关时的灯头像素均通过读回检查。
+- 云天书典通过 627 项核心和 30,328 项固定目标检查。物品栏 387 项、书柜注册、钓鱼 2,526 项及 API 检查通过。墓室装饰 20 个模型和图集经目标引擎导入，886 与 947 独立注册。
+- Android 7723 触屏、多人实际房间和长时间帧耗 **待验证**。本次验证针对 Release 编译输出。
+
 ## 2026-11-24 · 1.10.5 法老主墓室
 
 - `python SCIE-Port/scripts/New-PyramidDecorAssets.py` 生成 20 个模型和 512×512 墓室图集。静态几何与 `Test-PyramidDecor.ps1` 原生导入通过，合计 16,783 三角形，检查了各部件边界、UV、绕序和原点。

@@ -377,6 +377,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Pyramid, Tide Palace or volcano target terrain
 if ($LASTEXITCODE -ne 0) { throw 'Pyramid decor assets or block registration failed.' }
 & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Test-SaltCrafting.ps1') -GameDir $GameDir -AssemblyPath (Join-Path $build 'SCIEPort.dll')
 if ($LASTEXITCODE -ne 0) { throw 'Salt crafting target block checks failed.' }
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Test-Flashlight.ps1') -GameDir $GameDir -AssemblyPath (Join-Path $build 'SCIEPort.dll')
+if ($LASTEXITCODE -ne 0) { throw 'Flashlight target tests failed.' }
 & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Test-HomeNative.ps1') -GameDir $GameDir -AssemblyPath (Join-Path $build 'SCIEPort.dll')
 if ($LASTEXITCODE -ne 0) { throw 'Home target-native legacy storage and footprint checks failed.' }
 & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Test-MountainShelter.ps1') -GameDir $GameDir -AssemblyPath (Join-Path $build 'SCIEPort.dll')
@@ -916,12 +918,16 @@ try {
         'Assets/Database/OffroadVehicles.xdb',
         'Assets/Database/Tanks.xdb',
         'Assets/Database/Creatures.xdb',
+        'Assets/Database/WildArthropods.xdb',
+        'Assets/Database/LargeWildlife.xdb',
         'Assets/Database/Crops.xdb',
         'Assets/Database/Bamboo.xdb',
         'Assets/Database/Geology.xdb',
         'Assets/Database/TidePalace.xdb',
         'Assets/Database/Pyramid.xdb',
         'Assets/Database/MountainShelter.xdb',
+        'Assets/Database/Flashlight.xdb',
+        'Assets/Blocks/Flashlight.csv',
         'Assets/Database/PyramidGuardians.xdb',
         'Assets/Database/Scenery.xdb',
         'Assets/Models/PyramidMummy.dae',
@@ -956,6 +962,12 @@ try {
         'Assets/Models/Chicken.dae',
         'Assets/Models/Cat.dae',
         'Assets/Textures/WildlifePalette.png',
+        'Assets/Textures/WildArthropods.png',
+        'Assets/Textures/LargeWildlife.png',
+        'Assets/Models/MossbackTurtle.dae',
+        'Assets/Models/CloudwingRay.dae',
+        'Assets/Models/SandScorpion.dae',
+        'Assets/Models/FiddlerCrab.dae',
         'Assets/Models/Helicopter.dae',
         'Assets/Models/Stormhammer.dae',
         'Assets/Models/ThunderSpear.dae',

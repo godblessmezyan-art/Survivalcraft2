@@ -20,6 +20,7 @@ using SCIEPort.Features.Stormhammer;
 using SCIEPort.Features.Gungnir;
 using SCIEPort.Features.FourSaints;
 using SCIEPort.Features.Fishing;
+using SCIEPort.Features.Flashlight;
 using SCIEPort.Features.TidePalace;
 using SCIEPort.Features.Pyramid;
 using SCIEPort.Features.MountainShelter;
@@ -31,6 +32,9 @@ namespace SCIEPort.Mod
     public sealed class SCIEPortLoader : ModLoader
     {
         private static bool s_networkPackageRegistered;
+
+        /// <inheritdoc />
+        public override int GetMaxInstancesCount() => ComponentWildArthropodModel.MaxBones;
 
         /// <inheritdoc />
         public override void __ModInitialize()
@@ -58,6 +62,9 @@ namespace SCIEPort.Mod
                 PackageManager.RegisterPackage(new TidePalacePackage());
                 PackageManager.RegisterPackage(new PyramidPackage());
                 PackageManager.RegisterPackage(new MountainShelterPackage());
+                PackageManager.RegisterPackage(new ArthropodStingPackage());
+                PackageManager.RegisterPackage(new LargeWildlifePosePackage());
+                PackageManager.RegisterPackage(new FlashlightPackage());
                 s_networkPackageRegistered = true;
             }
 
@@ -145,6 +152,9 @@ namespace SCIEPort.Mod
                 behavior?.PrepareAwakenedMelee(target, attacker, hitPoint, ref attackPower, isMeleeAttack);
                 attacker.Project.FindSubsystem<SubsystemExcalibur>(false)?.PrepareMelee(target,attackingPlayer,attackPower,isMeleeAttack);
             }
+            if (CommonLib.WorkType != WorkType.Client && attackPower > 0f &&
+                target?.Entity.FindComponent<ComponentMossbackTurtle>(false)?.Guarding == true)
+                attackPower *= .55f;
             PyramidGuardianSkills.OnAttackBody(target, attacker, ref attackPower, isMeleeAttack);
             return false;
         }
