@@ -10,8 +10,12 @@ $portRoot = Split-Path -Parent $PSScriptRoot
 if (-not $PackageOnly) {
     & dotnet build (Join-Path $portRoot 'tests/SCIEPort.Blueprints.Tests/SCIEPort.Blueprints.Tests.csproj') -c Release "-p:SCNetGameDir=$GameDir" --nologo
     if ($LASTEXITCODE -ne 0) { throw 'Tiangong tests did not build.' }
-    & (Join-Path $portRoot 'tests/SCIEPort.Blueprints.Tests/bin/Release/net472/SCIEPort.Blueprints.Tests.exe') $GameDir ([IO.Path]::GetFullPath($AssemblyPath))
+    $fixture=Join-Path $portRoot 'tests/SCIEPort.Blueprints.Tests/bin/Release/net472/SCIEPort.Blueprints.Tests.exe'
+    $assembly=[IO.Path]::GetFullPath($AssemblyPath)
+    & $fixture $GameDir $assembly
     if ($LASTEXITCODE -ne 0) { throw 'Tiangong native/network/terrain checks failed.' }
+    & $fixture $GameDir $assembly --blueprint (Join-Path $portRoot 'blueprints/azure-palace/azure-fairy-palace.json')
+    if ($LASTEXITCODE -ne 0) { throw 'Azure Palace construction or modular placement checks failed.' }
 }
 if ($Package) {
     Add-Type -AssemblyName System.IO.Compression.FileSystem

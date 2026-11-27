@@ -5,8 +5,8 @@ namespace SCIEPort.Features.Blueprints
     /// <summary>Single-cell, non-storage furniture only. Paired and entity-backed items stay excluded.</summary>
     internal static class HomeBlueprintRules
     {
-        internal static readonly string[] Types = { "BookshelfBlock", "BookPileBlock", "HomeSofaBlock", "HomeCoffeeTableBlock" };
-        internal static int Id(string type) => type == "BookshelfBlock" ? HomeRules.Bookshelf : type == "BookPileBlock" ? HomeRules.BookPile : type == "HomeSofaBlock" ? HomeRules.Sofa : type == "HomeCoffeeTableBlock" ? HomeRules.Table : -1;
+        internal static readonly string[] Types = { "BookshelfBlock", "BookPileBlock", "HomeSofaBlock", "HomeCoffeeTableBlock", "HomeSinkBlock" };
+        internal static int Id(string type) => type == "BookshelfBlock" ? HomeRules.Bookshelf : type == "BookPileBlock" ? HomeRules.BookPile : type == "HomeSofaBlock" ? HomeRules.Sofa : type == "HomeCoffeeTableBlock" ? HomeRules.Table : type == "HomeSinkBlock" ? HomeRules.Sink : -1;
         internal static bool Valid(string type, int data)
         {
             int id = Id(type);

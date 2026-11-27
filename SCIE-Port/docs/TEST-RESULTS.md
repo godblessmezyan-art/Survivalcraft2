@@ -1,5 +1,12 @@
 # 测试结果
 
+## 2026-11-26 · 1.14.0 蔚蓝童话宫殿
+
+- 使用 Windows `D:/Games/SCNET-x25.01.17` 执行 `SCIE-Port/scripts/Test-Environment.ps1` 和 `SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -OutputDir SCIE-Port/artifacts/azure-palace-1.14.0`。固定程序集指纹与 ABI 检查、Release 编译及统一包资源验证通过。统一包与版本副本均为 14,063,481 字节，SHA-256 为 `5D25C1F652704C62ABDB113E4044694C29767F01432A39EAB24BC4116C01B495`。
+- 107 个建筑外观共 856 个几何状态通过碰撞盒、顶点、绕序、UV 和镜像检查，单状态最多 540 个三角形。原生图像加载验证 64×16 图集。书典、书柜、五分类和钓鱼的现有构建检查通过。
+- 整合版与 11 个模块均以包内同构建的 SCIEPort.dll 通过 `Test-BlueprintJson.ps1`。内存地形夹具验证了全部八种朝向与镜像的模块装配，以及整合版在三种角色中的 24 组施工与撤销。写入峰值 32 格每帧，取消、异常回滚、边界与默认占用保护通过。
+- Windows 固定版隔离客户端启动到了主菜单。宫殿游戏内画面、Android 7723、真实联机与人工还原度评分 **待验证**，由用户执行。离线渲染文件用于检查轮廓和构件位置。[宫殿专项](AZURE-FAIRY-PALACE.md)
+
 ## 2026-11-26 · 1.13.1 手电筒与双人庇护帐
 
 - 根工程和 SCIE-Port 的 `Test-Environment.ps1` 均通过。用 `dotnet build SCIE-Port/src/SCIEPort/SCIEPort.csproj -c Release --nologo -v:q -p:NoWarn=1591` 针对固定 Windows `Net_x25.01.17` 编译，0 警告、0 错误。

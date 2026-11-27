@@ -67,6 +67,8 @@ namespace SCIEPort.Features.Blueprints
         private void UpdateCurrent()
         {
             Blueprint bp=runtime.ClipboardBlueprint;
+            clear = bp == null || !bp.PlacementAnchor.HasValue;
+            clearButton.Text = "清障：" + (clear ? "开启" : "关闭");
             string error=runtime.QuickValidate(bp);
             current.Text=bp==null ? "当前蓝图：无" : bp.Name+"\n"+bp.SizeX+" × "+bp.SizeY+" × "+bp.SizeZ+" · "+bp.CellCount+" 格"+(bp.FurniturePlacements.Count>0?" · "+bp.FurniturePlacements.Count+" 件家具":"")+(error==null?"":"\n"+error);
             if(bp!=null) name.Text=bp.Name ?? "";

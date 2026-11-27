@@ -4,7 +4,11 @@ namespace SCIEPort.Features.Architecture
     internal static class ArchitectureRules
     {
         internal const int Roof = 1014, Timber = 1015, Window = 1016, Lantern = 1017, Tea = 1018, Garden = 1019, Telescope = 1020;
-        internal static readonly string[] Types = { "AncientRoofBlock", "AncientTimberBlock", "AncientWindowBlock", "AncientLanternBlock", "AncientTeaBlock", "AncientGardenBlock", "AncientTelescopeBlock" };
+        internal static readonly string[] Types = {
+            "AncientRoofBlock", "AncientTimberBlock", "AncientWindowBlock", "AncientLanternBlock", "AncientTeaBlock", "AncientGardenBlock", "AncientTelescopeBlock",
+            "AzureBedBlock", "AzureRoofBlock", "AzureFinialBlock", "AzureStoneworkBlock", "AzureGlazingBlock", "AzureSalonBlock", "AzureBotanicalBlock",
+            "AzureLightingBlock", "AzureCabinetryBlock", "AzureCanopyBlock", "AzureStairBlock"
+        };
         private static readonly string[][] Names = {
             new[] { "叠瓦坡面", "屋脊", "平檐", "翘檐", "转角檐", "封边坡面" },
             new[] { "木柱", "横梁", "檐下托木", "木斜撑", "木栏" },
@@ -14,17 +18,21 @@ namespace SCIEPort.Features.Architecture
             new[] { "樱花枝", "垂藤", "盆竹", "花盆" },
             new[] { "望远镜" }
         };
-        internal static bool Owns(int id) => id >= Roof && id <= Telescope;
+        private static int Slot(int id) => id >= Roof && id <= Telescope ? id - Roof :
+            AzureArchitecture.Owns(id) ? Names.Length + id - AzureArchitecture.Bed : -1;
         internal static int Id(string type)
         {
-            for (int i = 0; i < Types.Length; i++) if (Types[i] == type) return Roof + i;
+            for (int i = 0; i < Types.Length; i++)
+                if (Types[i] == type) return i < Names.Length ? Roof + i : AzureArchitecture.Bed + i - Names.Length;
             return -1;
         }
-        internal static int Variants(int id) => Owns(id) ? Names[id - Roof].Length : 0;
+        internal static int Variants(int id) => Slot(id) < 0 ? 0 : Forms(id).Length;
+        private static string[] Forms(int id) => AzureArchitecture.Owns(id) ? AzureArchitecture.Names[id - AzureArchitecture.Bed] : Names[id - Roof];
         internal static int Variant(int data) => (data >> 3) & 7;
-        internal static bool Valid(int id, int data) => Owns(id) && data >= 0 && data < 64 && Variant(data) < Variants(id);
+        internal static bool Valid(int id, int data) => data >= 0 && data < 64 && Variant(data) < Variants(id);
         internal static int Normalize(int id, int data) => Valid(id, data) ? data : 0;
-        internal static string Name(int id, int data) => Names[id - Roof][Variant(Normalize(id, data))];
+        internal static string Name(int id, int data) => Forms(id)[Variant(Normalize(id, data))];
+        internal static int Light(int id, int data) => id == Lantern ? 12 : AzureArchitecture.Light(id, Variant(Normalize(id, data)));
         // Rotation follows native positive Y rotation; blueprint rotation is its inverse.
         internal static int Rotate(int data, int steps) => (data & ~3) | (((data & 3) - steps % 4 + 4) & 3);
         internal static int Mirror(int data) => ((data & ~3) | ((-data) & 3)) ^ 4;

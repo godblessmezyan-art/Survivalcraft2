@@ -1,6 +1,7 @@
 using System;
 using Engine;
 using Game;
+using SCIEPort.Features.Architecture;
 
 namespace SCIEPort.Features.Home
 {
@@ -8,14 +9,22 @@ namespace SCIEPort.Features.Home
     {
         internal const int MaxSeats = 64;
         internal const float SittingWidth = .42f;
-        internal static bool IsSeat(int id) => id == HomeRules.Sofa || id == HomeRules.Dining;
-        internal static int Count(int id) => id == HomeRules.Dining ? 2 : id == HomeRules.Sofa ? 1 : 0;
+        internal static bool IsSeat(int id) => id == HomeRules.Sofa || id == HomeRules.Dining || id == AzureArchitecture.Salon;
+        internal static bool IsSeatValue(int value)
+        {
+            int id = Terrain.ExtractContents(value), data = Terrain.ExtractData(value);
+            return id == AzureArchitecture.Salon ? AzureArchitecture.IsSeat(data) :
+                IsSeat(id) && data == HomeRules.Normalize(id, data);
+        }
+        internal static int Count(int id) => id == HomeRules.Dining ? 2 : IsSeat(id) ? 1 : 0;
         internal static bool Finite(Vector3 v) => !float.IsNaN(v.X) && !float.IsInfinity(v.X) && !float.IsNaN(v.Y) && !float.IsInfinity(v.Y) && !float.IsNaN(v.Z) && !float.IsInfinity(v.Z);
         internal static bool Valid(Point3 p) => p.Y > 0 && p.Y < 255 && Math.Abs((long)p.X) <= 1048576 && Math.Abs((long)p.Z) <= 1048576;
         internal static bool Newer(uint value, uint old) => value != old && unchecked((int)(value - old)) > 0;
         internal static Vector3 Position(Point3 root, int value, int seat)
         {
             int id = Terrain.ExtractContents(value), data = Terrain.ExtractData(value), variant = HomeRules.Variant(data);
+            if (id == AzureArchitecture.Salon)
+                return Transform(root, data, new Vector3(.5f, variant == 4 ? .50f : .56f, .42f));
             float x = variant == 1 || variant == 4 ? .57f : variant == 3 ? .43f : .5f;
             Vector3 local = id == HomeRules.Dining ? new Vector3(seat == 0 ? .33f : 1.67f, .49f, 1f) : new Vector3(x, .54f, .42f);
             return Transform(root, data, local);

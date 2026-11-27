@@ -1,0 +1,594 @@
+"""Generate the Azure Fairy Palace and disjoint Tiangong modules from one cell scene."""
+import argparse
+import hashlib
+import json
+from collections import Counter, deque
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+DATUM = (20, 0, -2)
+ROOM_HEIGHTS = (3, 10, 17, 24)
+DIRECTIONS = {(0, 1): 0, (1, 0): 1, (0, -1): 2, (-1, 0): 3}
+MODULES = {
+    "01": "地基与建筑主体", "02": "知识之塔", "03": "蔷薇之塔", "04": "皇家共享殿堂",
+    "05": "空中观景客厅", "06": "屋顶及尖塔", "07": "外立面艺术构件",
+    "08": "知识之塔室内", "09": "蔷薇之塔室内", "10": "共享殿堂室内", "11": "艺术家具与灯光",
+}
+STONE, ROOF, GLASS, FINIAL, STAIR = ("Azure" + name + "Block" for name in
+                                      ("Stonework", "Roof", "Glazing", "Finial", "Stair"))
+SALON, LIGHT, PLANT, CABINET, BED, CANOPY = ("Azure" + name + "Block" for name in
+                                           ("Salon", "Lighting", "Botanical", "Cabinetry", "Bed", "Canopy"))
+MARBLE, WOOD = "MarbleBlock", "PlanksBlock"
+
+
+class Palace:
+    def __init__(self):
+        self.cells = {}
+        self.stair_routes = []
+        self.room_entries = {}
+
+    def place(self, module, x, y, z, key, family=None, data=0):
+        assert 0 <= x <= 40 and 0 <= y <= 44 and 0 <= z <= 40, (x, y, z, key)
+        cell = {"key": key}
+        if family:
+            cell.update(f=family, d=data)
+        self.cells[x, y, z] = (module, cell)
+
+    def detail(self, module, x, y, z, key, variant, rotation=0, mirror=False):
+        self.place(module, x, y, z, key, "detail", variant * 8 + rotation + 4 * mirror)
+
+    def clear(self, x, y, z):
+        self.cells.pop((x, y, z), None)
+
+    def floor(self, module, points, y, key=MARBLE):
+        for x, z in points:
+            self.place(module, x, y, z, key)
+
+    def window(self, module, x, y, z, dx, dz, floors=2, rotation=0, stained=False):
+        # A quarter turn or reflection transforms both the window positions and its half-arch DATA.
+        for side in range(2):
+            a, c = x + side * dx, z + side * dz
+            for dy in range(floors):
+                variant = 7 if stained and dy == 1 else 6 if dy == 0 else 0
+                self.detail(module, a, y + dy, c, GLASS, variant, rotation)
+            self.detail(module, a, y + floors, c, GLASS, 2, rotation, bool(side))
+            self.detail(module, a, y + floors + 1, c, GLASS, 1, rotation, bool(side))
+
+    def steps(self, module, start, direction, count, width=1, variant=0):
+        x, y, z = start
+        dx, dz = direction
+        rotation = DIRECTIONS[direction]
+        for rise in range(1, count + 1):
+            for lane in range(width):
+                a, c = x + dx * rise + dz * lane, z + dz * rise - dx * lane
+                self.detail(module, a, y + rise, c, STAIR, variant, rotation)
+        self.stair_routes.append((start, direction, count, width, module))
+
+    def portal(self, x, y, z, xs, zs, height):
+        for i in range(xs):
+            for j in range(zs):
+                for h in range(height):
+                    self.clear(x + i, y + h, z + j)
+
+
+def rect(x1, x2, z1, z2):
+    return [(x, z) for x in range(x1, x2 + 1) for z in range(z1, z2 + 1)]
+
+
+def octagon(cx, cz, rx, rz, cut):
+    return {(x, z) for x, z in rect(cx - rx, cx + rx, cz - rz, cz + rz)
+            if abs(x - cx) + abs(z - cz) <= rx + rz - cut}
+
+
+def outline(points):
+    return {(x, z) for x, z in points
+            if any((x + dx, z + dz) not in points for dx, dz in DIRECTIONS)}
+
+
+def inward(x, z, cx, cz, rx, rz):
+    if abs(x - cx) / max(1, rx) > abs(z - cz) / max(1, rz):
+        return 3 if x > cx else 1
+    return 2 if z > cz else 0
+
+
+def carpet(p, module, x1, x2, y, z1, z2, center, border):
+    for x, z in rect(x1, x2, z1, z2):
+        p.place(module, x, y, z, "CarpetBlock", "carpet",
+                border if x in (x1, x2) or z in (z1, z2) else center)
+
+
+def foundations(p):
+    hall = set(rect(8, 32, 7, 22))
+    towers = octagon(34, 31, 6, 7, 3) | octagon(8, 31, 8, 7, 4)
+    portico = {(x, z) for x, z in rect(10, 30, 0, 7) if abs(x - 20) <= 7 + z // 2}
+    apron = {(x, z) for x, z in rect(0, 40, 6, 40)
+             if any((x + dx, z + dz) in hall | towers for dx, dz in ((0,0),(1,0),(-1,0),(0,1),(0,-1)))}
+    p.floor("01", apron | portico, 0)
+    p.floor("01", hall | towers | set(rect(11, 12, 22, 24)) | set(rect(31, 32, 22, 24)), 3)
+    for y in (1, 2):
+        p.floor("01", outline(hall | towers), y)
+    for x, z in rect(16, 24, 4, 7):
+        p.detail("01", x, 3, z, STAIR, 3)
+    for x, z in ((13, 0), (27, 0)):
+        p.detail("07", x, 1, z, STONE, 3)
+        p.detail("11", x, 2, z, LIGHT, 7)
+    p.steps("01", (13, 0, 0), (0, 1), 3, 3)
+    p.steps("01", (25, 0, 0), (0, 1), 3, 3)
+    for x in (*range(13,16), *range(25,28)):
+        for z in range(2,5):
+            for y in range(1,min(z,3)):
+                p.place("01",x,y,z,MARBLE)
+    p.floor("01", rect(13, 27, 4, 4), 3)
+    p.floor("01", rect(13, 27, 5, 6), 3)
+    for a in (12, 28):
+        p.steps("07", (a, 0, 0), (0, 1), 3, variant=2)
+    for x in (15,18,22,25):
+        for y in (1,2):
+            p.detail("07",x,y,4,STONE,3 if y == 1 else 2)
+
+
+def tower_stairs(p, module, cx, cz):
+    # A five-cell square stairwell with alternating two-flight half turns.
+    for floor_index, floor_y in enumerate(ROOM_HEIGHTS[:-1]):
+        sense = 1 if floor_index % 2 == 0 else -1
+        a = (cx - 2 * sense, cz - 2 * sense)
+        b = (cx + 2 * sense, cz - 2 * sense)
+        p.steps(module, (a[0], floor_y, a[1]), (sense, 0), 3, variant=1)
+        p.detail(module, b[0], floor_y + 3, b[1], STAIR, 3)
+        p.steps(module, (b[0], floor_y + 3, b[1]), (0, sense), 4, variant=1)
+        for d in range(4):
+            for y in range(max(floor_y + 6, floor_y + 4 + d), floor_y + 8):
+                p.clear(b[0], y, b[1] + d * sense)
+        # Keep a column under the inside of the landing, out of the tread route.
+        for y in range(floor_y + 1, floor_y + 4):
+            p.detail(module, cx + sense, y, cz - sense, STONE, 1)
+
+
+def tower(p, knowledge):
+    cx, cz, rx, rz, cut = (34, 31, 6, 7, 3) if knowledge else (8, 31, 8, 7, 4)
+    module, interior = ("02", "08") if knowledge else ("03", "09")
+    footprint = octagon(cx, cz, rx, rz, cut)
+    walls = outline(footprint)
+    for y in ROOM_HEIGHTS[1:]:
+        p.floor(module, footprint, y, WOOD if y != 24 else MARBLE)
+    for x, z in walls:
+        r = inward(x, z, cx, cz, rx, rz)
+        face_coordinate = x - cx if r in (0, 2) else z - cz
+        for y in range(4, 29):
+            if y in (9, 16, 23, 28):
+                p.detail("07", x, y, z, STONE, 4, r)
+            elif y in (10, 17, 24):
+                p.place(module, x, y, z, MARBLE)
+            elif face_coordinate in (-3, 3) or (abs(x-cx) + abs(z-cz) == rx+rz-cut and y % 7 in (4,5,6,0,1)):
+                p.detail("07", x, y, z, STONE, 2 if y in (8, 15, 22, 27) else 0, r)
+            elif y in (6, 13, 20, 26) and (x+z) % 2 == 0:
+                p.detail("07", x, y, z, STONE, 7, r)
+            else:
+                p.place(module, x, y, z, MARBLE)
+    for floor_y in ROOM_HEIGHTS:
+        h = 1 if floor_y == 24 else 2
+        for tx, tz, dx, dz, r in (
+            (cx-1,cz-rz,1,0,0), (cx,cz+rz,-1,0,2),
+            (cx-rx,cz,0,-1,1), (cx+rx,cz-1,0,1,3),
+        ):
+            p.window("07", tx, floor_y + 1, tz, dx, dz, h, r, stained=knowledge)
+    # All four sides receive a narrower run of windows along the sloped shoulders.
+    for x, z in walls:
+        if abs(x - cx) + abs(z - cz) != rx + rz - cut:
+            continue
+        r = inward(x, z, cx, cz, rx, rz)
+        if (x + z) % 2 == 0:
+            for y in (6, 13, 20, 26):
+                p.detail("07", x, y, z, GLASS, 5 if not knowledge and y == 6 else 7, r)
+    for fy in (10, 17, 24) if not knowledge else (10, 17):
+        # Usable ring on clear sides. The bridge doorway takes the inner side at gallery height.
+        skirt = octagon(cx, cz, rx, rz+2, cut)
+        railing = outline(skirt)
+        for x, z in skirt - footprint:
+            p.detail("07", x, fy, z, STAIR, 4 if not knowledge else 3)
+            if (x,z) not in railing:
+                continue
+            r = inward(x,z,cx,cz,rx,rz+2)
+            if (x + z) % (3 if knowledge else 2) == 0 and (x,z) != (cx+2,cz+rz+2):
+                p.detail("07", x, fy + 1, z, PLANT, (x + z) & 1, r)
+                for dy in (1,2):
+                    p.detail("07", x, fy-dy, z, PLANT, 3, r)
+            else:
+                p.detail("07", x, fy + 1, z, STONE, 5, r)
+        # One portal at each balcony, on the rear side of the tower.
+        p.portal(cx + 2, fy + 1, cz+rz, 1, 1, 2)
+        p.place(module, cx+2, fy+1, cz+rz, "WoodenDoorBlock", "door", 0)
+        # Preserve clear standing space on the accessible part of the balcony.
+        p.floor(module, [(cx+2,cz+rz)], fy)
+    tx = 31 if knowledge else 11
+    for fy in (3, 10):
+        p.portal(tx, fy+1, 22, 2, 3, 3)
+        p.floor(module, rect(tx, tx+1, 22, 24), fy)
+    tower_stairs(p, interior, cx, cz)
+    side = cx - rx if knowledge else cx + rx
+    p.portal(side, 15, 29, 1, 3, 5)
+    p.floor(module,rect(side,side,29,31),14)
+    p.steps(interior, (side+5 if knowledge else side-5, 10, 29 if knowledge else 31),
+            (-1,0) if knowledge else (1,0), 4,3,1)
+    tower_roof(p, knowledge, cx, cz, rx, rz, cut)
+    decorate_tower(p, knowledge, cx, cz)
+    for i, y in enumerate(ROOM_HEIGHTS):
+        p.room_entries[module, i + 1] = [cx, y + 1, cz - 3]
+
+
+def tower_roof(p, knowledge, cx, cz, rx, rz, cut):
+    # The upper room is under a continuous structural ceiling; exterior courses are separate.
+    p.floor("06", octagon(cx, cz, rx - 1, rz - 1, max(1, cut - 1)), 29, MARBLE)
+    if knowledge:
+        for layer in range(12):
+            y = 29 + layer
+            a = max(1, rx - layer // 2)
+            c = max(1, rz - (layer * 2 + 1) // 3)
+            ring = outline(octagon(cx, cz, a, c, max(0, cut - layer // 3)))
+            for x, z in ring:
+                r = inward(x,z,cx,cz,a,c)
+                edge = abs(x-cx) == a and abs(z-cz) == c
+                p.detail("06", x, y, z, ROOF, 3 if edge else layer % 2, r)
+            inner = octagon(cx,cz,max(0,a-1),max(0,c-1),max(0,cut-layer//3-1))
+            for x,z in outline(inner):
+                p.detail("06",x,y,z,ROOF,7,inward(x,z,cx,cz,a,c))
+        p.detail("06",cx,40,cz,FINIAL,0)
+        for y, v in enumerate((0, 3, 1, 2), 41):
+            p.detail("06", cx, y, cz, FINIAL, v)
+        for dx, dz in ((-4,-4),(4,-4),(-4,4),(4,4)):
+            for y, v in ((29, 0), (30, 6), (31, 3), (32, 2)):
+                p.detail("06", cx + dx, y, cz + dz, FINIAL, v)
+            p.detail("11", cx+dx, 28, cz+dz, LIGHT, 7)
+    else:
+        for layer, size in enumerate((7, 6, 4, 3, 1)):
+            for x, z in outline(octagon(cx, cz, size, size, min(3, size))):
+                r = inward(x,z,cx,cz,size,size)
+                p.detail("06", x, 29+layer, z, ROOF, 6 if layer <= 1 else 2, r)
+        for dx, dz in ((-6,0),(6,0),(0,-6),(0,6),(-4,-4),(4,-4),(-4,4),(4,4)):
+            r = inward(cx+dx,cz+dz,cx,cz,6,6)
+            p.detail("06", cx+dx, 30, cz+dz, FINIAL, 4, r)
+            p.detail("06", cx+dx, 31, cz+dz, FINIAL, 5, r)
+            if dx == 0 or dz == 0:
+                p.detail("11", cx+dx, 32, cz+dz, LIGHT, 7, r)
+        p.detail("06", cx, 33, cz, FINIAL, 3)
+        p.detail("06", cx, 34, cz, FINIAL, 2)
+
+
+def hall(p):
+    for y in range(4, 17):
+        for x,z in outline(set(rect(8,32,7,22))):
+            r = 0 if z == 7 else 2 if z == 22 else 1 if x == 8 else 3
+            if y in (9,16):
+                p.detail("07",x,y,z,STONE,4,r)
+            elif (x in (8,9,16,24,31,32) and z in (7,22)) or (x in (8,32) and z in (11,17)):
+                p.detail("07",x,y,z,STONE,2 if y % 7 == 1 else 0,r)
+            elif y in (5,7,12,14) and (x+z) % 2 == 0:
+                p.detail("07",x,y,z,STONE,7,r)
+            else:
+                p.place("04",x,y,z,MARBLE)
+    # Two long habitable galleries, separated from the central double-height void.
+    gallery = set(rect(8,11,7,22) + rect(29,32,7,22) + rect(8,32,7,9) + rect(8,32,17,22))
+    p.floor("04", gallery, 10)
+    for x,z in rect(12,28,9,9) + rect(12,28,17,17):
+        if not (z == 17 and (12 <= x <= 14 or 26 <= x <= 28)):
+            p.detail("04",x,11,z,STONE,5)
+    for z in range(10,17):
+        for x,r in ((11,1),(29,3)):
+            p.detail("04",x,11,z,STONE,5,r)
+    for x in (12, 26):
+        p.steps("04", (x,3,9), (0,1), 7, 3)
+        for rail in (x-1, x+3):
+            for j in range(1,8):
+                if (rail,3+j,9+j) not in p.cells:
+                    p.detail("04",rail,3+j,9+j,STAIR,2)
+    for h in (5,11):
+        for x in (12,16,23,27):
+            p.window("07",x,h,7,1,0,3 if h == 5 else 2,0,True)
+        for x in (14,18,22,26):
+            p.window("07",x+1,h,22,-1,0,3 if h == 5 else 2,2)
+        for z in (9,13,18):
+            p.window("07",8,h,z+1,0,-1,3 if h == 5 else 2,1,True)
+            p.window("07",32,h,z,0,1,3 if h == 5 else 2,3,True)
+    p.portal(19,4,7,3,1,4)
+    # Double door under a full-height portal, with a clear passage behind both leaves.
+    p.place("04",19,4,7,"WoodenDoorBlock","door",0)
+    p.place("04",20,4,7,"WoodenDoorBlock","door",4)
+    p.detail("07",21,4,7,GLASS,6)
+    p.detail("07",21,5,7,GLASS,0)
+    for x in (17,23):
+        for y in range(4,9):
+            p.detail("07",x,y,6,STONE,3 if y == 4 else 2 if y == 8 else 0)
+        p.detail("07",x,8,5,LIGHT,4)
+    p.window("07",19,7,7,1,0,3,0,True)
+    for x,y,r in ((17,9,0),(18,10,0),(19,11,0),(23,9,2),(22,10,2),(21,11,2)):
+        p.detail("07",x,y,6,STONE,4,r)
+        p.detail("07",x,y+1,6,ROOF,7)
+        p.detail("07",x,y,5,FINIAL,5,r)
+    p.detail("07",20,12,6,STONE,6)
+    p.detail("07",20,13,6,FINIAL,6)
+    p.detail("11",20,14,6,LIGHT,7)
+    for x in (11,31):
+        for y in (4,11):
+            p.portal(x,y,22,2,1,3)
+    for z in range(7,23):
+        for x in range(8,33):
+            p.place("06",x,16,z,MARBLE)
+    for layer in range(4):
+        y = 16 + layer
+        for x in range(8+layer,33-layer):
+            p.detail("06",x,y,6+layer,ROOF,5 if layer == 0 else 2)
+            p.detail("06",x,y,23-layer,ROOF,5 if layer == 0 else 2,2)
+        for z in range(7+layer,23-layer):
+            p.detail("06",8+layer,y,z,ROOF,5 if layer == 0 else 2,1)
+            p.detail("06",32-layer,y,z,ROOF,5 if layer == 0 else 2,3)
+    for x,z in rect(12,28,10,19):
+        p.detail("06",x,19,z,ROOF,4 if z == 15 else 5, 0 if z <= 15 else 2)
+    for x in (9, 16, 24, 31):
+        p.detail("06",x,17,7,FINIAL,6)
+    for x,z in ((20,13),(19,13),(21,13),(20,12),(20,14)):
+        p.detail("11",x,13,z,LIGHT,1 if x == 20 and z == 13 else 2)
+        p.detail("11",x,14,z,LIGHT,3)
+    p.detail("11",20,12,13,LIGHT,0)
+    p.detail("11",20,15,13,LIGHT,3)
+    decorate_hall(p)
+
+
+def bridge(p):
+    # The glazed salon rises over the lower hall roof. A short stair on each tower's
+    # second level approaches the higher deck while preserving the tower's main stair.
+    rise = 4
+    for x in (17,27):
+        for z in (28,32):
+            for y in (11,12,13):
+                p.detail("05",x,y,z,STONE,2 if y == 13 else 1)
+    for x in range(18,27):
+        for z,r in ((27,0),(33,2)):
+            p.detail("05",x,13,z,STONE,4,r)
+    p.floor("05",rect(17,27,27,33),10+rise)
+    for y in range(11+rise,16+rise):
+        for z,r in ((27,0),(33,2)):
+            for x in range(17,28):
+                if x in (17,20,24,27):
+                    p.detail("05",x,y,z,STONE, 3 if y == 11+rise else 2 if y == 15+rise else 0,r)
+                elif y == 11+rise:
+                    p.detail("05",x,y,z,STONE,4,r)
+                else:
+                    p.detail("05",x,y,z,GLASS,4 if y != 15+rise else 7,r)
+        for x,r in ((17,1),(27,3)):
+            for z in (28,32):
+                p.detail("05",x,y,z,STONE,1,r)
+    for z,r in ((27,0),(33,2)):
+        for x in (18,21,25):
+            p.window("05",x if r == 0 else x+1,12+rise,z,1 if r == 0 else -1,0,1,r)
+    p.floor("05",rect(17,27,27,33),16+rise)
+    for x in range(17,28):
+        for y,z,r in ((16,26,0),(16,34,2),(17,27,0),(17,33,2),(18,28,0),(18,32,2)):
+            p.detail("06",x,y+rise,z,ROOF,5 if y == 16 else 2,r)
+        for z in (29,30,31):
+            p.detail("06",x,18+rise,z,ROOF,4 if z == 30 else 5,0 if z <= 30 else 2)
+    carpet(p,"05",19,25,11+rise,29,31,3,5)
+    for x in (21,22):
+        p.place("05",x,11+rise,32,"HomeSofaBlock","home",16)
+    p.detail("05",22,11+rise,31,SALON,2)
+    for x in (18,26):
+        p.detail("11",x,11+rise,28,PLANT,4)
+        p.detail("11",x,13+rise,27,LIGHT,4)
+    p.detail("11",22,15+rise,30,LIGHT,2)
+
+
+def fireplace(p, module, x, y, z, r):
+    sideways = (1,0) if r in (0,2) else (0,1)
+    dx,dz = sideways
+    p.detail(module,x,y,z,CABINET,0,r)
+    for s in (-1,1):
+        p.detail(module,x+s*dx,y,z+s*dz,CABINET,2,r)
+    for s in (-1,0,1):
+        p.detail(module,x+s*dx,y+1,z+s*dz,CABINET,1,r)
+    p.detail("11",x,y+2,z,STONE,6,r)
+
+
+def bedroom(p,module,cx,cz,rose):
+    y = 18
+    bx,bz = cx - 1,cz + 5
+    carpet(p,module,cx-2,cx+2,y,cz+3,cz+6,10 if rose else 3,5)
+    for x in (bx,bx+1):
+        for z,v in ((bz,1),(bz+1,0)):
+            p.detail(module,x,y,z,BED,v+(2 if rose else 0))
+        for z in range(bz,bz+2):
+            p.detail(module,x,y+3,z,CANOPY,2 if rose else 1)
+    for x in (bx-1,bx+2):
+        for z in (bz,bz+1):
+            for level in (y,y+1,y+2):
+                p.detail(module,x,level,z,CANOPY,0)
+        p.detail("11",x,y,cz+4,LIGHT,5)
+    p.detail(module,cx-3,y,cz+2,CABINET,3,1)
+    for y2 in (y,y+1):
+        p.detail(module,cx+3,y2,cz+5,CABINET,7)
+    for x in (cx-3,cx-2,cx,cx+1,cx+2,cx+3):
+        for y2 in (y,y+1,y+2):
+            p.place(module,x,y2,cz+3,WOOD)
+    p.place(module,cx-1,y,cz+3,"WoodenDoorBlock","door",0)
+    p.detail("11",cx,y+4,cz+5,LIGHT,2)
+
+
+def decorate_tower(p, knowledge, cx, cz):
+    m = "08" if knowledge else "09"
+    if knowledge:
+        fireplace(p,m,cx,4,cz+6,0)
+        carpet(p,m,cx-2,cx+2,4,cz+3,cz+5,3,5)
+        p.detail(m,cx,4,cz+4,SALON,2)
+        for x in (cx-2,cx+2):
+            p.place(m,x,4,cz+4,"HomeSofaBlock","home",16+(1 if x < cx else 3))
+        for x in range(cx-3,cx+4):
+            for y in (11,12):
+                p.place(m,x,y,cz+6,"BookshelfBlock","home",2+8*((x+y)%3))
+        for z in (cz+3,cz+4,cz+5):
+            p.place(m,cx-4,11,z,"BookshelfBlock","home",3+8*(z%3))
+        p.detail(m,cx,11,cz+4,SALON,5)
+        p.detail(m,cx,11,cz+5,SALON,4,2)
+        p.place(m,cx+1,12,cz+6,"BookPileBlock","home",16)
+        p.detail("11",cx,14,cz+5,LIGHT,2)
+        p.detail(m,cx,25,cz+5,"AncientTelescopeBlock",0,2)
+        p.detail(m,cx+2,25,cz+5,SALON,5)
+        for x in range(cx-3,cx+4,2):
+            p.detail("11",x,26,cz+7,FINIAL,7,2)
+            p.detail("11",x,25,cz+6,LIGHT,6)
+    else:
+        for x,z in rect(cx-4,cx+4,cz+4,cz+6):
+            if (x-cx) % 2 == 0 and z in (cz+4,cz+6):
+                p.detail(m,x,4,z,PLANT,(x+z)%7)
+        for x in (cx-4,cx+4):
+            p.detail("11",x,7,cz+4,PLANT,2)
+            p.detail("11",x,6,cz+6,LIGHT,4)
+        carpet(p,m,cx-3,cx+3,11,cz+3,cz+6,10,5)
+        for x in (cx-2,cx+2):
+            p.detail(m,x,11,cz+4,SALON,1,1 if x<cx else 3)
+            p.detail(m,x,11,cz+5,SALON,7)
+        p.detail(m,cx,11,cz+4,SALON,2)
+        for x in (cx-3,cx,cx+3):
+            p.detail("11",x,14,cz+5,LIGHT,2)
+        for x in range(cx-4,cx+5):
+            if x % 2 == 0:
+                p.detail(m,x,25,cz+6,PLANT,0)
+        p.detail(m,cx,25,cz+4,SALON,2)
+        p.detail(m,cx+2,25,cz+4,SALON,1)
+    bedroom(p,m,cx,cz,not knowledge)
+    for y in (6,13,20,26):
+        p.detail("11",cx+3,y,cz-5,LIGHT,4,2)
+        p.detail("11",cx-3,y,cz-5,LIGHT,4,2)
+
+
+def decorate_hall(p):
+    carpet(p,"10",17,23,4,8,20,3,5)
+    fireplace(p,"10",31,4,11,3)
+    p.place("10",31,7,11,MARBLE)
+    for z in (11,12):
+        p.place("10",30,4,z,"HomeSofaBlock","home",17)
+    p.detail("10",27,4,8,SALON,2)
+    for z,v in ((8,4),(10,5),(12,4)):
+        p.detail("10",9,4,z,CABINET,v,1)
+    p.place("10",9,4,11,"HomeSinkBlock","home",1)
+    for z in (10,11):
+        p.detail("10",10,4,z,SALON,3)
+    p.detail("10",10,4,9,SALON,4)
+    p.detail("10",10,4,12,SALON,4,2)
+    for x in (10,30):
+        for z in (8,16,20):
+            p.detail("11",x,6,z,LIGHT,4,1 if x == 10 else 3)
+    for x in (14,26):
+        p.detail("11",x,11,20,PLANT,7)
+        p.detail("11",x,14,21,LIGHT,4,2)
+
+
+def verify(p):
+    axes = list(zip(*p.cells))
+    assert tuple((min(a),max(a)) for a in axes) == ((0,40),(0,44),(0,40))
+    for (x,y,z), direction, count, width, owner in p.stair_routes:
+        if owner == "07":  # Decorative outside rails have no tread surface.
+            continue
+        dx,dz = direction
+        for i in range(1,count+1):
+            for lane in range(width):
+                a,c = x+dx*i+dz*lane,z+dz*i-dx*lane
+                assert p.cells[a,y+i,c][1]["key"] == STAIR, (a,y+i,c,owner)
+                for h in (1,2):
+                    assert (a,y+i+h,c) not in p.cells, ("stair headroom",a,y+i+h,c,owner)
+    for pos in p.room_entries.values():
+        assert tuple(pos) not in p.cells, ("room entrance",pos)
+    for x in range(16,29):
+        for z in (29,30,31):
+            if x in (16,17,27,28):
+                for y in (15,16,17,18,19):
+                    assert (x,y,z) not in p.cells, ("bridge approach",x,y,z)
+    for (x,y,z), (_,cell) in p.cells.items():
+        if cell.get("f") == "door":
+            assert (x,y+1,z) not in p.cells and (x,y-1,z) in p.cells, ("door envelope", x,y,z)
+    verify_circulation(p)
+
+
+def verify_circulation(p):
+    # Verify authored walk surfaces and stair transitions with doors open. Physics is checked in game.
+    def cell_at(point):
+        return p.cells.get(point, (None, {}))[1]
+
+    def walkable(point):
+        x,y,z = point
+        cell = cell_at(point)
+        supported = cell.get("key") in (MARBLE,WOOD) or (
+            cell.get("key") == STAIR and cell["d"]//8 in (0,1,3,4))
+        return supported and all(not above or above.get("f") in ("door","carpet")
+                                 for above in (cell_at((x,y+1,z)),cell_at((x,y+2,z))))
+
+    start = (14,0,0)
+    queue, found = deque([start]), {start}
+    assert walkable(start)
+    while queue:
+        x,y,z = queue.popleft()
+        here = cell_at((x,y,z))
+        for (dx,dz), facing in DIRECTIONS.items():
+            for dy in (-1,0,1):
+                other = (x+dx,y+dy,z+dz)
+                if other in found or not walkable(other):
+                    continue
+                tread = cell_at(other) if dy > 0 else here
+                if dy and (tread["key"] != STAIR or tread["d"]//8 not in (0,1)
+                           or tread["d"]%4 != (facing if dy > 0 else (facing+2)%4)):
+                    continue
+                found.add(other)
+                queue.append(other)
+    goals = {(20,3,10), (20,10,18), (20,14,30)}
+    goals.update((x,y-1,z) for x,y,z in p.room_entries.values())
+    for cx in (8,34):
+        goals.update(((cx-1,17,35), (cx+2,17,39)))
+    assert not goals - found, ("Disconnected circulation", sorted(goals-found))
+
+
+def make_file(path, title, entries):
+    bounds = tuple(zip(*entries))
+    minimum = tuple(min(axis) for axis in bounds)
+    dimensions = tuple(max(axis)-low+1 for axis,low in zip(bounds,minimum))
+    out = {
+        "schemaVersion": 3, "kind": "builderassistant.blueprint", "name": title,
+        "size": dict(zip("xyz",dimensions)),
+        "placementAnchor": dict(zip("xyz", (a-b for a,b in zip(DATUM,minimum)))),
+        "cells": [
+            {**dict(zip("xyz",(a-b for a,b in zip(pos,minimum)))),**entries[pos][1]}
+            for pos in sorted(entries, key=lambda q:(q[1],q[2],q[0]))
+        ],
+    }
+    raw = (json.dumps(out,ensure_ascii=False,separators=(",",":"))+"\n").encode("utf-8")
+    path.write_bytes(raw)
+    return {"file": path.name, "origin": minimum, "size": dimensions, "cells": len(entries),
+            "sha256": hashlib.sha256(raw).hexdigest()}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, default=ROOT/"blueprints"/"azure-palace")
+    args = parser.parse_args()
+    args.output.mkdir(parents=True,exist_ok=True)
+    p = Palace()
+    foundations(p)
+    hall(p)
+    tower(p,True)
+    tower(p,False)
+    bridge(p)
+    verify(p)
+    total = make_file(args.output/"azure-fairy-palace.json", "蔚蓝童话宫殿",p.cells)
+    assert total["cells"] <= 32768
+    layers = []
+    for module, title in MODULES.items():
+        name = f"azure-palace-m{module}.json"
+        report = make_file(args.output/name, f"蔚蓝童话宫殿 M{module} {title}",
+                           {pos:cell for pos,cell in p.cells.items() if cell[0] == module})
+        assert report["cells"] <= 10000
+        layers.append(report)
+    assert sum(layer["cells"] for layer in layers) == total["cells"]
+    counts = Counter(entry["key"] for _,entry in p.cells.values())
+    manifest = {"datum":DATUM,"facing":"-Z","whole":total,"modules":layers,"materials":dict(sorted(counts.items()))}
+    (args.output/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    print(f"{total['cells']} cells; {total['size']}; {len(layers)} disjoint modules")
+
+
+if __name__ == "__main__":
+    main()

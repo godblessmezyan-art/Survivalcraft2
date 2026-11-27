@@ -24,7 +24,8 @@ namespace SCIEPort.Features.Home
         /// <inheritdoc/>
         public override int[] HandledBlocks => new[] { HomeRules.Fridge, HomeRules.Cabinet, HomeRules.Sink, HomeRules.Sofa, HomeRules.Table, HomeRules.Curtain, HomeRules.Upper,
             HomeRules.Fireplace, HomeRules.Dining, HomeRules.Bed, HomeRules.Nightstand, HomeRules.WallArt, HomeRules.DiningPart, HomeRules.BedPart,
-            HomeRules.Bookshelf, HomeRules.BookshelfTall, HomeRules.Bookcase, HomeRules.BookPile, HomeRules.BookcasePart };
+            HomeRules.Bookshelf, HomeRules.BookshelfTall, HomeRules.Bookcase, HomeRules.BookPile, HomeRules.BookcasePart,
+            SCIEPort.Features.Architecture.AzureSalonBlock.Index };
         /// <inheritdoc/>
         public UpdateOrder UpdateOrder => UpdateOrder.Default;
         internal bool MayPlace => !placementHalted && added.Count < 128;
@@ -190,8 +191,9 @@ namespace SCIEPort.Features.Home
             }
             bool upper = id == HomeRules.Upper;
             if (upper) { p.Y--; value = Value(p); id = Terrain.ExtractContents(value); }
-            if (!HomeRules.IsHome(id) || miner?.ComponentPlayer == null) return false;
-            if (HomeSeatRules.IsSeat(id)) { RequestSeat(miner.ComponentPlayer, p, value); return true; }
+            if (miner?.ComponentPlayer == null) return false;
+            if (HomeSeatRules.IsSeatValue(value)) { RequestSeat(miner.ComponentPlayer, p, value); return true; }
+            if (!HomeRules.IsHome(id)) return false;
             byte action = HomeRules.IsStorage(id) && !(id == HomeRules.Fridge && upper) ? (byte)1 : (byte)0;
             if (action == 0 && !HomeRules.IsSwitchable(id) && id != HomeRules.Bed) return false;
             int expected = Terrain.MakeBlockValue(id, 0, Terrain.ExtractData(value));

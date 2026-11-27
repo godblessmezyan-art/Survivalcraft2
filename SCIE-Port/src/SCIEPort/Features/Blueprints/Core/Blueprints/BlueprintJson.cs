@@ -77,6 +77,15 @@ namespace SCIEPort.Features.Blueprints.Core.Blueprints
             size.Add("y", JsonValue.NewNumber(blueprint.SizeY));
             size.Add("z", JsonValue.NewNumber(blueprint.SizeZ));
             root.Add("size", size);
+            if (blueprint.PlacementAnchor.HasValue)
+            {
+                CellPos point = blueprint.PlacementAnchor.Value;
+                var anchor = JsonValue.NewObject();
+                anchor.Add("x", JsonValue.NewNumber(point.X));
+                anchor.Add("y", JsonValue.NewNumber(point.Y));
+                anchor.Add("z", JsonValue.NewNumber(point.Z));
+                root.Add("placementAnchor", anchor);
+            }
 
             var materials = JsonValue.NewArray();
             for (int i = 0; i < orderedKeys.Count; i++)
@@ -464,9 +473,25 @@ namespace SCIEPort.Features.Blueprints.Core.Blueprints
                 }
             }
 
+            JsonValue anchorNode = root.Get("placementAnchor");
+            if (anchorNode != null)
+            {
+                int x, y, z;
+                if (version != 3 || bp.CellCount == 0 || !anchorNode.IsObject ||
+                    !anchorNode.TryGetInt("x", out x) || !anchorNode.TryGetInt("y", out y) || !anchorNode.TryGetInt("z", out z) ||
+                    !IsAnchorAxis(x, bp.SizeX) || !IsAnchorAxis(y, bp.SizeY) || !IsAnchorAxis(z, bp.SizeZ))
+                {
+                    result.AddError("placementAnchor 需要 schemaVersion=3 和有界整数 x/y/z。");
+                    return result;
+                }
+                bp.PlacementAnchor = new CellPos(x, y, z);
+            }
             result.Blueprint = bp;
             return result;
         }
+
+        private static bool IsAnchorAxis(int value, int size) =>
+            value >= size - 1 - BuildSafetyLimits.MaxSelectionAxisLength && value <= BuildSafetyLimits.MaxSelectionAxisLength;
 
         /// <summary>
         /// Heuristic: does a material key look like a concrete vanilla block CLR type

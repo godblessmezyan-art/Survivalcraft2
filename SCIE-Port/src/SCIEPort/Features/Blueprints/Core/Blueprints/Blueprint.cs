@@ -18,6 +18,8 @@ namespace SCIEPort.Features.Blueprints.Core.Blueprints
         public int SizeX { get; }
         public int SizeY { get; }
         public int SizeZ { get; }
+        // Optional shared assembly datum in normalized coordinates, possibly outside this module.
+        internal CellPos? PlacementAnchor { get; set; }
 
         private readonly List<BlueprintCell> _cells;
         public IReadOnlyList<BlueprintCell> Cells { get { return _cells; } }
@@ -89,7 +91,7 @@ namespace SCIEPort.Features.Blueprints.Core.Blueprints
                         new CellPos(Math.Min(a.X, b.X), p.Position.Y, Math.Min(a.Z, b.Z)),
                         rotation, p.Variant, p.Color, p.MirrorX ^ mirrorX));
                 }
-                return FurniturePlacementResolver.Compose(Name, SchemaVersion, structure, placements);
+                return CarryAnchor(FurniturePlacementResolver.Compose(Name, SchemaVersion, structure, placements), r, mirrorX);
             }
 
             var result = new List<BlueprintCell>(_cells.Count);
@@ -127,7 +129,14 @@ namespace SCIEPort.Features.Blueprints.Core.Blueprints
             }
 
             // Re-normalize so the min corner is again (0,0,0).
-            return Normalize(Name, SchemaVersion, result);
+            return CarryAnchor(Normalize(Name, SchemaVersion, result), r, mirrorX);
+        }
+
+        private Blueprint CarryAnchor(Blueprint target, int rotation, bool mirror)
+        {
+            if (PlacementAnchor.HasValue)
+                target.PlacementAnchor = TransformCell(new BlueprintCell(PlacementAnchor.Value, string.Empty), SizeX, SizeZ, rotation, mirror).Relative;
+            return target;
         }
 
         internal static BlueprintCell TransformCell(BlueprintCell cell, int width, int length, int rotation, bool mirrorX)

@@ -1,5 +1,7 @@
 # 移植工程物品展示规范（0.44.0 起强制）
 
+1.14.0 的蔚蓝建筑方块 869–879 及全部 78 个创造外观使用「建造与家居」`SCIEPort.Structures` 的分类默认槽位。创意物品 DATA 为款式号左移 3 位，放置时按玩家朝向写方块旋转。[宫殿专项](AZURE-FAIRY-PALACE.md)
+
 1.13.0 的苔背巨龟生成器和云翼巨鳐生成器在「自然与生物」SCIEPort.Nature 展示 891 的 DATA0 和 DATA1，使用分类默认槽位样式。[大型野生生物](LARGE-WILDLIFE.md)
 
 1.12.0 的招潮蟹饵 887、沙蝎生成器 888、招潮蟹生成器 889 在「自然与生物」SCIEPort.Nature 展示 DATA0，使用分类默认槽位样式。[野外生物](WILD-ARTHROPODS.md)

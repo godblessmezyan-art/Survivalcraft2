@@ -39,7 +39,10 @@ if($PortableOutput){
     $flat=[Activator]::CreateInstance($listType)
     foreach($cell in $cells){$flat.Add($cell)}
     $normalize=$bp.GetType().GetMethod('Normalize',[Reflection.BindingFlags]'NonPublic,Static')
+    $anchorProperty=$bp.GetType().GetProperty('PlacementAnchor',[Reflection.BindingFlags]'NonPublic,Instance')
+    $placementAnchor=$anchorProperty.GetValue($bp)
     $bp=$normalize.Invoke($null,[object[]]@($bp.GetType().GetProperty('Name').GetValue($bp),3,$flat))
+    $anchorProperty.SetValue($bp,$placementAnchor)
     $json=$assembly.GetType('SCIEPort.Features.Blueprints.Core.Blueprints.BlueprintJson',$true).GetMethod('Serialize').Invoke($null,@($bp))
     $source=[IO.Path]::GetFullPath($PortableOutput)
     [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($source)) | Out-Null
@@ -48,6 +51,7 @@ if($PortableOutput){
     $reparsed=$parse.Invoke($null,[object[]]@($utf8.GetString($raw),$null))
     if(-not $reparsed.GetType().GetField('Success').GetValue($reparsed)){throw 'Portable blueprint failed the actual importer.'}
     $roundTrip=$reparsed.GetType().GetField('Blueprint').GetValue($reparsed)
+    if($placementAnchor -ne $anchorProperty.GetValue($roundTrip)){throw 'Portable export changed the placement anchor.'}
     $expected=@{}
     foreach($cell in $cells){$t=$cell.GetType();$expected[[string]$t.GetField('Relative').GetValue($cell)]=[string]$t.GetField('MaterialKey').GetValue($cell)+'|'+$t.GetField('Family').GetValue($cell)+'|'+$t.GetField('Data').GetValue($cell)}
     $decodedCells=$roundTrip.GetType().GetProperty('Cells').GetValue($roundTrip)

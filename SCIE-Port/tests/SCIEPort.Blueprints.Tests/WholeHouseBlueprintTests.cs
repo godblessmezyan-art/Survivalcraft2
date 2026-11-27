@@ -31,6 +31,7 @@ internal static partial class BlueprintTests
             Check(parsed.Success,parsed.Detail??"actual blueprint import");
             var bp=parsed.Blueprint;var original=BlueprintJson.Serialize(bp);
             if(bp.Name.Contains("紧凑版")||bp.Name.Contains("阁楼版"))CompactFacingAudit(bp);
+            if (Path.GetFileName(path) == "azure-fairy-palace.json") ValidatePalaceModules(bp, Path.GetDirectoryName(path), palette);
             var byPosition=new Dictionary<CellPos,BlueprintCell>();foreach(var cell in bp.Cells)byPosition.Add(cell.Relative,cell);
             foreach(var cell in bp.Cells)
             {
@@ -79,5 +80,64 @@ internal static partial class BlueprintTests
             for(int i=0;i<oldBlocks.Length;i++)BlocksManager.Blocks[i]=oldBlocks[i];
             VanillaBlockRegistry.Reset();CommonLib.WorkType=oldMode;CommonLib.Net=oldNet;SubsystemBedrockBlockBehavior.Territories=oldTerritories;
         }
+    }
+
+    private static void ValidatePalaceModules(Blueprint whole, string directory, VanillaBlockPalette palette)
+    {
+        Check(whole.SizeX == 41 && whole.SizeY == 45 && whole.SizeZ == 41 &&
+            whole.PlacementAnchor == new CellPos(20, 0, -2), "palace dimensions and shared front datum");
+        var modules = new List<Blueprint>();
+        for (int i = 1; i <= 11; i++)
+        {
+            string path = Path.Combine(directory, "azure-palace-m" + i.ToString("D2") + ".json");
+            var result = BlueprintImportService.FromString(File.ReadAllText(path), palette.IsResolvableKey);
+            Check(result.Success && result.Blueprint.PlacementAnchor.HasValue, "module imports with common datum: " + path);
+            modules.Add(result.Blueprint);
+        }
+
+        var runtime = Bare<WorldEditRuntime>();
+        var hit = new CellPos(20, 63, -2);
+        for (int turn = 0; turn < 4; turn++)
+        foreach (bool mirror in new[] { false, true })
+        {
+            var assembly = whole.Reorient(turn, mirror);
+            var expected = WorldCells(assembly, runtime.WorkbenchOriginFor(assembly, hit));
+            var actual = new Dictionary<CellPos, BlueprintCell>();
+            using (var fixture = new Fixture())
+            {
+                var player = fixture.Player(1);
+                foreach (Blueprint module in modules)
+                {
+                    var oriented = module.Reorient(turn, mirror);
+                    var origin = runtime.WorkbenchOriginFor(oriented, hit);
+                    foreach (var pair in WorldCells(oriented, origin))
+                    {
+                        Check(!actual.ContainsKey(pair.Key), "each module owns a disjoint set of cells");
+                        actual.Add(pair.Key, pair.Value);
+                    }
+                    var plan = BuildPlanner.Plan(oriented, origin, fixture.Host.Palette, fixture.Terrain, false, false);
+                    Check(plan.Success, "module assembles without clearing or overwrite: " + oriented.Name + " " + plan.FailureReason);
+                    Check(fixture.Host.StartDirect(player, plan, oriented, origin, false, null), "module uses normal terrain pipeline");
+                    fixture.Drain();
+                }
+                Check(fixture.Terrain.Occupied == whole.CellCount, "finished module terrain matches the integrated build");
+            }
+            Check(expected.Count == actual.Count, "module union covers whole building");
+            foreach (var pair in expected)
+            {
+                BlueprintCell cell;
+                Check(actual.TryGetValue(pair.Key, out cell) && cell.MaterialKey == pair.Value.MaterialKey &&
+                    cell.Family == pair.Value.Family && cell.Data == pair.Value.Data, "module union preserves geometry and exact state");
+            }
+        }
+        Console.WriteLine("Azure Palace: 11 disjoint modules, normal ordered placement with clear OFF in all 8 transforms.");
+    }
+
+    private static Dictionary<CellPos, BlueprintCell> WorldCells(Blueprint blueprint, CellPos origin)
+    {
+        var cells = new Dictionary<CellPos, BlueprintCell>();
+        foreach (BlueprintCell cell in blueprint.Cells)
+            cells.Add(cell.Relative.Add(origin), cell);
+        return cells;
     }
 }

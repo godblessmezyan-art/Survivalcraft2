@@ -1,0 +1,152 @@
+{
+  "status": "published_and_download_verified",
+  "verifiedDate": "2026-11-28",
+  "modRequirement": "荒野探险家 1.14.0",
+  "verification": "公开目录、修订号和下载原始字节已核对。Android 游戏验收由用户执行。",
+  "items": [
+    {
+      "file": "azure-fairy-palace.json",
+      "id": "800858d3-40c5-4893-9316-988997a65e9b",
+      "revision": 1,
+      "name": "蔚蓝童话宫殿",
+      "sha256": "fca099da6e3dfafaba30a07159ce8e23ac3fc3fb5a010c9a6b43d0f32165345b",
+      "downloadUrl": "https://wxhappylife.top/digital-study/api/game-blueprints/v1/blueprints/800858d3-40c5-4893-9316-988997a65e9b/json?revision=1",
+      "pageUrl": "https://wxhappylife.top/digital-study/index.html#blueprints",
+      "status": "published",
+      "publicDownloadVerified": true,
+      "modVersion": "1.14.0.0"
+    },
+    {
+      "file": "azure-palace-m01.json",
+      "id": "b17be946-057c-48db-bebd-780e6e4a8d03",
+      "revision": 1,
+      "name": "蔚蓝童话宫殿 M01 地基与建筑主体",
+      "sha256": "38aad1e5845dc38ba1d822c850362a165b50b1aab2ed04541b411667061148e8",
+      "downloadUrl": "https://wxhappylife.top/digital-study/api/game-blueprints/v1/blueprints/b17be946-057c-48db-bebd-780e6e4a8d03/json?revision=1",
+      "pageUrl": "https://wxhappylife.top/digital-study/index.html#blueprints",
+      "status": "published",
+      "publicDownloadVerified": true,
+      "modVersion": "1.14.0.0"
+    },
+    {
+      "file": "azure-palace-m02.json",
+      "id": "12a6a1d4-7c1a-4269-a59b-eaa0168dd5a1",
+      "revision": 1,
+      "name": "蔚蓝童话宫殿 M02 知识之塔",
+      "sha256": "956ad533b3f3f414d2ce1a79d9fe52543a7f14084687be12a18649de204817d8",
+      "downloadUrl": "https://wxhappylife.top/digital-study/api/game-blueprints/v1/blueprints/12a6a1d4-7c1a-4269-a59b-eaa0168dd5a1/json?revision=1",
+      "pageUrl": "https://wxhappylife.top/digital-study/index.html#blueprints",
+      "status": "published",
+      "publicDownloadVerified": true,
+      "modVersion": "1.14.0.0"
+    },
+    {
+      "file": "azure-palace-m03.json",
+      "id": "e520e4ba-6141-4df7-99a5-5c9b015354ea",
+      "revision": 1,
+      "name": "蔚蓝童话宫殿 M03 蔷薇之塔",
+      "sha256": "dbf08f2bcf2e52f0dd877653ebe4f1e7560b5724982da27cb6a0a3ee26a443ed",
+      "downloadUrl": "https://wxhappylife.top/digital-study/api/game-blueprints/v1/blueprints/e520e4ba-6141-4df7-99a5-5c9b015354ea/json?revision=1",
+      "pageUrl": "https://wxhappylife.top/digital-study/index.html#blueprints",
+      "status": "published",
+      "publicDownloadVerified": true,
+      "modVersion": "1.14.0.0"
+    },
+    {
+      "file": "azure-palace-m04.json",
+      "id": "4fec976c-084d-404e-8977-059ce23fbc40",
+      "revision": 1,
+      "name": "蔚蓝童话宫殿 M04 皇家共享殿堂",
+      "sha256": "f19006eb14361143284216721da04dbc11b8b8908095fd8310a8407ce7ed159a",
+      "downloadUrl": "https://wxhappylife.top/digital-study/api/game-blueprints/v1/blueprints/4fec976c-084d-404e-8977-059ce23fbc40/json?revision=1",
+      "pageUrl": "https://wxhappylife.top/digital-study/index.html#blueprints",
+      "status": "published",
+      "publicDownloadVerified": true,
+      "modVersion": "1.14.0.0"
+    },
+    {
+      "file": "azure-palace-m05.json",
+      "id": "5543d21f-d058-4814-9ba1-f68da4f265df",
+      "revision": 1,
+      "name": "蔚蓝童话宫殿 M05 空中观景客厅",
+      "sha256": "fa1f00787018114e057f92c14c858c932cd686a90280edefe778e8daabf07551",
+      "downloadUrl": "https://wxhappylife.top/digital-study/api/game-blueprints/v1/blueprints/5543d21f-d058-4814-9ba1-f68da4f265df/json?revision=1",
+      "pageUrl": "https://wxhappylife.top/digital-study/index.html#blueprints",
+      "status": "published",
+      "publicDownloadVerified": true,
+      "modVersion": "1.14.0.0"
+    },
+    {
+      "file": "azure-palace-m06.json",
+      "id": "fab3954b-4943-48fa-b4d1-64044e7e2ae1",
+      "revision": 1,
+      "name": "蔚蓝童话宫殿 M06 屋顶及尖塔",
+      "sha256": "9da858af993d07da564c1f60e77b21d9df85971b0bf2bc8338fa366f43655c07",
+      "downloadUrl": "https://wxhappylife.top/digital-study/api/game-blueprints/v1/blueprints/fab3954b-4943-48fa-b4d1-64044e7e2ae1/json?revision=1",
+      "pageUrl": "https://wxhappylife.top/digital-study/index.html#blueprints",
+      "status": "published",
+      "publicDownloadVerified": true,
+      "modVersion": "1.14.0.0"
+    },
+    {
+      "file": "azure-palace-m07.json",
+      "id": "e6951c80-4a9b-4fdf-9513-a7c7fec58cec",
+      "revision": 1,
+      "name": "蔚蓝童话宫殿 M07 外立面艺术构件",
+      "sha256": "b960405168ff3b6e87687ffd214b581e0d35ad3af5194ac87aed5ffde1c08176",
+      "downloadUrl": "https://wxhappylife.top/digital-study/api/game-blueprints/v1/blueprints/e6951c80-4a9b-4fdf-9513-a7c7fec58cec/json?revision=1",
+      "pageUrl": "https://wxhappylife.top/digital-study/index.html#blueprints",
+      "status": "published",
+      "publicDownloadVerified": true,
+      "modVersion": "1.14.0.0"
+    },
+    {
+      "file": "azure-palace-m08.json",
+      "id": "6c9ce6c9-1a7e-4226-8883-bfbd206d5e66",
+      "revision": 1,
+      "name": "蔚蓝童话宫殿 M08 知识之塔室内",
+      "sha256": "f76cd3d870409e646a3f9862c79983c0c997a5fdd184f7830c9b39cc04664e4d",
+      "downloadUrl": "https://wxhappylife.top/digital-study/api/game-blueprints/v1/blueprints/6c9ce6c9-1a7e-4226-8883-bfbd206d5e66/json?revision=1",
+      "pageUrl": "https://wxhappylife.top/digital-study/index.html#blueprints",
+      "status": "published",
+      "publicDownloadVerified": true,
+      "modVersion": "1.14.0.0"
+    },
+    {
+      "file": "azure-palace-m09.json",
+      "id": "9dfd613b-7a1d-44f3-9b91-f96f21053178",
+      "revision": 1,
+      "name": "蔚蓝童话宫殿 M09 蔷薇之塔室内",
+      "sha256": "1df6e90570ae1fcb68a327bc3d82ac15664987d98867ecaf6414e7f29e29b631",
+      "downloadUrl": "https://wxhappylife.top/digital-study/api/game-blueprints/v1/blueprints/9dfd613b-7a1d-44f3-9b91-f96f21053178/json?revision=1",
+      "pageUrl": "https://wxhappylife.top/digital-study/index.html#blueprints",
+      "status": "published",
+      "publicDownloadVerified": true,
+      "modVersion": "1.14.0.0"
+    },
+    {
+      "file": "azure-palace-m10.json",
+      "id": "88318d0d-4b22-499c-a23b-5cadbb7553dc",
+      "revision": 1,
+      "name": "蔚蓝童话宫殿 M10 共享殿堂室内",
+      "sha256": "34cc6b5197c74fc572efc786ba3ad8d2251e183df6f970ab10cbaf65a922921f",
+      "downloadUrl": "https://wxhappylife.top/digital-study/api/game-blueprints/v1/blueprints/88318d0d-4b22-499c-a23b-5cadbb7553dc/json?revision=1",
+      "pageUrl": "https://wxhappylife.top/digital-study/index.html#blueprints",
+      "status": "published",
+      "publicDownloadVerified": true,
+      "modVersion": "1.14.0.0"
+    },
+    {
+      "file": "azure-palace-m11.json",
+      "id": "938a5443-93dc-4229-a6b4-032f969b8f4e",
+      "revision": 1,
+      "name": "蔚蓝童话宫殿 M11 艺术家具与灯光",
+      "sha256": "16413dc81ca99cd959a8a6bd9a2701ab749cbb6ef92fc617f33f833f08b87405",
+      "downloadUrl": "https://wxhappylife.top/digital-study/api/game-blueprints/v1/blueprints/938a5443-93dc-4229-a6b4-032f969b8f4e/json?revision=1",
+      "pageUrl": "https://wxhappylife.top/digital-study/index.html#blueprints",
+      "status": "published",
+      "publicDownloadVerified": true,
+      "modVersion": "1.14.0.0"
+    }
+  ]
+}

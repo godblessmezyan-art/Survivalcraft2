@@ -1,5 +1,5 @@
 {
-  "modVersion": "0.90.0",
+  "modVersion": "1.14.0",
   "family": "home",
   "data": "rotation bits0..1, variant bits3..5; bit2 prohibited; canonical facing mirror only, intrinsic book pattern/atlas unchanged",
   "blocks": [
@@ -84,7 +84,14 @@
         2,
         3
       ]
+    },
+    {
+      "key": "HomeSinkBlock",
+      "id": 959,
+      "variants": [0],
+      "allowedData": [0, 1, 2, 3],
+      "note": "Closed faucet only. Normal gameplay can toggle the native terrain DATA via the existing home interaction."
     }
   ],
-  "excluded": "Tall or multi-cell items, hidden parts, storage and interactive state not authorable; sofa asymmetric modules 1/3/4 excluded."
+  "excluded": "Tall or multi-cell items, hidden parts, storage, open faucet and asymmetric sofa modules 1/3/4."
 }

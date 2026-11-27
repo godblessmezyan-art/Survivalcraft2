@@ -92,7 +92,7 @@ namespace SCIEPort.Features.Home
         {
             if (!MaySit(p) || seats.ContainsKey(p.Entity.EntityId) || seats.Count >= HomeSeatRules.MaxSeats || !HomeSeatRules.Valid(q.Root) || !Ready(q.Root)) return;
             int actual = Signature(q.Root), id = Terrain.ExtractContents(actual);
-            if (!HomeSeatRules.IsSeat(id) || actual != q.Expected || Terrain.ExtractData(actual) != HomeRules.Normalize(id, Terrain.ExtractData(actual)) || q.Seat >= HomeSeatRules.Count(id) || !SeatPermission(p, q.Root)) return;
+            if (!HomeSeatRules.IsSeatValue(actual) || actual != q.Expected || q.Seat >= HomeSeatRules.Count(id) || !SeatPermission(p, q.Root)) return;
             var box = p.ComponentBody.BoxSize;
             if (!HomeSeatRules.Finite(box) || box.X <= 0 || box.Z <= 0 || box.Y < .5f || box.Y > 3 || box.X > 1 || box.Z > 1) return;
             for (int n = 0; n < HomeSeatRules.Count(id); n++)
@@ -190,7 +190,7 @@ namespace SCIEPort.Features.Home
         private void ReceiveSeatState(HomeSeatingPackage q)
         {
             uint old; if (seatVersions.TryGetValue(q.Actor,out old) && q.Revision != old && !HomeSeatRules.Newer(q.Revision,old)) return;
-            if (!HomeSeatRules.Valid(q.Root) || !HomeSeatRules.IsSeat(Terrain.ExtractContents(q.Expected)) || q.Seat >= HomeSeatRules.Count(Terrain.ExtractContents(q.Expected))) return;
+            if (!HomeSeatRules.Valid(q.Root) || !HomeSeatRules.IsSeatValue(q.Expected) || q.Seat >= HomeSeatRules.Count(Terrain.ExtractContents(q.Expected))) return;
             var player = SeatPlayer(q.Actor); if (player == null) return;
             SeatState previous; seats.TryGetValue(q.Actor,out previous);
             if (!q.Active)

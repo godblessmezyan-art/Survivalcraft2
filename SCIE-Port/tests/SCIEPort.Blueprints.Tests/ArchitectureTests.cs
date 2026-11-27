@@ -30,7 +30,7 @@ internal static partial class BlueprintTests
                     Check(Terrain.ExtractContents(value) == id && Terrain.ExtractData(value) == variants * 8, "creative architectural DATA"); variants++;
                 }
                 Check(variants == ArchitectureRules.Variants(id), "all architectural forms visible");
-                Check(block.GetEmittedLightAmount(Terrain.MakeBlockValue(id)) == (id == 1017 ? 12 : 0), "native lantern light only");
+                Check(block.GetEmittedLightAmount(Terrain.MakeBlockValue(id)) == ArchitectureRules.Light(id, 0), "native architecture light");
                 for (int data = -1; data <= 80; data++)
                 {
                     VanillaBlockCapability cap; Check(VanillaBlockCapabilities.TryGetByTypeName(type, out cap), "owned authoring catalog");
@@ -64,12 +64,15 @@ internal static partial class BlueprintTests
                             {
                                 var vertex = mesh.Vertices.Array[i];
                                 Check(!float.IsNaN(vertex.Position.X) && !float.IsInfinity(vertex.Position.Y) && vertex.Face <= 5, "finite vertex and native lighting face");
-                                Check(vertex.TextureCoordinates.X == .5f && vertex.TextureCoordinates.Y == .5f, "white texel UV");
+                                Vector2 uv = vertex.TextureCoordinates;
+                                Check(AzureArchitecture.Owns(id)
+                                    ? uv.X >= 1.5f / 64 && uv.X <= 62.5f / 64 && uv.Y >= 1.5f / 16 && uv.Y <= 14.5f / 16
+                                    : uv.X == .5f && uv.Y == .5f, "bounded architecture UV");
                             }
                         }
-                        Check(shape.Glass.Vertices.Count > 0 == (id == 1016 && variant == 0), "glass goes only into transparent mesh");
+                        Check(shape.Glass.Vertices.Count > 0 == ((id == 1016 && variant == 0) || id == AzureArchitecture.Glass), "glass goes only into transparent mesh");
                         bool glow = false; foreach (var vertex in shape.Opaque.Vertices) glow |= vertex.IsEmissive;
-                        Check(glow == (id == 1017), "lantern emissive panels");
+                        Check(glow == (ArchitectureRules.Light(id, data) > 0), "emissive panels match native terrain light");
                         for (int turn = 0; turn < 4; turn++) foreach (bool mirrored in new[] { false, true })
                         {
                             int transformed = BlockOrientation.Rotate(BlockFamily.Detail, data, turn);

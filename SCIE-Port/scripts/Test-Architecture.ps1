@@ -2,9 +2,15 @@ param([Parameter(Mandatory=$true)][string]$GameDir,[string]$AssemblyPath,[string
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 foreach($file in @('Engine.dll','EntitySystem.dll','Survivalcraft.exe')){[void][Reflection.Assembly]::LoadFrom((Join-Path $GameDir $file))}
-$csv=Join-Path $root 'src/SCIEPort/Assets/Blocks/Architecture.csv'
-$rows=@(Import-Csv -LiteralPath $csv -Delimiter ';' -Encoding UTF8)
-if($rows.Count -ne 7){throw 'Architecture needs all seven families'}
+$csvPaths=@('Architecture.csv','AzureArchitecture.csv') | ForEach-Object { Join-Path $root ('src/SCIEPort/Assets/Blocks/'+$_) }
+$atlas=Join-Path $root 'src/SCIEPort/Assets/Textures/AzureArchitecture.png'
+$atlasStream=[IO.File]::OpenRead($atlas)
+try{$atlasImage=[Engine.Media.Image]::Load($atlasStream)}finally{$atlasStream.Dispose()}
+if($atlasImage.Width -ne 64 -or $atlasImage.Height -ne 16 -or $atlasImage.GetPixel(8,8).R -ne 255 -or $atlasImage.GetPixel(24,8).R -ge 255){
+    throw 'Azure architecture atlas has invalid dimensions or swatches'
+}
+$rows=@(Import-Csv -LiteralPath $csvPaths -Delimiter ';' -Encoding UTF8)
+if($rows.Count -ne 18){throw 'Architecture needs all eighteen families'}
 $ids=@{}
 foreach($type in [Game.Block].Assembly.GetTypes()){
     if(-not $type.IsSubclassOf([Game.Block])){continue}
@@ -12,8 +18,9 @@ foreach($type in [Game.Block].Assembly.GetTypes()){
 }
 foreach($row in $rows){
     $id=[int]$row.DisplayOrder
-    if($id -lt 1014 -or $id -gt 1020 -or $ids.ContainsKey($id)){throw "Architectural ID $id conflicts with target native blocks"}
-    if($row.DefaultCategory -ne 'SCIEPort.Structures' -or $row.Behaviors -or $row.DefaultCreativeData -ne '0' -or $row.IsPlaceable -ne 'TRUE'){throw "Invalid architectural registration $id"}
+    if(($id -notin (869..879) -and $id -notin (1014..1020)) -or $ids.ContainsKey($id)){throw "Architectural ID $id conflicts with target native blocks"}
+    $behavior=if($id -eq 874){'SCIEPortHomeFurniture'}else{''}
+    if($row.DefaultCategory -ne 'SCIEPort.Structures' -or [string]$row.Behaviors -ne $behavior -or $row.DefaultCreativeData -ne '0' -or $row.IsPlaceable -ne 'TRUE'){throw "Invalid architectural registration $id"}
 }
 if($AssemblyPath){
     $assembly=[Reflection.Assembly]::LoadFrom([IO.Path]::GetFullPath($AssemblyPath));$flags=[Reflection.BindingFlags]'Static,NonPublic'
@@ -29,7 +36,11 @@ if($AssemblyPath){
         if($id -ne [int]$row.DisplayOrder){throw 'Architecture CSV/id mismatch'}
         foreach($value in $block.GetCreativeValues()){
             $data=[Game.Terrain]::ExtractData($value);$shape=$build.Invoke($null,@($id,$data))
-            if($block.GetEmittedLightAmount($value) -ne $(if($id -eq 1017){12}else{0})){throw 'Architecture native lighting changed'}
+            $expected=0
+            if($id -eq 1017){$expected=12}
+            if($id -eq 876){$expected=@(15,15,15,0,12,12,8,12)[$data -shr 3]}
+            if($id -eq 877 -and $data -eq 0){$expected=13}
+            if($block.GetEmittedLightAmount($value) -ne $expected){throw "Architecture native lighting mismatch for $id/$data"}
             if($MeshOutput){
                 $parts=@()
                 foreach($part in @('Opaque','Glass')){
@@ -51,10 +62,18 @@ if($Package){
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $zip=[IO.Compression.ZipFile]::OpenRead([IO.Path]::GetFullPath($Package))
     try{
-        $entry=$zip.GetEntry('Assets/Blocks/Architecture.csv');if(-not $entry){throw 'Missing packaged architectural suite'}
+        foreach($csv in $csvPaths){
+            $entry=$zip.GetEntry('Assets/Blocks/'+[IO.Path]::GetFileName($csv))
+            if(-not $entry){throw "Missing packaged architectural suite: $csv"}
+            $sha=[Security.Cryptography.SHA256]::Create();$stream=$entry.Open()
+            try{$hash=[BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-','')}finally{$stream.Dispose();$sha.Dispose()}
+            if($hash -ne (Get-FileHash -LiteralPath $csv).Hash){throw "Stale architecture CSV in package: $csv"}
+        }
+        $entry=$zip.GetEntry('Assets/Textures/AzureArchitecture.png')
+        if(-not $entry){throw 'Missing Azure architecture atlas'}
         $sha=[Security.Cryptography.SHA256]::Create();$stream=$entry.Open()
         try{$hash=[BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-','')}finally{$stream.Dispose();$sha.Dispose()}
-        if($hash -ne (Get-FileHash -LiteralPath $csv).Hash){throw 'Stale architecture CSV in package'}
+        if($hash -ne (Get-FileHash -LiteralPath $atlas).Hash){throw 'Stale Azure architecture atlas in package'}
     }finally{$zip.Dispose()}
 }
-Write-Host 'Architecture: seven IDs verified, dedicated category, exact native registration and package checked.'
+Write-Host 'Architecture: eighteen IDs verified, dedicated category and exact native registration.'

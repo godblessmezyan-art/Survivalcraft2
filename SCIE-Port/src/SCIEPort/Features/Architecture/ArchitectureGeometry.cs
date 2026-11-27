@@ -6,7 +6,7 @@ using Game;
 namespace SCIEPort.Features.Architecture
 {
     /// <summary>Original vertex-coloured geometry, bounded to the owning cell in every orientation.</summary>
-    internal static class ArchitectureGeometry
+    internal static partial class ArchitectureGeometry
     {
         internal sealed class Shape
         {
@@ -21,9 +21,10 @@ namespace SCIEPort.Features.Architecture
         internal static Shape Build(int id, int data)
         {
             if (!ArchitectureRules.Valid(id, data)) throw new ArgumentException("Invalid architectural part DATA");
-            var b = new Builder(data);
+            var b = new Builder(id, data);
             int v = ArchitectureRules.Variant(data);
-            if (id == ArchitectureRules.Roof) Roof(b, v);
+            if (AzureArchitecture.Owns(id)) BuildAzure(b, id, v);
+            else if (id == ArchitectureRules.Roof) Roof(b, v);
             else if (id == ArchitectureRules.Timber) Timber(b, v);
             else if (id == ArchitectureRules.Window) Window(b, v);
             else if (id == ArchitectureRules.Lantern) Lantern(b, v);
@@ -266,9 +267,11 @@ namespace SCIEPort.Features.Architecture
             private readonly Shape shape = new Shape();
             private readonly List<BoundingBox> boxes = new List<BoundingBox>();
             private readonly Matrix transform;
+            private readonly int id;
             private Vector3 min = new Vector3(float.MaxValue), max = new Vector3(float.MinValue);
-            internal Builder(int data)
+            internal Builder(int id, int data)
             {
+                this.id = id;
                 transform = Matrix.CreateTranslation(-.5f, 0, -.5f) * Matrix.CreateScale((data & 4) != 0 ? -1f : 1f, 1, 1)
                     * Matrix.CreateRotationY((data & 3) * MathUtils.PI / 2) * Matrix.CreateTranslation(.5f, 0, .5f);
             }
@@ -287,6 +290,8 @@ namespace SCIEPort.Features.Architecture
                 => Solid(new[] { new Vector3(0,0,0),new Vector3(1,0,0),new Vector3(1,.035f,0),new Vector3(0,.035f,0),new Vector3(0,0,1),new Vector3(1,0,1),new Vector3(1,.915f,1),new Vector3(0,.915f,1) },color,true,false,false);
             internal void Extrude(Vector2 a, Vector2 b, Vector2 c, Vector2 d, float z0, float z1, Color color)
                 => Solid(new[] { new Vector3(a.X,a.Y,z0),new Vector3(b.X,b.Y,z0),new Vector3(c.X,c.Y,z0),new Vector3(d.X,d.Y,z0),new Vector3(a.X,a.Y,z1),new Vector3(b.X,b.Y,z1),new Vector3(c.X,c.Y,z1),new Vector3(d.X,d.Y,z1) },color,true,false,false);
+            internal void Pane(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color color)
+                => Solid(new[] { new Vector3(a.X,a.Y,.493f),new Vector3(b.X,b.Y,.493f),new Vector3(c.X,c.Y,.493f),new Vector3(d.X,d.Y,.493f),new Vector3(a.X,a.Y,.507f),new Vector3(b.X,b.Y,.507f),new Vector3(c.X,c.Y,.507f),new Vector3(d.X,d.Y,.507f) },color,true,true,false);
             internal void Beam(Vector3 a, Vector3 b, float width, Color color, bool collision = true)
             {
                 Vector3 axis = (b - a) / (b - a).Length();
@@ -333,15 +338,25 @@ namespace SCIEPort.Features.Architecture
                 a=Vector3.Transform(a,transform);b=Vector3.Transform(b,transform);c=Vector3.Transform(c,transform);d=Vector3.Transform(d,transform);
                 bool reverse=Vector3.Dot(Vector3.Cross(b-a,c-a),n)>0;
                 n=Vector3.Cross(b-a,c-a)*(reverse?1:-1);
-                int start=mesh.Vertices.Count;Add(mesh,a,n,color,glow);Add(mesh,b,n,color,glow);Add(mesh,c,n,color,glow);Add(mesh,d,n,color,glow);
+                int start=mesh.Vertices.Count;
+                int swatch = glass || glow ? 0 : AzureSwatch(id, color);
+                Add(mesh,a,n,color,glow,swatch,0);Add(mesh,b,n,color,glow,swatch,1);
+                Add(mesh,c,n,color,glow,swatch,2);Add(mesh,d,n,color,glow,swatch,3);
                 foreach(int i in reverse?new[]{0,2,1,2,0,3}:new[]{0,1,2,2,3,0})mesh.Indices.Add((ushort)(start+i));
             }
-            private void Add(BlockMesh mesh,Vector3 p,Vector3 n,Color color,bool glow)
+            private void Add(BlockMesh mesh,Vector3 p,Vector3 n,Color color,bool glow,int swatch = 0,int corner = 0)
             {
                 min=Vector3.Min(min,p);max=Vector3.Max(max,p);
                 int face=Math.Abs(n.Y)>=Math.Abs(n.X)&&Math.Abs(n.Y)>=Math.Abs(n.Z)?(n.Y>0?4:5):Math.Abs(n.X)>Math.Abs(n.Z)?(n.X>0?1:3):(n.Z>0?0:2);
                 float shade=glow?1:face==5?.62f:face==1||face==3?.83f:face==0?.92f:1;
-                mesh.Vertices.Add(new BlockMeshVertex{Position=p,TextureCoordinates=new Vector2(.5f),Color=Color.MultiplyColorOnly(color,shade),Face=(byte)face,IsEmissive=glow});
+                Vector2 uv = new Vector2(.5f);
+                if (AzureArchitecture.Owns(id))
+                {
+                    float u = corner == 1 || corner == 2 ? 14.5f : 1.5f;
+                    float v = corner >= 2 ? 14.5f : 1.5f;
+                    uv = new Vector2((swatch * 16 + u) / 64f, v / 16f);
+                }
+                mesh.Vertices.Add(new BlockMeshVertex{Position=p,TextureCoordinates=uv,Color=Color.MultiplyColorOnly(color,shade),Face=(byte)face,IsEmissive=glow});
             }
         }
     }

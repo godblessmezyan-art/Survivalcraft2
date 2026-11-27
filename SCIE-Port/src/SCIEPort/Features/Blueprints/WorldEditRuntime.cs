@@ -67,11 +67,15 @@ namespace SCIEPort.Features.Blueprints
             if (bp == null) return "当前没有蓝图。";
             if (string.IsNullOrWhiteSpace(name)) return "请输入蓝图名称。";
             var renamed = new Blueprint(name.Trim(), bp.SchemaVersion, bp.SizeX, bp.SizeY, bp.SizeZ,
-                new List<BlueprintCell>(bp.Cells), new List<BlueprintCell>(bp.StructureCells), new List<FurniturePlacement>(bp.FurniturePlacements));
+                new List<BlueprintCell>(bp.Cells), new List<BlueprintCell>(bp.StructureCells), new List<FurniturePlacement>(bp.FurniturePlacements))
+                { PlacementAnchor = bp.PlacementAnchor };
             return BlueprintStorage.Save(name.Trim(), BlueprintJson.Serialize(renamed), out filename);
         }
         internal CellPos WorkbenchOriginFor(Blueprint bp, CellPos surface)
-        { return new CellPos(surface.X - (bp.SizeX - 1) / 2, surface.Y + 1, surface.Z - (bp.SizeZ - 1) / 2); }
+        {
+            CellPos anchor = bp.PlacementAnchor ?? new CellPos((bp.SizeX - 1) / 2, 0, (bp.SizeZ - 1) / 2);
+            return new CellPos(surface.X - anchor.X, surface.Y + 1 - anchor.Y, surface.Z - anchor.Z);
+        }
         internal bool QuickStart(BuildPlan plan, Blueprint bp, GameTerrainGateway gateway, CellPos origin, bool clear, Func<CellPos, int, bool> guard)
         { return host.StartDirect(Player, plan, bp, origin, clear, guard); }
         internal void Cancel()

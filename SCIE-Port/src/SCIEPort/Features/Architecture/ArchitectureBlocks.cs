@@ -13,8 +13,13 @@ namespace SCIEPort.Features.Architecture
         /// <inheritdoc/>
         public override void Initialize()
         {
-            texture = new Texture2D(1, 1, 1, ColorFormat.Rgba8888);
-            texture.SetData(0, new byte[] { 255, 255, 255, 255 });
+            if (AzureArchitecture.Owns(BlockIndex))
+                texture = ContentManager.Get<Texture2D>("Textures/AzureArchitecture");
+            else
+            {
+                texture = new Texture2D(1, 1, 1, ColorFormat.Rgba8888);
+                texture.SetData(0, new byte[] { 255, 255, 255, 255 });
+            }
             for (int v = 0; v < ArchitectureRules.Variants(BlockIndex); v++)
             for (int state = 0; state < 8; state++)
                 shapes[(v << 3) | state] = ArchitectureGeometry.Build(BlockIndex, (v << 3) | state);
@@ -22,13 +27,17 @@ namespace SCIEPort.Features.Architecture
         }
         private ArchitectureGeometry.Shape Shape(int value) => shapes[ArchitectureRules.Normalize(BlockIndex, Terrain.ExtractData(value))];
         /// <inheritdoc/>
-        public override BoundingBox[] GetCustomCollisionBoxes(SubsystemTerrain terrain, int value) => Shape(value).Collision;
+        public override BoundingBox[] GetCustomCollisionBoxes(SubsystemTerrain terrain, int value)
+        {
+            BoundingBox[] collision = Shape(value).Collision;
+            return collision.Length == 0 ? Compatibility.BlockRaycastSafety.NonSolid : collision;
+        }
         /// <inheritdoc/>
         public override BoundingBox[] GetCustomInteractionBoxes(SubsystemTerrain terrain, int value) => Shape(value).Interaction;
         /// <inheritdoc/>
         public override bool IsFaceTransparent(SubsystemTerrain terrain, int face, int value) => true;
         /// <inheritdoc/>
-        public override int GetEmittedLightAmount(int value) => BlockIndex == ArchitectureRules.Lantern ? 12 : 0;
+        public override int GetEmittedLightAmount(int value) => ArchitectureRules.Light(BlockIndex, Terrain.ExtractData(value));
         /// <inheritdoc/>
         public override string GetDisplayName(SubsystemTerrain terrain, int value) => ArchitectureRules.Name(BlockIndex, Terrain.ExtractData(value));
         /// <inheritdoc/>
