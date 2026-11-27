@@ -1,5 +1,11 @@
 # 测试结果
 
+## 2026-11-28 · 1.14.1 日阶金字塔石构
+
+- 使用固定 Windows `D:/Games/SCNET-x25.01.17` 运行 `SCIE-Port/scripts/Test-Environment.ps1`。执行 `dotnet build SCIE-Port/src/SCIEPort/SCIEPort.csproj -c Release -o SCIE-Port/artifacts/pyramid-masonry-1.14.1/build`，0 警告、0 错误。
+- `Test-PyramidDecorGeometry.py` 与 `Test-PyramidDecor.ps1 -GameDir <固定版> -AssemblyPath <Release DLL>` 核对 20 份模型、16,783 个三角形、落地坐标、纹理指纹和透光注册。固定版原生导入验证单格及分段模型的包围盒。
+- `Test-TidePalace.ps1 -GameDir <固定版> -AssemblyPath <Release DLL>` 验证三种世界类型的实际地形切片生成、墓室通行、摆件占地、存档及领奖。实机画面和多人房间待验证，由用户测试。
+
 ## 2026-11-26 · 1.14.0 蔚蓝童话宫殿
 
 - 使用 Windows `D:/Games/SCNET-x25.01.17` 执行 `SCIE-Port/scripts/Test-Environment.ps1` 和 `SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -OutputDir SCIE-Port/artifacts/azure-palace-1.14.0`。固定程序集指纹与 ABI 检查、Release 编译及统一包资源验证通过。统一包与版本副本均为 14,063,481 字节，SHA-256 为 `5D25C1F652704C62ABDB113E4044694C29767F01432A39EAB24BC4116C01B495`。

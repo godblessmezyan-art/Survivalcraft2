@@ -42,7 +42,7 @@ namespace SCIEPort.Features.Pyramid
                 var site = row.ContainsKey("MazeSeed")
                     ? new PyramidSite(origin, baseY, order, reward, row.GetValue<int>("MazeSeed"),
                         row.GetValue("ApproachFloor", -10), row.GetValue("Tomb", false), row.GetValue("Pointed", false),
-                        row.GetValue("Monumental", false))
+                        row.GetValue("Monumental", false), row.GetValue("Dressed", false))
                     : new PyramidSite(origin, baseY, order, reward);
                 sites[PyramidSite.Region(origin)] = new PyramidState(site, row.GetValue("Slices", 0),
                     row.GetValue("Progress", 0), row.GetValue("Stocked", false), row.GetValue("GuardiansSpawned", 0));
@@ -71,6 +71,7 @@ namespace SCIEPort.Features.Pyramid
                         row.SetValue("Tomb", state.Site.Tomb);
                         row.SetValue("Pointed", state.Site.Pointed);
                         row.SetValue("Monumental", state.Site.Monumental);
+                        row.SetValue("Dressed", state.Site.Dressed);
                     }
                     row.SetValue("Slices", state.Slices);
                     row.SetValue("Progress", state.Progress);

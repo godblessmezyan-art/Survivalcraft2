@@ -525,6 +525,9 @@ public static class PyramidNativeProbe
                 terrain.Terrain.GetCellContents(origin.X + 40, b + 35, origin.Y + 45) == 0, "one-block limestone summit written");
             Func<Point3, int> at = p => Terrain.ReplaceLight(terrain.Terrain.GetCellValue(origin.X + p.X, b + p.Y, origin.Y + p.Z), 0);
             Check(CheckMaze(at, true, true, true) >= 350, mode + " long route works in actually generated terrain");
+            Check(Field<bool>(site, "Dressed") && at(new Point3(60, -12, 67)) == MarbleBlock.Index &&
+                Terrain.ExtractContents(at(new Point3(58, -10, 68))) == 886,
+                "new sites add the burial aisle inlay and raised papyrus display");
             CheckGroundEntrance(origin, b, Field<int>(site, "ApproachFloor"), chunks);
             var display = (Point3)Call(site, "World", MazeAltar);
             Check(project.FindSubsystem<SubsystemBlockEntities>(true).GetBlockEntity(display.X, display.Y, display.Z) == null,
@@ -579,13 +582,14 @@ public static class PyramidNativeProbe
         runtime.Save(values);
         var saved = (ValuesDictionary)values.GetValue<ValuesDictionary>("Pyramids").Values.Single();
         Check(saved.ContainsKey("MazeSeed") && saved.ContainsKey("ApproachFloor") && saved.GetValue<bool>("Tomb") &&
-            saved.GetValue<bool>("Pointed") && saved.GetValue<bool>("Monumental") &&
+            saved.GetValue<bool>("Pointed") && saved.GetValue<bool>("Monumental") && saved.GetValue<bool>("Dressed") &&
             saved.GetValue<int>("Progress") == 0 && saved.GetValue<bool>("Stocked"),
             "maze identity and treasure persist without legacy progress");
         runtime.Load(values);
         var restored = Field<IDictionary>(runtime, "sites").Values.Cast<object>().Single();
         Check(Field<bool>(Field<object>(restored, "Site"), "Pointed") &&
-            Field<bool>(Field<object>(restored, "Site"), "Monumental") && Property<bool>(restored, "Stocked"),
+            Field<bool>(Field<object>(restored, "Site"), "Monumental") &&
+            Field<bool>(Field<object>(restored, "Site"), "Dressed") && Property<bool>(restored, "Stocked"),
             "a resumed site keeps its pointed shell and consumed reward");
     }
 

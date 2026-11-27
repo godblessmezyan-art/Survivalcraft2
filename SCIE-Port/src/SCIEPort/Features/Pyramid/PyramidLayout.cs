@@ -4,7 +4,7 @@ using Game;
 
 namespace SCIEPort.Features.Pyramid
 {
-    internal sealed class PyramidLayout
+    internal sealed partial class PyramidLayout
     {
         internal const int LowY = -14, HighY = 36;
         internal const int Unchanged = -1, Underpinning = -2;
@@ -18,24 +18,32 @@ namespace SCIEPort.Features.Pyramid
         private static readonly int Lamp = PyramidMechanismBlock.Value(PyramidMechanismBlock.Lamp);
         private static readonly int Relief = PyramidMechanismBlock.Value(PyramidMechanismBlock.Trim);
         private readonly int x0, z0;
+        private readonly bool requireDecorSupport;
         private readonly int[] cells = new int[16 * 16 * Height];
 
         internal PyramidLayout(PyramidSite site, Point2 origin)
         {
             x0 = origin.X - site.Origin.X;
             z0 = origin.Y - site.Origin.Y;
+            requireDecorSupport = site.Dressed;
             for (int i = 0; i < cells.Length; i++) cells[i] = Unchanged;
             if (site.Maze != null)
             {
                 if (site.Tomb) TombShell(site.ApproachFloor, site.Pointed);
                 else MazeShell(site.ApproachFloor);
                 LabyrinthFloors(site.Maze, site.Monumental);
+                if (site.Dressed)
+                {
+                    DressExterior(site.Maze.Seed);
+                    DressMaze(site.Maze);
+                }
                 if (site.Monumental) BuildMainTomb(site.Maze.Seed);
                 else
                 {
                     if (site.Tomb) BurialDetails();
                     DecorateMaze(site.Maze.Seed, site.Tomb);
                 }
+                if (site.Dressed) DressMainTomb(site.Maze.Seed);
                 return;
             }
             Shell();
@@ -140,6 +148,7 @@ namespace SCIEPort.Features.Pyramid
             {
                 Point3 offset = PyramidMonuments.Offset(kind, part);
                 if (!Air(x + offset.X, y + offset.Y, z + offset.Z)) return;
+                if (requireDecorSupport && offset.Y == 0 && !DecorSupport(x + offset.X, y - 1, z + offset.Z)) return;
             }
             for (int part = 0; part < parts; part++)
             {
@@ -157,9 +166,16 @@ namespace SCIEPort.Features.Pyramid
         // One shared block index; the kind lives in DATA. Only fills verified-air cells.
         private void Place(int x, int y, int z, int kind, int variant = 0, bool open = false, int rotation = 0)
         {
-            if (Air(x, y, z))
+            if (Air(x, y, z) && (!requireDecorSupport || DecorSupport(x, y - 1, z)))
                 Set(x, y, z, Terrain.MakeBlockValue(PyramidDecorRules.Index, 0,
                     PyramidDecorRules.Encode(kind, variant, open, rotation)));
+        }
+
+        private bool DecorSupport(int x, int y, int z)
+        {
+            if (y < LowY) return false;
+            int floor = At(x - x0, y, z - z0);
+            return floor == Limestone || floor == Sandstone || floor == Basalt || floor == Marble;
         }
         private static readonly int[] UpperDecor =
         {

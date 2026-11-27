@@ -300,9 +300,9 @@ def brazier(lit):
     for x,z in [(-.09,-.06),(.07,-.083),(-.007,.095),(.129,.039)]:
         p.oval(x,.368,z,.082,.034,.054,COALS,8)
     if lit:
-        for x,z,h,lean in [(-.069,-.011,.729,-.057),(.029,.045,.824,.044),(.086,-.054,.699,.077)]:
-            p.profile([(.389,.076,.061,x,z),(.475,.085,.073,x,z),(.579,.050,.044,x+lean*.25,z),
-                       (h-.042,.027,.026,x+lean*.66,z+.009),(h,.004,.004,x+lean,z+.028)],
+        for x,z,h,lean in [(-.069,-.011,.534,-.057),(.029,.045,.564,.044),(.086,-.054,.523,.077)]:
+            p.profile([(.389,.076,.061,x,z),(.450,.085,.073,x,z),(.482,.050,.044,x+lean*.25,z),
+                       (h-.016,.027,.026,x+lean*.66,z+.009),(h,.004,.004,x+lean,z+.028)],
                       [COALS,FIRE,FIRE,GOLD],sides=9)
     return p
 
@@ -436,6 +436,27 @@ MODELS = {
     'BookOfDead': scroll, 'Obelisk': obelisk,
 }
 
+# Floor-aligned, fitted inside one terrain cell in every quarter-turn.
+ROOM_SCALE = {
+    'Sarcophagus': (1.18, 1.52, 1.10), 'SarcophagusOpen': (1.18, 1.52, 1.10),
+    'StorageJar': (1.26, 1.42, 1.26), 'Shabti': (1.35, 1.14, 1.35),
+    'AnubisStatue': (1.23, 1.28, 1.23), 'OfferingTable': (1.26, 1.64, 1.40),
+    'Brazier': (1.52, 1.75, 1.52), 'BrazierLit': (1.52, 1.75, 1.52),
+    'BookOfDead': (1.30, 1.18, 1.44), 'Obelisk': (1.30, 1.06, 1.30),
+}
+
+
+def sized_room_model(name, prop):
+    scale = ROOM_SCALE.get(name, (1.32, 1.25, 1.32))
+    for tile, mesh in prop.parts():
+        positions = [tuple(a * b for a, b in zip(point, scale)) for point in mesh['pos']]
+        normals = []
+        for normal in mesh['nrm']:
+            inverse_scale = tuple(a / b for a, b in zip(normal, scale))
+            length = math.sqrt(sum(v*v for v in inverse_scale))
+            normals.append(tuple(v / length for v in inverse_scale))
+        yield tile, {'pos': positions, 'nrm': normals, 'uv': mesh['uv']}
+
 MONUMENTS = {
     'RoyalCoffin': (lambda: royal_coffin(False), [2, 2, 3]),
     'RoyalCoffinOpen': (lambda: royal_coffin(True), [2, 2, 3]),
@@ -557,13 +578,13 @@ def export_model(name, meshes, footprint=None):
 
 def main():
     atlas = write_atlas()
-    reports = [export_model('Pyramid'+name, model().parts()) for name, model in MODELS.items()]
+    reports = [export_model('Pyramid'+name, sized_room_model(name, model())) for name, model in MODELS.items()]
     for name, (model, footprint) in MONUMENTS.items():
         report = export_model('Pyramid'+name, model().parts(), footprint)
         report['footprint'] = footprint
         reports.append(report)
     manifest = {
-        'artRevision': 'Sunstep tomb decor V3',
+        'artRevision': 'Sunstep tomb decor V4',
         'author': 'Original project geometry and illustrated atlas',
         'generatorSha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         'textureSha256': hashlib.sha256(atlas.read_bytes()).hexdigest(),

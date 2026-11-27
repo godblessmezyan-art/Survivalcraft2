@@ -1,6 +1,10 @@
 param([Parameter(Mandatory=$true)][string]$GameDir,[string]$AssemblyPath)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
+$row=Import-Csv -LiteralPath (Join-Path $root 'src/SCIEPort/Assets/Blocks/PyramidDecor.csv') -Delimiter ';' -Encoding UTF8
+if ($row.IsTransparent -ne 'TRUE' -or $row.LightAttenuation -ne '1' -or $row.DefaultShadowStrength -ne '3' -or $row.IsCollidable -ne 'TRUE') {
+    throw 'Partial tomb meshes must conduct terrain light and keep physical collision.'
+}
 foreach($file in @('Engine.dll','EntitySystem.dll','Survivalcraft.exe')){[void][Reflection.Assembly]::LoadFrom((Join-Path $GameDir $file))}
 $manifest=Get-Content -Raw -Encoding UTF8 (Join-Path $root 'docs/assets/pyramid-decor/manifest.json') | ConvertFrom-Json
 $triangles=0
