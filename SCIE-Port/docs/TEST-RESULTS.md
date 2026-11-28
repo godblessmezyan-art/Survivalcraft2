@@ -1,5 +1,12 @@
 # 测试结果
 
+## 2026-11-28 · 1.14.3 蔚蓝童话宫殿实测修订
+
+- 使用固定 Windows `D:/Games/SCNET-x25.01.17` 运行 `Test-Environment.ps1`。使用 SDK 9.0.300 执行 `dotnet build SCIE-Port/src/SCIEPort/SCIEPort.csproj -c Release -o SCIE-Port/artifacts/azure-palace-r3/build`，0 警告、0 错误。
+- `Test-Tiangong.ps1` 校验 122 个构件款式、976 个朝向及镜像状态，单状态最多 624 个三角形。固定版离线施工夹具通过整合版的 24 组施工与撤销、11 个模块的八种朝向组合，以及取消、异常回滚、遮挡保护和高度边界检查。每帧写入峰值 32 格。
+- `Test-BlueprintJson.ps1` 核对修订 4 的 9,207 格与材料 DATA。数字书房原条目发布修订 4，并从匿名公开接口回读及比对原始 JSON。Android 7723、真实联机、人物通行与画面完成度 **待验证**，由用户实测。
+- `Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -OutputDir <绝对产物路径>` 完成统一包构建与内容检查。包与版本副本 SHA-256 均为 `009CB8C659F0C78AEB4B7B83B13169DED8E0A471252EFDB4D64947AFDADACB01`。包内 DLL 与蓝图导入校验使用的 DLL 一致，云天书典、书柜、五分类和钓鱼的既有检查通过。
+
 ## 1.14.2 · 天工绘卷木门支撑
 
 - 固定 Windows `Net_x25.01.17` 的环境检查通过。`dotnet build SCIE-Port/src/SCIEPort/SCIEPort.csproj -c Release -o SCIE-Port/artifacts/azure-palace-door-r2/build` 编译 0 警告、0 错误。

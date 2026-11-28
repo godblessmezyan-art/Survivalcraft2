@@ -288,6 +288,27 @@ namespace SCIEPort.Features.Architecture
                 => Solid(new[] { new Vector3(x0,y0,z0),new Vector3(x1,y0,z0),new Vector3(x1,y0+thick,z0),new Vector3(x0,y0+thick,z0),new Vector3(x0,y1,z1),new Vector3(x1,y1,z1),new Vector3(x1,y1+thick,z1),new Vector3(x0,y1+thick,z1) },color,collision,false,false);
             internal void Wedge(Color color)
                 => Solid(new[] { new Vector3(0,0,0),new Vector3(1,0,0),new Vector3(1,.035f,0),new Vector3(0,.035f,0),new Vector3(0,0,1),new Vector3(1,0,1),new Vector3(1,.915f,1),new Vector3(0,.915f,1) },color,true,false,false);
+            internal void RoofTile(float x0, float x1, float z0, float z1,
+                float frontLeft, float frontRight, float backLeft, float backRight, Color color)
+            {
+                Vector3 a=P(x0,frontLeft,z0), b=P(x1,frontRight,z0), c=P(x1,backRight,z1), d=P(x0,backLeft,z1);
+                Vector3 e=P(x0,0,z0), f=P(x1,0,z0), g=P(x1,0,z1), h=P(x0,0,z1);
+                Quad(a,b,c,d,Vector3.UnitY,color,false,false);
+                if (z0 == 0) Quad(e,f,b,a,-Vector3.UnitZ,color,false,false);
+                if (z1 == 1) Quad(h,g,c,d,Vector3.UnitZ,color,false,false);
+                if (x0 == 0) Quad(e,a,d,h,-Vector3.UnitX,color,false,false);
+                if (x1 == 1) Quad(f,b,c,g,Vector3.UnitX,color,false,false);
+                Vector3 lo = new Vector3(float.MaxValue), hi = new Vector3(float.MinValue);
+                foreach (Vector3 point in new[] { a,b,c,d,e,f,g,h })
+                {
+                    Vector3 p = Vector3.Transform(point,transform);
+                    lo = Vector3.Min(lo,p);
+                    hi = Vector3.Max(hi,p);
+                }
+                boxes.Add(new BoundingBox(lo,hi));
+            }
+            internal void RoofBase(Color color)
+                => Quad(P(0,0,0),P(1,0,0),P(1,0,1),P(0,0,1),-Vector3.UnitY,color,false,false);
             internal void Extrude(Vector2 a, Vector2 b, Vector2 c, Vector2 d, float z0, float z1, Color color)
                 => Solid(new[] { new Vector3(a.X,a.Y,z0),new Vector3(b.X,b.Y,z0),new Vector3(c.X,c.Y,z0),new Vector3(d.X,d.Y,z0),new Vector3(a.X,a.Y,z1),new Vector3(b.X,b.Y,z1),new Vector3(c.X,c.Y,z1),new Vector3(d.X,d.Y,z1) },color,true,false,false);
             internal void Pane(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color color)

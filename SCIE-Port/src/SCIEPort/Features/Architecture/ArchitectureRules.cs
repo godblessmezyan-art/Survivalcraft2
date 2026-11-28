@@ -28,8 +28,8 @@ namespace SCIEPort.Features.Architecture
         }
         internal static int Variants(int id) => Slot(id) < 0 ? 0 : Forms(id).Length;
         private static string[] Forms(int id) => AzureArchitecture.Owns(id) ? AzureArchitecture.Names[id - AzureArchitecture.Bed] : Names[id - Roof];
-        internal static int Variant(int data) => (data >> 3) & 7;
-        internal static bool Valid(int id, int data) => data >= 0 && data < 64 && Variant(data) < Variants(id);
+        internal static int Variant(int data) => data >> 3;
+        internal static bool Valid(int id, int data) => data >= 0 && data < 128 && Variant(data) < Variants(id);
         internal static int Normalize(int id, int data) => Valid(id, data) ? data : 0;
         internal static string Name(int id, int data) => Forms(id)[Variant(Normalize(id, data))];
         internal static int Light(int id, int data) => id == Lantern ? 12 : AzureArchitecture.Light(id, Variant(Normalize(id, data)));

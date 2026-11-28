@@ -19,7 +19,7 @@ namespace SCIEPort.Features.Blueprints.Core.Blueprints
             if (data < 0) return false;
             switch (family)
             {
-                case BlockFamily.Detail: return data < 64;
+                case BlockFamily.Detail: return data < 128;
                 case BlockFamily.Home: return data < 64 && (data & 4) == 0;
                 // Cube is type-qualified by VanillaBlockCapability: only PaintedCube accepts paint.
                 case BlockFamily.Cube: return ValidPaint(data, 0, 1, 1);
@@ -92,7 +92,7 @@ namespace SCIEPort.Features.Blueprints.Core.Blueprints
         {
             switch (family)
             {
-                case BlockFamily.Detail: return "位0..1朝向，位2镜像，位3..5款式（按材料限制）";
+                case BlockFamily.Detail: return "位0..1朝向，位2镜像，位3..6款式（按材料限制）";
                 case BlockFamily.Home: return "位0..1朝向，位3..5款式，仅登记的单格家具";
                 case BlockFamily.Cube: return "0；PaintedCube 另允许 1+2*color，color=0..15";
                 case BlockFamily.Stairs: return "geometry=0..23；可加 32+64*color，color=0..15";
