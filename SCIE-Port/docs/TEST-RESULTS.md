@@ -1,5 +1,12 @@
 # 测试结果
 
+## 2026-11-29 · 1.14.6 蔚蓝窗玻璃透光
+
+- 读取固定版 `Content.scpak` 中的 `Transparent.vsh` 和 `Transparent.psh`，确认顶点 alpha 选择地形面系数，片元保留纹理 alpha。1.14.5 的 Android 实测出现黑窗，原来的顶点断言未验证最终混合。
+- 使用目标 Engine 和原生透明着色器将 873 的观景窗渲染到离屏缓冲。在两档中性背景的红通道亮度相差 160 时，室内面保留 153，室外蓝色面保留 106。蓝色面在暗灰背景上的样本 RGB 为 69、86、105。Windows 离屏证据单列，Android 画面与真实联机 **待验证**。
+- `Test-Tiangong.ps1` 核对八种窗样的旋转、镜像、实际提交 UV、纹理 alpha 和侧面标记。R6 的 JSON 原始字节及 SHA-256 与已发布修订相同。
+- `Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -OutputDir <绝对产物路径>` 通过固定版 ABI、Release 编译与包内资源检查。版本包与标准包的 SHA-256 均为 `773E6D8F0546F6644CA5CA48AAACE5BDF708A62612A32FD25ED9D7DB558707AD`。包内 DLL 与离屏验证使用的 DLL 一致。
+
 ## 2026-11-29 · 1.14.5 蔚蓝童话宫殿 R6
 
 - `Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -OutputDir <绝对产物路径>` 完成固定版 ABI、Release 编译与统一包内容检查。版本包与标准包 SHA-256 均为 `CB114A1CBC106C41A1B9BD840B4EB672A83A0C2584EAC4F697364C22C94C2208`。

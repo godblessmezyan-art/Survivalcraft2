@@ -376,7 +376,14 @@ namespace SCIEPort.Features.Architecture
                 int face=Math.Abs(n.Y)>=Math.Abs(n.X)&&Math.Abs(n.Y)>=Math.Abs(n.Z)?(n.Y>0?4:5):Math.Abs(n.X)>Math.Abs(n.Z)?(n.X>0?1:3):(n.Z>0?0:2);
                 float shade=glow?1:face==5?.62f:face==1||face==3?.83f:face==0?.92f:1;
                 Vector2 uv = new Vector2(.5f);
-                if (AzureArchitecture.Owns(id))
+                if (id == AzureArchitecture.Glass && ReferenceEquals(mesh, shape.Glass))
+                {
+                    // The game shader uses vertex alpha as a face selector. Opacity
+                    // comes from the sampled texture, leaving vertex RGB unpremultiplied.
+                    uv = new Vector2(AzureGlazingTexture.U(color.A), .5f);
+                    color = new Color(color.R, color.G, color.B, (byte)255);
+                }
+                else if (AzureArchitecture.Owns(id))
                 {
                     float u = corner == 1 || corner == 2 ? 14.5f : 1.5f;
                     float v = corner >= 2 ? 14.5f : 1.5f;

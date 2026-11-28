@@ -10,6 +10,7 @@ namespace SCIEPort.Features.Architecture
     {
         private readonly Dictionary<int, ArchitectureGeometry.Shape> shapes = new Dictionary<int, ArchitectureGeometry.Shape>();
         private Texture2D texture;
+        private Texture2D glazingTexture;
         /// <inheritdoc/>
         public override void Initialize()
         {
@@ -20,6 +21,8 @@ namespace SCIEPort.Features.Architecture
                 texture = new Texture2D(1, 1, 1, ColorFormat.Rgba8888);
                 texture.SetData(0, new byte[] { 255, 255, 255, 255 });
             }
+            if (BlockIndex == AzureArchitecture.Glass)
+                glazingTexture = AzureGlazingTexture.Create();
             for (int v = 0; v < ArchitectureRules.Variants(BlockIndex); v++)
             for (int state = 0; state < 8; state++)
                 shapes[(v << 3) | state] = ArchitectureGeometry.Build(BlockIndex, (v << 3) | state);
@@ -51,20 +54,15 @@ namespace SCIEPort.Features.Architecture
             ArchitectureGeometry.Shape shape = Shape(value);
             generator.GenerateShadedMeshVertices(this, x, y, z, shape.Opaque, Color.White, null, null, geometry.GetGeometry(texture).SubsetOpaque);
             if (shape.Glass.Vertices.Count > 0)
-            {
-                var target = geometry.GetGeometry(texture).SubsetTransparent;
-                if (BlockIndex == AzureArchitecture.Glass)
-                    Compatibility.TerrainGlazing.Generate(this, generator, x, y, z, shape.Glass, target);
-                else
-                    generator.GenerateMeshVertices(this, x, y, z, shape.Glass, Color.White, null, target);
-            }
+                generator.GenerateMeshVertices(this, x, y, z, shape.Glass, Color.White, null,
+                    geometry.GetGeometry(glazingTexture ?? texture).SubsetTransparent);
         }
         /// <inheritdoc/>
         public override void DrawBlock(PrimitivesRenderer3D renderer, int value, Color color, float size, ref Matrix matrix, DrawBlockEnvironmentData environment)
         {
             ArchitectureGeometry.Shape shape = Shape(value);
             BlocksManager.DrawMeshBlock(renderer, shape.Opaque, texture, color, size, ref matrix, environment);
-            if (shape.Glass.Vertices.Count > 0) BlocksManager.DrawMeshBlock(renderer, shape.Glass, texture, color, size, ref matrix, environment);
+            if (shape.Glass.Vertices.Count > 0) BlocksManager.DrawMeshBlock(renderer, shape.Glass, glazingTexture ?? texture, color, size, ref matrix, environment);
         }
         /// <inheritdoc/>
         public override Vector3 GetIconBlockOffset(int value, DrawBlockEnvironmentData environment)

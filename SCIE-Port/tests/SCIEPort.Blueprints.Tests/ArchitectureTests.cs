@@ -4,7 +4,6 @@ using System.IO;
 using Engine;
 using Game;
 using Game.NetWork;
-using SCIEPort.Compatibility;
 using SCIEPort.Features.Architecture;
 using SCIEPort.Features.Blueprints;
 using SCIEPort.Features.Blueprints.Core;
@@ -66,7 +65,8 @@ internal static partial class BlueprintTests
                                 var vertex = mesh.Vertices.Array[i];
                                 Check(!float.IsNaN(vertex.Position.X) && !float.IsInfinity(vertex.Position.Y) && vertex.Face <= 5, "finite vertex and native lighting face");
                                 Vector2 uv = vertex.TextureCoordinates;
-                                Check(AzureArchitecture.Owns(id)
+                                bool opacityUv = id == AzureArchitecture.Glass && ReferenceEquals(mesh,shape.Glass);
+                                Check(opacityUv ? uv.X > 0 && uv.X < 1 && uv.Y == .5f : AzureArchitecture.Owns(id)
                                     ? uv.X >= 1.5f / 64 && uv.X <= 62.5f / 64 && uv.Y >= 1.5f / 16 && uv.Y <= 14.5f / 16
                                     : uv.X == .5f && uv.Y == .5f, "bounded architecture UV");
                             }
@@ -176,29 +176,38 @@ internal static partial class BlueprintTests
             var subsystem = NativeTerrain(terrain);
             var generator = new BlockGeometryGenerator(terrain,subsystem,null,null,null,null);
             var block = BlocksManager.Blocks[AzureArchitecture.Glass];
+            byte[] texels = AzureGlazingTexture.Pixels();
+            for (int variant = 0; variant < 8; variant++)
             for (int state = 0; state < 8; state++)
             {
-                var pane = ArchitectureGeometry.Build(AzureArchitecture.Glass, (4 << 3) | state).Glass;
-                var vertices = new TerrainGeometrySubset();
-                TerrainGlazing.Generate(block,generator,x,y,z,pane,vertices);
-                Check(vertices.Indices.Count == pane.Indices.Count, "native glazing keeps both faces and edges");
+                var pane = ArchitectureGeometry.Build(AzureArchitecture.Glass, (variant << 3) | state).Glass;
+                var target = new TerrainGeometrySubset();
+                generator.GenerateMeshVertices(block,x,y,z,pane,Color.White,null,target);
                 int innerFace = state & 3, outerFace = (innerFace + 2) & 3;
-                Check(FaceAlpha(innerFace) == 22 && FaceAlpha(outerFace) > 90,
-                    "native terrain retains different interior and exterior glass opacity after rotation and mirror");
-
-                byte FaceAlpha(int face)
+                bool hasInside = false, hasOutside = false;
+                foreach (int i in target.Indices)
                 {
-                    for (int i = 0; i < pane.Vertices.Count; i++)
+                    var model = pane.Vertices.Array[i];
+                    if (model.Face != innerFace && model.Face != outerFace) continue;
+                    var vertex = target.Vertices.Array[i];
+                    int texel = (int)(vertex.Tx * (AzureGlazingTexture.Width / 32767f));
+                    int offset = texel * 4, alpha = texels[offset+3];
+                    Check(texels[offset] == alpha && texels[offset+1] == alpha && texels[offset+2] == alpha,
+                        "transparent shader receives premultiplied opacity from the neutral texture");
+                    Check(vertex.Color.A == 255 && Math.Abs(vertex.Color.B - model.Color.B) <= 1,
+                        "pane retains unpremultiplied vertex tint and the native side selector");
+                    if (model.Face == innerFace)
                     {
-                        var model = pane.Vertices.Array[i];
-                        if (model.Face != face) continue;
-                        var color = vertices.Vertices.Array[i].Color;
-                        Check(color.R <= color.A && color.G <= color.A && color.B <= color.A,
-                            "transparent terrain color is premultiplied");
-                        return color.A;
+                        hasInside = true;
+                        Check(alpha == 14, "interior pane samples the almost-clear texel");
                     }
-                    return 0;
+                    else
+                    {
+                        hasOutside = true;
+                        Check(alpha >= 49 && alpha <= 109, "exterior pane samples a visible tint");
+                    }
                 }
+                Check(hasInside && hasOutside, "rotated and mirrored panes retain both optical surfaces");
             }
         }
         finally

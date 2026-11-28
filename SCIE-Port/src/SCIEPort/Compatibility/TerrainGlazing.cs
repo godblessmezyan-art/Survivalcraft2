@@ -10,8 +10,8 @@ namespace SCIEPort.Compatibility
         {
             int start = target.Vertices.Count;
             generator.GenerateMeshVertices(block, x, y, z, glass, Color.White, null, target);
-            // SCNET's RGB-only mesh path drops vertex alpha. Restore it in the
-            // submitted vertices for the premultiplied terrain transparency pass.
+            // Legacy shelter color adjustment. The transparent terrain shader
+            // interprets vertex alpha as a face selector, with opacity in the texture.
             for (int i = 0; i < glass.Vertices.Count; i++)
             {
                 ref TerrainVertex vertex = ref target.Vertices.Array[start + i];

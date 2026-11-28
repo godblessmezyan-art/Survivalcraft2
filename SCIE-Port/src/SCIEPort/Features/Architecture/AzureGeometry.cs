@@ -13,7 +13,7 @@ namespace SCIEPort.Features.Architecture
         private static readonly Color Walnut = new Color(155, 121, 86), Foliage = new Color(52, 104, 69);
         private static readonly Color WarmCrystal = new Color(255, 220, 157), Flame = new Color(255, 160, 64);
         private static readonly Color ClearPane = new Color(186, 225, 247, 49), BluePane = new Color(125, 174, 232, 102);
-        private static readonly Color InteriorPane = new Color(238, 246, 250, 22);
+        private static readonly Color InteriorPane = new Color(238, 246, 250, 14);
         private static readonly Color AmberPane = new Color(244, 202, 126, 83), RosePane = new Color(224, 133, 171, 109);
 
         private static Vector3 P(float x, float y, float z) => new Vector3(x, y, z);
