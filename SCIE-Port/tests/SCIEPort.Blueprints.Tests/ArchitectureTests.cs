@@ -93,6 +93,7 @@ internal static partial class BlueprintTests
                     }
                 }
             }
+            CheckPalaceDetails();
             CheckPalaceGlazing();
             VanillaBlockRegistry.Reset();
             var palette = new VanillaBlockPalette();
@@ -161,6 +162,29 @@ internal static partial class BlueprintTests
             Console.WriteLine("Architecture: " + forms + " forms / " + meshes + " states; max " + maxTriangles + " triangles; codec, geometry, copy, Local/Server/Client and undo passed.");
         }
         finally { foreach (var pair in previous) BlocksManager.Blocks[pair.Key] = pair.Value; VanillaBlockRegistry.Reset(); }
+    }
+
+    private static void CheckPalaceDetails()
+    {
+        foreach (int variant in new[] { 5, 12, 13 })
+        {
+            var rail = ArchitectureGeometry.Build(AzureArchitecture.Stone, variant << 3);
+            foreach (BoundingBox box in rail.Collision)
+                Check(box.Max.Z <= .25f || (variant == 12 && box.Max.X <= .19f),
+                    "balcony detail preserves walking clearance behind both rails");
+            Check(rail.Bounds.Min.X < .0001f && rail.Bounds.Max.X > .9999f,
+                "handrail spans its cell for continuous runs");
+        }
+        for (int variant = 3; variant <= 7; variant++)
+        {
+            var lamp = ArchitectureGeometry.Build(AzureArchitecture.Lighting, variant << 3);
+            if (variant == 4)
+                Check(lamp.Bounds.Max.Z > .9999f, "sconce plate touches mounting wall");
+            else
+                Check(lamp.Bounds.Min.Y < .0001f, "table lamps and extension links reach cell base");
+            if (variant == 3)
+                Check(lamp.Bounds.Max.Y > .9999f, "chain extensions stack without gaps");
+        }
     }
 
     private static void CheckPalaceGlazing()

@@ -1,5 +1,12 @@
 # 测试结果
 
+## 2026-11-29 · 1.14.8 蔚蓝宫殿构件细化
+
+- 根目录和 SCIE-Port 的 `Test-Environment.ps1 -GameDir D:/Games/SCNET-x25.01.17` 通过 Windows x25.01.17 程序集指纹与 ABI 检查。`SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -OutputDir <绝对产物目录>` 完成 Release 编译、原生模型与统一包校验。
+- 建筑模型 125 款、1,000 个朝向与镜像组合通过边界、绕序、碰撞和发光检查。主吊灯 992 三角形，转角栏杆 1,124 三角形。专项检查直栏和转角净空、壁灯贴墙、台灯落地与支链上下端衔接。
+- R7 整合版 9,551 格通过 24 组离线施工与撤销，11 个模块通过八种朝向组合。离线预览使用与安装包字节一致的 DLL 和实际材质图集。Android 7723 的画面、帧率和真实联机待验证。
+- 与 1.14.7 逐项对比，安装包内仅 SCIEPort.dll、AzureArchitecture.png 和 modinfo.json 三项变化。标准包与版本副本字节一致，SHA-256 为 `17FCDEC39AF992199199E09C8A7586B68F56D8F1A4AEB102A6E97458E10313A5`。
+
 ## 2026-11-29 · 1.14.7 蔚蓝童话宫殿 R7
 
 - `Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -OutputDir <绝对产物路径>` 通过固定版 ABI、Release 编译、资源及包内容检查。版本包与标准包的 SHA-256 均为 `C3472757E2C0280D6C0E1E67EBE4AE78109A998BD859D06E259A102EAC96F031`。

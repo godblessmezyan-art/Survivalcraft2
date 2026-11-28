@@ -65,7 +65,9 @@ namespace SCIEPort.Features.Architecture
             {
                 b.Slope(0, 1, 0, .5f, .02f, .62f, .08f, AzureBlue);
                 b.Slope(0, 1, .5f, 1, .62f, .02f, .08f, Navy);
-                b.Box(0, .60f, .43f, 1, .72f, .57f, Gold, false);
+                b.Cylinder(P(0,.64f,.5f),P(1,.64f,.5f),.094f,.094f,AzureBlue,false);
+                foreach (float x in new[] { .23f, .73f })
+                    b.Cylinder(P(x,.64f,.5f),P(x+.04f,.64f,.5f),.102f,.102f,Gold,false);
                 return;
             }
             if (v == 5)
@@ -96,15 +98,20 @@ namespace SCIEPort.Features.Architecture
                 float y1 = v == 6 ? .06f + .82f * high * high : high * .93f;
                 float z0 = start + low * span, z1 = start + high * span;
                 b.Slope(0, 1, z0, z1, y0, y1, .036f, Navy);
-                for (int tile = 0; tile < 4; tile++)
+                for (int tile = -(row % 2); tile < 4; tile++)
                 {
-                    float x = tile / 4f;
-                    b.Slope(x + .008f, x + .241f, z0, z1, y0 + .038f, y1 + .022f, .035f,
+                    float x = tile / 4f + (row % 2) * .125f;
+                    b.Slope(Math.Max(0, x) + .006f, Math.Min(1, x + .25f) - .006f, z0, z1, y0 + .038f, y1 + .022f, .035f,
                         (row + tile) % 4 == 0 ? new Color(87, 131, 191) : AzureBlue, false);
                 }
+                if (v == 6)
+                {
+                    float from = Math.Max(.035f,z0), to = Math.Min(.965f,z1);
+                    float rise = (y1-y0)/(z1-z0);
+                    b.Beam(P(.5f,y0+.065f+(from-z0)*rise,from),
+                        P(.5f,y0+.065f+(to-z0)*rise,to),.042f,Gold,false);
+                }
             }
-            if (v == 6)
-                b.Beam(P(.5f, .13f, .05f), P(.5f, .91f, .94f), .045f, Gold, false);
         }
 
         private static float RoofHeight(int variant, float x, float z)
@@ -271,25 +278,17 @@ namespace SCIEPort.Features.Architecture
 
         private static void BalconyRail(Builder b, bool planted, bool corner)
         {
-            b.Box(0,0,0,1,.16f,.14f,Ivory);
-            b.Box(0,.78f,0,1,.91f,.17f,Ivory);
-            b.Box(0,.75f,0,1,.79f,.17f,Gold,false);
+            RailCourse(b, 0, .105f, .16f, Ivory, corner);
+            RailCourse(b, .105f, .155f, .14f, Pearl, corner);
+            RailCourse(b, .742f, .78f, .15f, ShadowGold, corner);
+            RailCourse(b, .78f, .845f, .17f, Ivory, corner);
+            RailCourse(b, .845f, .868f, .176f, Gold, corner);
+            RailCourse(b, .868f, .915f, .185f, Ivory, corner);
             for (int i = 0; i < 4; i++)
             {
-                float x = .125f + i*.25f;
-                b.Cylinder(P(x,.14f,.075f),P(x,.48f,.075f),.065f,.039f,Pearl);
-                b.Cylinder(P(x,.48f,.075f),P(x,.79f,.075f),.039f,.065f,Ivory);
-            }
-            if (corner)
-            {
-                b.Box(0,0,.14f,.14f,.16f,1,Ivory);
-                b.Box(0,.78f,.17f,.17f,.91f,1,Ivory);
-                b.Box(0,.75f,.17f,.17f,.79f,1,Gold,false);
-                for (int i = 0; i < 3; i++)
-                {
-                    float z = .32f + i*.24f;
-                    b.Cylinder(P(.075f,.14f,z),P(.075f,.79f,z),.065f,.050f,Pearl);
-                }
+                float offset = .094f + i * .25f;
+                Baluster(b, offset, .094f);
+                if (corner && i > 0) Baluster(b, .094f, offset);
             }
             if (planted)
             {
@@ -298,6 +297,21 @@ namespace SCIEPort.Features.Architecture
                 RoseCluster(b,.33f,.32f,.145f);
                 RoseCluster(b,.68f,.35f,.155f);
             }
+        }
+
+        private static void RailCourse(Builder b, float bottom, float top, float depth, Color stone, bool corner)
+        {
+            b.Box(0, bottom, 0, 1, top, depth, stone);
+            if (corner) b.Box(0, bottom, depth, depth, top, 1, stone);
+        }
+
+        private static void Baluster(Builder b, float x, float z)
+        {
+            b.Box(x-.076f,.155f,z-.076f,x+.076f,.22f,z+.076f,Ivory);
+            b.Cylinder(P(x,.22f,z),P(x,.33f,z),.051f,.078f,Pearl,true,8);
+            b.Cylinder(P(x,.33f,z),P(x,.52f,z),.078f,.034f,Ivory,true,8);
+            b.Cylinder(P(x,.52f,z),P(x,.56f,z),.046f,.047f,Gold,false,8);
+            b.Cylinder(P(x,.56f,z),P(x,.742f,z),.034f,.070f,Ivory,true,8);
         }
 
         private static void ArchMasonry(Builder b, bool peak)
@@ -542,43 +556,97 @@ namespace SCIEPort.Features.Architecture
         {
             if (v == 3)
             {
-                b.Box(.487f,0,.487f,.513f,1,.513f,ShadowGold,false);
-                for (int i = 0; i < 5; i++)
+                for (int i = 0; i < 4; i++)
                 {
-                    float y = i / 5f + .009f;
-                    b.Box(.465f,y,.465f,.535f,y+.16f,.535f,ShadowGold,false);
-                    b.Box(.48f,y+.13f,.48f,.52f,y+.19f,.52f,Gold,false);
+                    float y = .012f + .25f*i;
+                    Vector3 spread = i % 2 == 0 ? P(.062f,0,0) : P(0,0,.062f);
+                    Vector3 low = P(.5f,y,.5f), mid = P(.5f,y+.115f,.5f), high = P(.5f,y+.226f,.5f);
+                    foreach (int side in new[] { -1, 1 })
+                    {
+                        b.Beam(low,mid+spread*side,.031f,ShadowGold,false);
+                        b.Beam(mid+spread*side,high,.031f,Gold,false);
+                    }
+                    // A short pin seats the alternating links, including across stacked cells.
+                    b.Box(.482f,y-.012f,.482f,.518f,y+.024f,.518f,Gold,false);
+                    b.Box(.482f,y+.21f,.482f,.518f,y+.238f,.518f,Gold,false);
                 }
                 return;
             }
             if (v <= 2)
             {
-                float radius = v == 1 ? .38f : v == 2 ? .28f : .16f;
-                b.Box(.462f,.12f,.462f,.538f,1,.538f,Gold,false);
-                for (int i = 0; i < 6; i++)
+                float radius = v == 1 ? .38f : .28f;
+                b.Cylinder(P(.5f,.34f,.5f),P(.5f,1,.5f),.028f,.022f,Gold,false);
+                b.Cylinder(P(.5f,.92f,.5f),P(.5f,1,.5f),.052f,.115f,ShadowGold,false);
+                if (v == 0)
                 {
-                    double a = Math.PI * i / 3;
-                    float x = .5f + radius * (float)Math.Cos(a), z = .5f + radius * (float)Math.Sin(a);
-                    b.Beam(P(.5f,.29f,.5f),P(x,.59f,z),.045f,BrightGold,false);
-                    Crystal(b,x,.57f,z,.051f,.35f);
-                    Crystal(b,x,.22f,z,.024f,.16f);
+                    b.Cylinder(P(.5f,.64f,.5f),P(.5f,.75f,.5f),.17f,.065f,Gold,false);
+                    Crystal(b,.5f,.064f,.5f,.16f,.59f);
+                    return;
                 }
-                Crystal(b,.5f,.06f,.5f,.07f,.35f);
+                int arms = v == 1 ? 6 : 4;
+                b.Cylinder(P(.5f,.27f,.5f),P(.5f,.39f,.5f),.075f,.14f,ShadowGold,false);
+                for (int i = 0; i < arms; i++)
+                {
+                    double a = 2*Math.PI*i/arms;
+                    float dx = radius*(float)Math.Cos(a), dz = radius*(float)Math.Sin(a);
+                    Vector3 elbow = P(.5f+.76f*dx,.34f,.5f+.76f*dz);
+                    float x = .5f+dx, z = .5f+dz;
+                    b.Beam(P(.5f,.38f,.5f),elbow,.041f,Gold,false);
+                    b.Beam(elbow,P(x,.56f,z),.043f,BrightGold,false);
+                    b.Cylinder(P(x,.52f,z),P(x,.57f,z),.038f,.067f,Gold,false);
+                    Crystal(b,x,.56f,z,.054f,.24f);
+                    Crystal(b,elbow.X,.16f,elbow.Z,.038f,.185f);
+                }
+                Crystal(b,.5f,.045f,.5f,.076f,.25f);
                 return;
             }
-            float center = v == 4 ? .67f : .5f;
-            b.Box(.28f,v == 7 ? 0 : .08f,center-.16f,.72f,.18f,center+.16f,Gold);
+            float center = v == 4 ? .61f : .5f;
             if (v == 4)
-                b.Box(.37f,.15f,.73f,.63f,.82f,.94f,ShadowGold,false);
-            b.Box(.46f,.15f,center-.04f,.54f,.48f,center+.04f,Gold,false);
-            Crystal(b,.5f,.36f,center,v == 6 ? .23f : .14f,.46f,v == 6);
+            {
+                b.Extrude(new Vector2(.44f,.19f),new Vector2(.56f,.19f),
+                    new Vector2(.67f,.40f),new Vector2(.33f,.40f),.92f,1,ShadowGold);
+                b.Extrude(new Vector2(.33f,.40f),new Vector2(.67f,.40f),
+                    new Vector2(.59f,.74f),new Vector2(.41f,.74f),.92f,1,Gold);
+                b.Extrude(new Vector2(.37f,.415f),new Vector2(.63f,.415f),
+                    new Vector2(.565f,.70f),new Vector2(.435f,.70f),.903f,.92f,Navy);
+                b.Beam(P(.5f,.55f,.92f),P(.5f,.47f,.66f),.034f,BrightGold,false);
+                b.Beam(P(.5f,.34f,.94f),P(.5f,.49f,center),.06f,Gold,false);
+            }
+            else
+            {
+                float foot = v == 6 ? .24f : .18f;
+                b.Cylinder(P(.5f,0,center),P(.5f,.08f,center),foot,foot*.85f,Navy);
+                b.Cylinder(P(.5f,.08f,center),P(.5f,.12f,center),foot*.85f,foot*.72f,Gold,false);
+            }
+            float seat = v == 6 ? .16f : .49f;
+            if (v != 4) b.Cylinder(P(.5f,.12f,center),P(.5f,seat,center),.073f,.043f,ShadowGold,false);
+            b.Cylinder(P(.5f,seat-.035f,center),P(.5f,seat+.02f,center),.075f,.14f,Gold,false);
+            if (v == 5)
+            {
+                b.PleatedShade(center);
+                b.Cylinder(P(.5f,.49f,center),P(.5f,.516f,center),.23f,.223f,Gold,false);
+                Crystal(b,.5f,.42f,center,.09f,.12f);
+            }
+            else
+            {
+                Crystal(b,.5f,seat,center,v == 6 ? .215f : .137f,v == 6 ? .31f : .32f,v == 6);
+                if (v == 7)
+                {
+                    b.Cylinder(P(.5f,.79f,center),P(.5f,.91f,center),.17f,.038f,Navy,false);
+                    b.Cylinder(P(.5f,.9f,center),P(.5f,.98f,center),.042f,.014f,BrightGold,false);
+                    for (int i=0;i<4;i++)
+                    {
+                        double a = i*Math.PI/2;
+                        float x=.5f+.115f*(float)Math.Cos(a), z=center+.115f*(float)Math.Sin(a);
+                        b.Beam(P(x,.50f,z),P(x,.80f,z),.025f,Gold,false);
+                    }
+                }
+            }
         }
 
         private static void Crystal(Builder b, float x, float y, float z, float radius, float height, bool blue = false)
         {
-            Color tone = blue ? SkyBlue : WarmCrystal;
-            b.Box(x-radius,y+height*.2f,z-radius,x+radius,y+height*.81f,z+radius,tone,false,false,true);
-            b.Box(x-radius*.56f,y,z-radius*.56f,x+radius*.56f,y+height,z+radius*.56f,Ivory,false,false,true);
+            b.CutGem(P(x,y,z),radius,height,blue ? SkyBlue : WarmCrystal,blue ? AzureBlue : new Color(224,163,94));
         }
 
         private static void AzureCabinet(Builder b, int v)
@@ -708,12 +776,19 @@ namespace SCIEPort.Features.Architecture
             {
                 if (v == 2)
                 {
-                    b.Cylinder(P(.5f,0,.56f),P(.5f,.57f,.56f),.085f,.077f,Ivory);
+                    b.Box(.409f,0,.469f,.591f,.08f,.651f,Pearl);
+                    b.Cylinder(P(.5f,.08f,.56f),P(.5f,.20f,.56f),.060f,.082f,Ivory);
+                    b.Cylinder(P(.5f,.20f,.56f),P(.5f,.42f,.56f),.082f,.043f,Ivory);
+                    b.Cylinder(P(.5f,.42f,.56f),P(.5f,.46f,.56f),.058f,.058f,Gold,false);
+                    b.Cylinder(P(.5f,.46f,.56f),P(.5f,.57f,.56f),.043f,.072f,Ivory);
                     b.Beam(P(.5f,.021f,.021f),P(.5f,.979f,.979f),.052f,Gold);
                 }
                 else
                 {
-                    b.Cylinder(P(.5f,0,.5f),P(.5f,.72f,.5f),.085f,.077f,Ivory);
+                    b.Box(.38f,0,.38f,.62f,.12f,.62f,Pearl);
+                    b.Cylinder(P(.5f,.12f,.5f),P(.5f,.55f,.5f),.086f,.058f,Ivory);
+                    b.Cylinder(P(.5f,.55f,.5f),P(.5f,.60f,.5f),.076f,.076f,Gold,false);
+                    b.Cylinder(P(.5f,.60f,.5f),P(.5f,.72f,.5f),.058f,.10f,Ivory);
                     b.Cylinder(P(.5f,.69f,.5f),P(.5f,.93f,.5f),.12f,.075f,Gold);
                 }
             }

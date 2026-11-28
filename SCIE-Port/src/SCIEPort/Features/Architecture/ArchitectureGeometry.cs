@@ -296,11 +296,28 @@ namespace SCIEPort.Features.Architecture
             {
                 Vector3 a=P(x0,frontLeft,z0), b=P(x1,frontRight,z0), c=P(x1,backRight,z1), d=P(x0,backLeft,z1);
                 Vector3 e=P(x0,0,z0), f=P(x1,0,z0), g=P(x1,0,z1), h=P(x0,0,z1);
-                Quad(a,b,c,d,Vector3.UnitY,color,false,false);
+                // A folded lower lip gives each course a shadow line. End the
+                // bevel on the original slope so neighbouring cells meet flush.
+                Vector3 lipLeft = Vector3.Lerp(a,d,.085f);
+                Vector3 lipRight = Vector3.Lerp(b,c,.085f);
+                lipLeft.Y += .018f * (1f-lipLeft.Y);
+                lipRight.Y += .018f * (1f-lipRight.Y);
+                Quad(a,b,lipRight,lipLeft,Vector3.UnitY,Navy,false,false);
+                Quad(lipLeft,lipRight,c,d,Vector3.UnitY,color,false,false);
                 if (z0 == 0) Quad(e,f,b,a,-Vector3.UnitZ,color,false,false);
                 if (z1 == 1) Quad(h,g,c,d,Vector3.UnitZ,color,false,false);
-                if (x0 == 0) Quad(e,a,d,h,-Vector3.UnitX,color,false,false);
-                if (x1 == 1) Quad(f,b,c,g,Vector3.UnitX,color,false,false);
+                if (x0 == 0)
+                {
+                    Vector3 foot = Vector3.Lerp(e,h,.085f);
+                    Quad(e,a,lipLeft,foot,-Vector3.UnitX,color,false,false);
+                    Quad(foot,lipLeft,d,h,-Vector3.UnitX,color,false,false);
+                }
+                if (x1 == 1)
+                {
+                    Vector3 foot = Vector3.Lerp(f,g,.085f);
+                    Quad(f,b,lipRight,foot,Vector3.UnitX,color,false,false);
+                    Quad(foot,lipRight,c,g,Vector3.UnitX,color,false,false);
+                }
                 Vector3 lo = new Vector3(float.MaxValue), hi = new Vector3(float.MinValue);
                 foreach (Vector3 point in new[] { a,b,c,d,e,f,g,h })
                 {
@@ -323,13 +340,13 @@ namespace SCIEPort.Features.Architecture
                 Vector3 w = Vector3.Cross(axis, u); w *= width / (2 * w.Length());
                 Solid(new[] { a-u-w,a+u-w,a+u+w,a-u+w,b-u-w,b+u-w,b+u+w,b-u+w }, color, collision, false, false);
             }
-            internal void Cylinder(Vector3 a, Vector3 b, float r0, float r1, Color color, bool collision = true)
+            internal void Cylinder(Vector3 a, Vector3 b, float r0, float r1, Color color, bool collision = true, int sides = 12)
             {
                 Vector3 axis = (b-a)/(b-a).Length(), u = Vector3.Cross(axis, Math.Abs(axis.Y)>.9f?Vector3.UnitX:Vector3.UnitY); u /= u.Length();
                 Vector3 w = Vector3.Cross(axis,u), lo = new Vector3(float.MaxValue), hi = new Vector3(float.MinValue);
-                for (int i=0;i<12;i++)
+                for (int i=0;i<sides;i++)
                 {
-                    float p=i*(2*MathUtils.PI)/12, q=(i+1)*(2*MathUtils.PI)/12;
+                    float p=i*(2*MathUtils.PI)/sides, q=(i+1)*(2*MathUtils.PI)/sides;
                     Vector3 du=u*(float)Math.Cos(p)+w*(float)Math.Sin(p), dv=u*(float)Math.Cos(q)+w*(float)Math.Sin(q);
                     Vector3 p0=a+du*r0,p1=a+dv*r0,p2=b+dv*r1,p3=b+du*r1;
                     Quad(p0,p1,p2,p3,du+dv,color,false,false);
@@ -351,17 +368,83 @@ namespace SCIEPort.Features.Architecture
                 }
                 if(collision)boxes.Add(new BoundingBox(lo,hi));
             }
-            private void Triangle(Vector3 a,Vector3 b,Vector3 c,Vector3 normal,Color color)
+            internal void PleatedShade(float z)
+            {
+                // Alternating folds give the silk a lit face and a recessed face.
+                const int folds = 24;
+                Vector3 center = P(.5f,0,z);
+                for (int i = 0; i < folds; i++)
+                {
+                    float a = i*2*MathUtils.PI/folds, b = (i+1)*2*MathUtils.PI/folds;
+                    Vector3 u = P((float)Math.Cos(a),0,(float)Math.Sin(a));
+                    Vector3 v = P((float)Math.Cos(b),0,(float)Math.Sin(b));
+                    float ru = i%2 == 0 ? .228f : .204f, rv = .432f - ru;
+                    Vector3 p = center + u*ru + Vector3.UnitY*.51f;
+                    Vector3 q = center + v*rv + Vector3.UnitY*.51f;
+                    Vector3 r = center + v*(rv*.53f) + Vector3.UnitY*.76f;
+                    Vector3 s = center + u*(ru*.53f) + Vector3.UnitY*.76f;
+                    Quad(p,q,r,s,u+v,i%2 == 0 ? Ivory : WarmCrystal,false,true);
+                    Triangle(s,r,center+Vector3.UnitY*.76f,Vector3.UnitY,Pearl);
+                }
+            }
+            internal void CutGem(Vector3 tip, float radius, float height, Color light, Color shadow)
+            {
+                Vector3 crown = tip + Vector3.UnitY*height;
+                for (int i = 0; i < 8; i++)
+                {
+                    float a = i*MathUtils.PI/4, b = (i+1)*MathUtils.PI/4;
+                    Vector3 u = new Vector3((float)Math.Cos(a),0,(float)Math.Sin(a));
+                    Vector3 v = new Vector3((float)Math.Cos(b),0,(float)Math.Sin(b));
+                    Vector3 p = tip + Vector3.UnitY*(height*.40f) + u*radius;
+                    Vector3 q = tip + Vector3.UnitY*(height*.40f) + v*radius;
+                    Vector3 r = tip + Vector3.UnitY*(height*.70f) + v*(radius*.82f);
+                    Vector3 s = tip + Vector3.UnitY*(height*.70f) + u*(radius*.82f);
+                    Triangle(tip,p,q,u+v,i%2 == 0 ? shadow : light,true);
+                    Quad(p,q,r,s,u+v,i%3 == 0 ? Ivory : light,false,true);
+                    Triangle(s,r,crown,u+v,i%2 == 0 ? Ivory : light,true);
+                }
+            }
+            private void Triangle(Vector3 a,Vector3 b,Vector3 c,Vector3 normal,Color color,bool glow = false)
             {
                 // Clockwise front faces, matching the actual native terrain mesh convention.
                 var mesh=shape.Opaque;Vector3 n=Vector3.TransformNormal(normal,transform);
                 a=Vector3.Transform(a,transform);b=Vector3.Transform(b,transform);c=Vector3.Transform(c,transform);
                 bool reverse=Vector3.Dot(Vector3.Cross(b-a,c-a),n)>0;
                 n=Vector3.Cross(b-a,c-a)*(reverse?1:-1);
-                int start=mesh.Vertices.Count;Add(mesh,a,n,color,false);Add(mesh,b,n,color,false);Add(mesh,c,n,color,false);
+                int start=mesh.Vertices.Count;Add(mesh,a,n,color,glow);Add(mesh,b,n,color,glow);Add(mesh,c,n,color,glow);
                 mesh.Indices.Add((ushort)start);mesh.Indices.Add((ushort)(start+(reverse?2:1)));mesh.Indices.Add((ushort)(start+(reverse?1:2)));
             }
             private void Quad(Vector3 a,Vector3 b,Vector3 c,Vector3 d,Vector3 normal,Color color,bool glass,bool glow)
+            {
+                // Broad roof faces (ridge, eave and infill) repeat the same
+                // physical glaze scale as individual shingles on the slope.
+                if (id == AzureArchitecture.Roof && color.B > color.R)
+                {
+                    float width = (b-a).Length(), height = (d-a).Length();
+                    if (width >= .38f && height >= .38f)
+                    {
+                        int cols = (int)Math.Round(width*4), rows = (int)Math.Round(height*4);
+                        for (int row = 0; row < rows; row++)
+                        {
+                            Vector3 left = Vector3.Lerp(a,d,(float)row/rows);
+                            Vector3 right = Vector3.Lerp(b,c,(float)row/rows);
+                            Vector3 nextLeft = Vector3.Lerp(a,d,(float)(row+1)/rows);
+                            Vector3 nextRight = Vector3.Lerp(b,c,(float)(row+1)/rows);
+                            for (int col = 0; col < cols; col++)
+                            {
+                                float start = (float)col/cols, end = (float)(col+1)/cols;
+                                SurfaceQuad(Vector3.Lerp(left,right,start),Vector3.Lerp(left,right,end),
+                                    Vector3.Lerp(nextLeft,nextRight,end),Vector3.Lerp(nextLeft,nextRight,start),
+                                    normal,color,false,false);
+                            }
+                        }
+                        return;
+                    }
+                }
+                SurfaceQuad(a,b,c,d,normal,color,glass,glow);
+            }
+
+            private void SurfaceQuad(Vector3 a,Vector3 b,Vector3 c,Vector3 d,Vector3 normal,Color color,bool glass,bool glow)
             {
                 var mesh=glass?shape.Glass:shape.Opaque;Vector3 n=Vector3.TransformNormal(normal,transform);
                 a=Vector3.Transform(a,transform);b=Vector3.Transform(b,transform);c=Vector3.Transform(c,transform);d=Vector3.Transform(d,transform);

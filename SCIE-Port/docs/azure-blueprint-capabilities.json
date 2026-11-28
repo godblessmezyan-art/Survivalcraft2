@@ -1,5 +1,5 @@
 {
-  "modVersion": "1.14.7",
+  "modVersion": "1.14.8",
   "family": "detail",
   "data": "(variant << 3) | rotation | (mirrorX ? 4 : 0)",
   "rotation": { "0": "+Z", "1": "+X", "2": "-Z", "3": "-X" },
