@@ -244,7 +244,7 @@ namespace SCIEPort.Features.Blueprints.Core.BuildEngine
                 return BuildPlan.Fail("含引擎关联格的事务超过上限 " + BuildSafetyLimits.MaxBlocksPerOperation);
 
             string dependencyError;
-            if (!OrderByDependencies(changes, gateway, out dependencyError))
+            if (!OrderByDependencies(changes, gateway, clearedCells, out dependencyError))
                 return BuildPlan.Fail(dependencyError);
             if (clearChanges.Count > 0)
             {
@@ -327,7 +327,7 @@ namespace SCIEPort.Features.Blueprints.Core.BuildEngine
             return clearChanges;
         }
 
-        private static bool OrderByDependencies(List<PlannedChange> changes, ITerrainGateway gateway, out string error)
+        private static bool OrderByDependencies(List<PlannedChange> changes, ITerrainGateway gateway, HashSet<CellPos> clearedCells, out string error)
         {
             error = null;
             var indices = new Dictionary<CellPos, int>();
@@ -358,6 +358,11 @@ namespace SCIEPort.Features.Blueprints.Core.BuildEngine
                     outgoing[parent].Add(i);
                     indegree[i]++;
                 }
+                else if (clearedCells.Contains(support))
+                {
+                    error = "清障会移除依附方块的支撑: " + c.Absolute + " -> " + support;
+                    return false;
+                }
                 else if (!gateway.TryGetCellValue(support, out supportValue))
                 {
                     error = "依附方块支撑格不可读取: " + support;
@@ -365,7 +370,8 @@ namespace SCIEPort.Features.Blueprints.Core.BuildEngine
                 }
                 if (semantics == null || !semantics.SupportsAttachment(supportValue, c.Family, face))
                 {
-                    error = "依附方块缺少有效支撑: " + c.Absolute + " -> " + support;
+                    error = (c.Family == BlockFamily.Door ? "门下方需要不透明的非门支撑: " : "依附方块缺少有效支撑: ") +
+                        c.Absolute + " -> " + support;
                     return false;
                 }
             }

@@ -9,6 +9,7 @@ using SCIEPort.Features.Blueprints;
 using SCIEPort.Features.Blueprints.Core;
 using SCIEPort.Features.Blueprints.Core.Blueprints;
 using SCIEPort.Features.Blueprints.Core.BuildEngine;
+using SCIEPort.Features.Blueprints.Core.Workbench;
 
 internal static partial class BlueprintTests
 {
@@ -86,6 +87,7 @@ internal static partial class BlueprintTests
     {
         Check(whole.SizeX == 41 && whole.SizeY == 45 && whole.SizeZ == 41 &&
             whole.PlacementAnchor == new CellPos(20, 0, -2), "palace dimensions and shared front datum");
+        ValidatePalaceDoorThreshold(whole, palette);
         var modules = new List<Blueprint>();
         for (int i = 1; i <= 11; i++)
         {
@@ -131,6 +133,60 @@ internal static partial class BlueprintTests
             }
         }
         Console.WriteLine("Azure Palace: 11 disjoint modules, normal ordered placement with clear OFF in all 8 transforms.");
+    }
+
+    private static void ValidatePalaceDoorThreshold(Blueprint whole, VanillaBlockPalette palette)
+    {
+        var threshold = new BlueprintBuilder();
+        foreach (BlueprintCell cell in whole.Cells)
+        {
+            CellPos p = cell.Relative;
+            if ((p.X == 19 || p.X == 20) && (p.Y == 3 || p.Y == 4) && p.Z == 7)
+                threshold.SetOriented(p.X - 19, p.Y - 3, 0, cell.MaterialKey, cell.Family, cell.Data);
+        }
+        Check(threshold.Count == 4, "both original door leaves and thresholds are present");
+        Blueprint repaired = threshold.ToBlueprint("宫殿门槛", 3);
+        threshold.SetOriented(0, 0, 0, "AzureStairBlock", BlockFamily.Detail, 24);
+        threshold.SetOriented(1, 0, 0, "AzureStairBlock", BlockFamily.Detail, 24);
+        Blueprint old = threshold.ToBlueprint("旧宫殿门槛", 3);
+
+        BlocksManager.Blocks[AzureStairBlock.Index].IsTransparent = true;
+        BlocksManager.Blocks[AirBlock.Index].IsTransparent = true;
+        BlocksManager.Blocks[WoodenDoorBlock.Index].IsTransparent = true;
+        var savedMode = CommonLib.WorkType;
+        using (var fixture = new Fixture())
+        using (var terrain = new Terrain())
+        {
+            try
+            {
+                CommonLib.WorkType = WorkType.Local;
+                var chunk = terrain.AllocateChunk(0, 0);
+                chunk.State = TerrainChunkState.Valid;
+                var subsystem = NativeTerrain(terrain);
+                var doors = new SubsystemDoorBlockBehavior();
+                Put(doors, "SubsystemTerrain", subsystem);
+                subsystem.m_subsystemBlockBehaviors.m_blockBehaviorsByContents[WoodenDoorBlock.Index] =
+                    new SubsystemBlockBehavior[] { doors };
+                var gateway = new GameTerrainGateway(subsystem);
+                var origin = new CellPos(4, 64, 4);
+                var rejected = BlueprintPlacementPreview.Inspect(old, origin, palette, gateway, false);
+                Check(!rejected.Ready && rejected.Plan.FailureReason.Contains("门下方"), "old palace threshold is rejected before writes");
+                Check(chunk.ModificationCounter == 0, "failed preview never writes terrain");
+                var accepted = BlueprintPlacementPreview.Inspect(repaired, origin, palette, gateway, false);
+                Check(accepted.Ready, "repaired threshold passes the actual terrain gateway");
+                var task = new BuildTask(repaired.Name, origin, accepted.Plan.Changes, false);
+                for (int i = 0; i < 10 && !task.IsFinished; i++)
+                {
+                    chunk.State = TerrainChunkState.Valid;
+                    task.Advance(gateway, 32);
+                }
+                Check(task.State == BuildTaskState.Completed && task.AppliedCount == 6,
+                    "native door behavior writes and journals both upper halves");
+                for (int x = 4; x <= 5; x++)
+                    Check(terrain.GetCellContents(x, 66, 4) == WoodenDoorBlock.Index, "native upper door exists");
+            }
+            finally { CommonLib.WorkType = savedMode; }
+        }
     }
 
     private static Dictionary<CellPos, BlueprintCell> WorldCells(Blueprint blueprint, CellPos origin)

@@ -250,7 +250,7 @@ namespace SCIEPort.Features.Blueprints
                     if (dy == -1)
                     {
                         Block support = BlockById(Terrain.ExtractContents(adjacentValue));
-                        if (support == null || support.IsTransparent || support is DoorBlock)
+                        if (!VanillaSupportRules.Supports(support, _subsystemTerrain, adjacentValue, BlockFamily.Door, 4))
                         { error = "门下方需要不透明的非门支撑"; return false; }
                     }
                     if (BlockById(Terrain.ExtractContents(adjacentValue)) is DoorBlock || (next is DoorBlock && dy == 1))
@@ -274,6 +274,12 @@ namespace SCIEPort.Features.Blueprints
                     if (!ValuesEquivalent(actual, snapshot.Value))
                         journal.Add(new BlockUndoRecord(snapshot.Key, snapshot.Value, actual));
                 }
+            }
+            if (success && next is DoorBlock &&
+                !ValuesEquivalent(_terrain.GetCellValue(cell.X, cell.Y + 1, cell.Z), value))
+            {
+                error = "门上半格未生成或与下半格不一致";
+                success = false;
             }
             if (!success && error == null) error = "写入被保护或状态复核失败";
             return success;

@@ -1,5 +1,11 @@
 # 测试结果
 
+## 1.14.2 · 天工绘卷木门支撑
+
+- 固定 Windows `Net_x25.01.17` 的环境检查通过。`dotnet build SCIE-Port/src/SCIEPort/SCIEPort.csproj -c Release -o SCIE-Port/artifacts/azure-palace-door-r2/build` 编译 0 警告、0 错误。
+- `Test-Tiangong.ps1` 调用固定版的地形网关和原生门行为。旧门槛在预览阶段零写入被拒，新门槛确认写入两对门并记录各自的上半格。整合版与 11 个模块在八种旋转和镜像组合中通过装配校验。整合版在单人、房主和客户端夹具中完成 24 组施工、撤销与预算检查。
+- 整合版和 M01 用 1.14.0 的已构建 DLL 执行 `Test-BlueprintJson.ps1` 校验原始 JSON 字节。Android 实机与真实房间 **待验证**。
+
 ## 2026-11-28 · 1.14.1 日阶金字塔石构
 
 - 使用固定 Windows `D:/Games/SCNET-x25.01.17` 运行 `SCIE-Port/scripts/Test-Environment.ps1`。执行 `dotnet build SCIE-Port/src/SCIEPort/SCIEPort.csproj -c Release -o SCIE-Port/artifacts/pyramid-masonry-1.14.1/build`，0 警告、0 错误。

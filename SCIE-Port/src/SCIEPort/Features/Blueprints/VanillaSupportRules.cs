@@ -11,6 +11,7 @@ namespace SCIEPort.Features.Blueprints
             if(block==null)return false;
             switch (family)
             {
+                case BlockFamily.Door: return !block.IsTransparent && !(block is AirBlock) && !(block is DoorBlock);
                 case BlockFamily.Ladder: return !block.IsFaceTransparent(terrain, face, value);
                 case BlockFamily.Torch: return block.IsCollidable;
                 case BlockFamily.Falling:

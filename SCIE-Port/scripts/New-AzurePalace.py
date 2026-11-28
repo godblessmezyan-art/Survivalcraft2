@@ -109,6 +109,8 @@ def foundations(p):
         p.floor("01", outline(hall | towers), y)
     for x, z in rect(16, 24, 4, 7):
         p.detail("01", x, 3, z, STAIR, 3)
+    # Native doors require an opaque floor. Keep both thresholds in the foundation module.
+    p.floor("01", [(19, 7), (20, 7)], 3)
     for x, z in ((13, 0), (27, 0)):
         p.detail("07", x, 1, z, STONE, 3)
         p.detail("11", x, 2, z, LIGHT, 7)
@@ -502,7 +504,10 @@ def verify(p):
                     assert (x,y,z) not in p.cells, ("bridge approach",x,y,z)
     for (x,y,z), (_,cell) in p.cells.items():
         if cell.get("f") == "door":
-            assert (x,y+1,z) not in p.cells and (x,y-1,z) in p.cells, ("door envelope", x,y,z)
+            assert (x,y+1,z) not in p.cells, ("door upper half", x,y,z)
+            support_module, support = p.cells.get((x,y-1,z), ("99", {}))
+            assert support.get("key") in (MARBLE, WOOD), ("door support", x,y,z)
+            assert support_module <= p.cells[x,y,z][0], ("door support module order", x,y,z)
     verify_circulation(p)
 
 

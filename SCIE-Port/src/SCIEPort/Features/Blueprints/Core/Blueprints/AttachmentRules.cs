@@ -5,7 +5,7 @@ namespace SCIEPort.Features.Blueprints.Core.Blueprints
     {
         public static bool RequiresSupport(BlockFamily family)
         {
-            return family == BlockFamily.Ladder || family == BlockFamily.Torch || family == BlockFamily.Falling ||
+            return family == BlockFamily.Door || family == BlockFamily.Ladder || family == BlockFamily.Torch || family == BlockFamily.Falling ||
                 family == BlockFamily.Plant || family == BlockFamily.Snow || family == BlockFamily.Carpet ||
                 family == BlockFamily.GroundCover || family == BlockFamily.Gravestone || family == BlockFamily.Lantern || family == BlockFamily.Cairn;
         }
