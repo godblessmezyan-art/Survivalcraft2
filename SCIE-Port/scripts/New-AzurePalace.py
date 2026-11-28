@@ -106,18 +106,6 @@ def hall_footprint():
     return set(rect(8,32,9,22) + rect(13,27,7,8) + rect(12,28,8,8))
 
 
-def balcony_edge(deck, positions):
-    edge = set(positions)
-    for x,z in sorted(positions):
-        for dz in (-1,1):
-            if (x+1,z+dz) not in positions:
-                continue
-            joins = ((x+1,z),(x,z+dz))
-            if not edge.intersection(joins):
-                edge.update(next(({point} for point in joins if point in deck), set()))
-    return edge
-
-
 def roof_course(p, current, above, y, curved=False, backed=()):
     # Close horizontal setbacks as well as the outside faces of each course.
     cells = (current - above) | outline(current) | outline(above) | set(backed)
@@ -169,7 +157,11 @@ def foundations(p):
     p.floor("01", rect(13, 27, 4, 4), 3)
     p.floor("01", rect(13, 27, 5, 6), 3)
     for a in (12, 16, 24, 28):
-        p.steps("07", (a, 0, 0), (0, 1), 3, variant=2)
+        for rise in range(1,4):
+            p.detail("01",a,rise,rise,STAIR,1)
+            for y in range(1,rise):
+                p.place("01",a,y,rise,MARBLE)
+            p.detail("07",a,rise+1,rise,STAIR,2)
     for x in (15,18,22,25):
         for y in (1,2):
             p.detail("07",x,y,4,STONE,3 if y == 1 else 2)
@@ -229,14 +221,10 @@ def tower(p, knowledge):
         skirt = octagon(cx, cz, rx, rz+2, cut)
         deck = skirt - footprint
         p.floor("07",deck,fy)
-        railing = balcony_edge(deck,outline(skirt) & deck)
-        for x,z in railing:
-            exits = {r for (dx,dz),r in DIRECTIONS.items() if (x+dx,z+dz) in railing}
-            turn = corner_facing(exits) if len(exits) == 2 else None
-            default = inward(x,z,cx,cz,rx,rz+2)
-            r = turn if turn is not None else default
-            if turn is None and exits and r % 2 in {exit % 2 for exit in exits}:
-                r = (r+1) % 4
+        for x,z in outline(skirt) & deck:
+            faces = boundary_faces(x,z,skirt)
+            turn = corner_facing(faces)
+            r = turn if turn is not None else faces[0]
             variant = 12 if turn is not None else 5 if knowledge else 13
             p.detail("07",x,fy+1,z,STONE,variant,r)
             if not knowledge and variant == 13 and (x+z) % 4 == 0:
@@ -307,16 +295,17 @@ def hall(p):
     p.floor("04", gallery, 10)
     for x,z in rect(12,28,9,9) + rect(12,28,17,17):
         if not (z == 17 and (12 <= x <= 14 or 26 <= x <= 28)):
-            p.detail("04",x,11,z,STONE,5)
+            p.detail("04",x,11,z,STONE,5,2 if z == 9 else 0)
     for z in range(10,17):
-        for x,r in ((11,1),(29,3)):
+        for x,r in ((11,3),(29,1)):
             p.detail("04",x,11,z,STONE,5,r)
     for x in (12, 26):
         p.steps("04", (x,3,9), (0,1), 7, 3, 6)
         for rail in (x-1, x+3):
             for j in range(1,8):
-                if (rail,3+j,9+j) not in p.cells:
-                    p.detail("04",rail,3+j,9+j,STAIR,2)
+                if (rail,3+j,9+j) not in p.cells and (rail,4+j,9+j) not in p.cells:
+                    p.detail("04",rail,3+j,9+j,STAIR,1)
+                    p.detail("04",rail,4+j,9+j,STAIR,2)
     for h in (5,11):
         for x,z in ((9,9),(14,7),(25,7),(30,9)):
             p.window("07",x,h,z,1,0,3 if h == 5 else 2,0)
@@ -399,6 +388,17 @@ def bridge(p):
     p.detail("11",22,15+rise,30,LIGHT,2)
 
 
+def enclose_hall_links(p):
+    # The hall wall and the tower wall are separated by one course in plan.
+    # Join the occupied corridors on both floors with a continuous return and cap.
+    for x in (11,31):
+        for y in range(0,15):
+            for wall in (x-1,x+2):
+                p.detail("04",wall,y,23,STONE,8)
+        for y in (*range(0,4),7,10,14):
+            p.floor("01" if y <= 3 else "04",rect(x,x+1,23,23),y)
+
+
 def fireplace(p, module, x, y, z, r):
     sideways = (1,0) if r in (0,2) else (0,1)
     dx,dz = sideways
@@ -442,14 +442,16 @@ def decorate_tower(p, knowledge, cx, cz):
         p.detail(m,cx,4,cz+4,SALON,2)
         for x in (cx-2,cx+2):
             p.detail(m,x,4,cz+4,SALON,0,1 if x < cx else 3)
-        for x in range(cx-3,cx+4):
+        for x in (cx-4,cx-3,cx+2,cx+3,cx+4):
             for y in (11,12):
-                p.place(m,x,y,cz+6,"BookshelfBlock","home",2+8*((x+y)%3))
+                p.place(m,x,y,cz+6,"BookshelfBlock","home",8*((x+y)%3))
         for z in (cz+3,cz+4,cz+5):
             p.place(m,cx-4,11,z,"BookshelfBlock","home",3+8*(z%3))
         p.detail(m,cx,11,cz+4,SALON,5)
         p.detail(m,cx,11,cz+5,SALON,4,2)
-        p.place(m,cx+1,12,cz+6,"BookPileBlock","home",16)
+        p.place(m,cx+2,13,cz+6,"BookPileBlock","home",16)
+        for y in (15,16):
+            p.detail("11",cx,y,cz+5,LIGHT,3)
         p.detail("11",cx,14,cz+5,LIGHT,2)
         p.detail(m,cx,25,cz+5,"AncientTelescopeBlock",0,2)
         p.detail(m,cx+2,25,cz+5,SALON,5)
@@ -495,10 +497,10 @@ def decorate_hall(p):
     p.place("10",9,4,11,"HomeSinkBlock","home",1)
     for z in (10,11):
         p.detail("10",10,4,z,SALON,3)
-    p.detail("10",10,4,9,SALON,4)
+    p.detail("10",11,4,10,SALON,4,1)
     p.detail("10",10,4,12,SALON,4,2)
     for x in (10,30):
-        for z in (8,16,20):
+        for z in (16,20):
             p.detail("11",x,6,z,LIGHT,4,1 if x == 10 else 3)
     for x in (14,26):
         p.detail("11",x,11,20,PLANT,7)
@@ -601,6 +603,7 @@ def main():
     tower(p,True)
     tower(p,False)
     bridge(p)
+    enclose_hall_links(p)
     verify(p)
     total = make_file(args.output/"azure-fairy-palace.json", "蔚蓝童话宫殿",p.cells)
     assert total["cells"] <= 32768

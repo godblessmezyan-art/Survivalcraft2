@@ -311,8 +311,8 @@ namespace SCIEPort.Features.Architecture
                 => Quad(P(0,0,0),P(1,0,0),P(1,0,1),P(0,0,1),-Vector3.UnitY,color,false,false);
             internal void Extrude(Vector2 a, Vector2 b, Vector2 c, Vector2 d, float z0, float z1, Color color)
                 => Solid(new[] { new Vector3(a.X,a.Y,z0),new Vector3(b.X,b.Y,z0),new Vector3(c.X,c.Y,z0),new Vector3(d.X,d.Y,z0),new Vector3(a.X,a.Y,z1),new Vector3(b.X,b.Y,z1),new Vector3(c.X,c.Y,z1),new Vector3(d.X,d.Y,z1) },color,true,false,false);
-            internal void Pane(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color color)
-                => Solid(new[] { new Vector3(a.X,a.Y,.493f),new Vector3(b.X,b.Y,.493f),new Vector3(c.X,c.Y,.493f),new Vector3(d.X,d.Y,.493f),new Vector3(a.X,a.Y,.507f),new Vector3(b.X,b.Y,.507f),new Vector3(c.X,c.Y,.507f),new Vector3(d.X,d.Y,.507f) },color,true,true,false);
+            internal void Pane(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color exterior, Color interior)
+                => Solid(new[] { new Vector3(a.X,a.Y,.493f),new Vector3(b.X,b.Y,.493f),new Vector3(c.X,c.Y,.493f),new Vector3(d.X,d.Y,.493f),new Vector3(a.X,a.Y,.507f),new Vector3(b.X,b.Y,.507f),new Vector3(c.X,c.Y,.507f),new Vector3(d.X,d.Y,.507f) },exterior,true,true,false,interior);
             internal void Beam(Vector3 a, Vector3 b, float width, Color color, bool collision = true)
             {
                 Vector3 axis = (b - a) / (b - a).Length();
@@ -335,12 +335,17 @@ namespace SCIEPort.Features.Architecture
                 }
                 if(collision)boxes.Add(new BoundingBox(lo,hi));
             }
-            private void Solid(Vector3[] p, Color color, bool collision, bool glass, bool glow)
+            private void Solid(Vector3[] p, Color color, bool collision, bool glass, bool glow, Color? inside = null)
             {
                 Vector3 center=Vector3.Zero,lo=new Vector3(float.MaxValue),hi=new Vector3(float.MinValue);
                 foreach(var point in p){center+=point;var t=Vector3.Transform(point,transform);lo=Vector3.Min(lo,t);hi=Vector3.Max(hi,t);}center/=8;
                 int[][] faces={new[]{4,5,6,7},new[]{1,2,6,5},new[]{0,1,2,3},new[]{0,3,7,4},new[]{3,2,6,7},new[]{0,1,5,4}};
-                foreach(var f in faces){Vector3 normal=(p[f[0]]+p[f[1]]+p[f[2]]+p[f[3]])*.25f-center;Quad(p[f[0]],p[f[1]],p[f[2]],p[f[3]],normal,color,glass,glow);}
+                for (int i = 0; i < faces.Length; i++)
+                {
+                    int[] f = faces[i];
+                    Vector3 normal=(p[f[0]]+p[f[1]]+p[f[2]]+p[f[3]])*.25f-center;
+                    Quad(p[f[0]],p[f[1]],p[f[2]],p[f[3]],normal,i == 0 && inside.HasValue ? inside.Value : color,glass,glow);
+                }
                 if(collision)boxes.Add(new BoundingBox(lo,hi));
             }
             private void Triangle(Vector3 a,Vector3 b,Vector3 c,Vector3 normal,Color color)

@@ -13,6 +13,7 @@ namespace SCIEPort.Features.Architecture
         private static readonly Color Walnut = new Color(155, 121, 86), Foliage = new Color(52, 104, 69);
         private static readonly Color WarmCrystal = new Color(255, 220, 157), Flame = new Color(255, 160, 64);
         private static readonly Color ClearPane = new Color(186, 225, 247, 49), BluePane = new Color(125, 174, 232, 102);
+        private static readonly Color InteriorPane = new Color(238, 246, 250, 22);
         private static readonly Color AmberPane = new Color(244, 202, 126, 83), RosePane = new Color(224, 133, 171, 109);
 
         private static Vector3 P(float x, float y, float z) => new Vector3(x, y, z);
@@ -271,34 +272,32 @@ namespace SCIEPort.Features.Architecture
 
         private static void BalconyRail(Builder b, bool planted, bool corner)
         {
-            float start = corner ? .40f : 0;
-            b.Box(start,.06f,.40f,1,.18f,.60f,Ivory);
-            b.Box(start,.78f,.38f,1,.90f,.62f,Ivory);
-            b.Box(start,.75f,.38f,1,.79f,.62f,Gold,false);
-            for (int i = corner ? 2 : 0; i < 4; i++)
+            b.Box(0,0,0,1,.16f,.14f,Ivory);
+            b.Box(0,.78f,0,1,.91f,.17f,Ivory);
+            b.Box(0,.75f,0,1,.79f,.17f,Gold,false);
+            for (int i = 0; i < 4; i++)
             {
                 float x = .125f + i*.25f;
-                b.Cylinder(P(x,.16f,.50f),P(x,.48f,.50f),.072f,.046f,Pearl);
-                b.Cylinder(P(x,.48f,.50f),P(x,.79f,.50f),.046f,.072f,Ivory);
+                b.Cylinder(P(x,.14f,.075f),P(x,.48f,.075f),.065f,.039f,Pearl);
+                b.Cylinder(P(x,.48f,.075f),P(x,.79f,.075f),.039f,.065f,Ivory);
             }
             if (corner)
             {
-                b.Box(.40f,.06f,.60f,.60f,.18f,1,Ivory);
-                b.Box(.38f,.78f,.62f,.62f,.90f,1,Ivory);
-                b.Box(.38f,.75f,.62f,.62f,.79f,1,Gold,false);
-                for (int i = 0; i < 2; i++)
+                b.Box(0,0,.14f,.14f,.16f,1,Ivory);
+                b.Box(0,.78f,.17f,.17f,.91f,1,Ivory);
+                b.Box(0,.75f,.17f,.17f,.79f,1,Gold,false);
+                for (int i = 0; i < 3; i++)
                 {
-                    float z = .625f + i*.25f;
-                    b.Cylinder(P(.50f,.16f,z),P(.50f,.79f,z),.070f,.055f,Pearl);
+                    float z = .32f + i*.24f;
+                    b.Cylinder(P(.075f,.14f,z),P(.075f,.79f,z),.065f,.050f,Pearl);
                 }
             }
             if (planted)
             {
-                b.Box(.035f,.03f,.32f,.965f,.28f,.89f,Ivory);
-                b.Box(.025f,.24f,.31f,.975f,.30f,.90f,Gold,false);
-                b.Box(.08f,.28f,.36f,.92f,.32f,.85f,Walnut,false);
-                RoseCluster(b,.33f,.36f,.52f);
-                RoseCluster(b,.68f,.42f,.60f);
+                b.Box(.035f,0,.13f,.965f,.28f,.23f,Ivory);
+                b.Box(.025f,.24f,.13f,.975f,.30f,.24f,Gold,false);
+                RoseCluster(b,.33f,.32f,.145f);
+                RoseCluster(b,.68f,.35f,.155f);
             }
         }
 
@@ -344,7 +343,7 @@ namespace SCIEPort.Features.Architecture
                     new Vector2(inner-.008f,top),new Vector2(inner-.035f,top),.285f,.32f, Gold);
                 b.Extrude(new Vector2(0,0),new Vector2(left,0),new Vector2(outer,top),new Vector2(0,top),.23f,.77f,Ivory);
                 // Trim silhouette and an optical pane remain distinct geometry.
-                b.Pane(new Vector2(right,0),new Vector2(1,0),new Vector2(1,top),new Vector2(inner,top), ClearPane);
+                b.Pane(new Vector2(right,0),new Vector2(1,0),new Vector2(1,top),new Vector2(inner,top),BluePane,InteriorPane);
                 return;
             }
             Color glass = v == 3 ? RosePane : v == 7 ? BluePane : ClearPane;
@@ -354,7 +353,7 @@ namespace SCIEPort.Features.Architecture
             b.Box(0, 0, .40f, 1, width, .60f, Ivory);
             b.Box(0, 1 - width, .40f, 1, 1, .60f, Ivory);
             if (v != 3 && v != 7)
-                b.Box(width,width,.493f,1-width,1-width,.507f,glass,true,true);
+                WindowPane(b,width,width,1-width,1-width,v == 5 ? ClearPane : BluePane);
             if (v == 3 || v == 7)
             {
                 for (int row = 0; row < 3; row++)
@@ -363,7 +362,7 @@ namespace SCIEPort.Features.Architecture
                     float x = width + col * (1 - 2*width)/3, y = width + row * (1 - 2*width)/3;
                     float span = (1 - 2*width)/3;
                     Color pane = row == 1 && col == 1 ? AmberPane : (row + col) % 2 == 0 ? ClearPane : glass;
-                    b.Box(x,y,.493f,x+span,y+span,.507f,pane,true,true);
+                    WindowPane(b,x,y,x+span,y+span,pane);
                 }
                 Ring(b,.5f,.5f,.478f,.30f,.36f,.031f,Gold,12,0);
                 Ring(b,.5f,.5f,.522f,.30f,.36f,.031f,Gold,12,0);
@@ -376,6 +375,9 @@ namespace SCIEPort.Features.Architecture
                 if (v == 6) b.Box(0,.015f,.20f,1,.14f,.80f,Pearl);
             }
         }
+
+        private static void WindowPane(Builder b, float x0, float y0, float x1, float y1, Color exterior)
+            => b.Pane(new Vector2(x0,y0),new Vector2(x1,y0),new Vector2(x1,y1),new Vector2(x0,y1),exterior,InteriorPane);
 
         private static void CrystalRosette(Builder b)
         {
@@ -672,11 +674,16 @@ namespace SCIEPort.Features.Architecture
             }
             else
             {
-                b.Cylinder(P(.5f,0,.5f),P(.5f,.72f,.5f),.085f,.077f,Ivory);
                 if (v == 2)
-                    b.Beam(P(.5f,.36f,.03f),P(.5f,.91f,.97f),.045f,Gold);
+                {
+                    b.Cylinder(P(.5f,0,.56f),P(.5f,.57f,.56f),.085f,.077f,Ivory);
+                    b.Beam(P(.5f,.021f,.021f),P(.5f,.979f,.979f),.052f,Gold);
+                }
                 else
+                {
+                    b.Cylinder(P(.5f,0,.5f),P(.5f,.72f,.5f),.085f,.077f,Ivory);
                     b.Cylinder(P(.5f,.69f,.5f),P(.5f,.93f,.5f),.12f,.075f,Gold);
+                }
             }
         }
     }

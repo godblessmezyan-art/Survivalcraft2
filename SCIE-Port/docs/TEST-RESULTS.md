@@ -1,5 +1,11 @@
 # 测试结果
 
+## 2026-11-29 · 1.14.4 蔚蓝童话宫殿阳台与围护
+
+- 使用 `D:/Games/SCNET-x25.01.17` 执行 `Test-Environment.ps1` 和 `dotnet build SCIE-Port/src/SCIEPort/SCIEPort.csproj -c Release -o SCIE-Port/artifacts/azure-palace-r5/build`。编译 0 警告、0 错误。
+- `Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -OutputDir <绝对产物路径>` 通过。固定版离线夹具通过构件、整合版和模块装配检查，统一包 SHA-256 为 `F1342D6837A910CD2BD428AA20E2D3E66F306E49BD89EF146CB071AAB9B909C0`。
+- `Test-BlueprintJson.ps1` 以固定版导入器校验 9,242 个蓝图根格。Android 人物通行、玻璃两面观感、动物实际路径和真实联机 **待验证**，由用户实测。
+
 ## 2026-11-28 · 1.14.3 蔚蓝童话宫殿实测修订
 
 - 使用固定 Windows `D:/Games/SCNET-x25.01.17` 运行 `Test-Environment.ps1`。使用 SDK 9.0.300 执行 `dotnet build SCIE-Port/src/SCIEPort/SCIEPort.csproj -c Release -o SCIE-Port/artifacts/azure-palace-r3/build`，0 警告、0 错误。

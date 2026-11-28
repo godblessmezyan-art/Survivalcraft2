@@ -1,20 +1,20 @@
 {
   "status": "published_and_download_verified",
-  "verifiedDate": "2026-11-28",
-  "modRequirement": "荒野探险家 1.14.3",
-  "verification": "整合版修订 4 已公开并核对原始下载字节。M01–M11 已从公开目录移除。Android 游戏验收由用户执行。",
+  "verifiedDate": "2026-11-29",
+  "modRequirement": "荒野探险家 1.14.4",
+  "verification": "整合版修订 5 已公开并核对原始下载字节。公开目录只有整合版。Android 游戏验收由用户执行。",
   "items": [
     {
       "file": "azure-fairy-palace.json",
       "id": "800858d3-40c5-4893-9316-988997a65e9b",
-      "revision": 4,
+      "revision": 5,
       "name": "蔚蓝童话宫殿",
-      "sha256": "2e7304c23b92f2488f775bddf9fc5b6e09a64dab5e86aecc3901ad4c35ea416f",
-      "downloadUrl": "https://wxhappylife.top/digital-study/api/game-blueprints/v1/blueprints/800858d3-40c5-4893-9316-988997a65e9b/json?revision=4",
+      "sha256": "de66a60d4504400cf5a327d97bb6235f7cebc54ed340178fc61afd6c33cebfa6",
+      "downloadUrl": "https://wxhappylife.top/digital-study/api/game-blueprints/v1/blueprints/800858d3-40c5-4893-9316-988997a65e9b/json?revision=5",
       "pageUrl": "https://wxhappylife.top/digital-study/index.html#blueprints",
       "status": "published",
       "publicDownloadVerified": true,
-      "modVersion": "1.14.3.0"
+      "modVersion": "1.14.4.0"
     }
   ],
   "removedModules": [
