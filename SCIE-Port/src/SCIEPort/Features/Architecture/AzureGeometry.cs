@@ -13,7 +13,6 @@ namespace SCIEPort.Features.Architecture
         private static readonly Color Walnut = new Color(155, 121, 86), Foliage = new Color(52, 104, 69);
         private static readonly Color WarmCrystal = new Color(255, 220, 157), Flame = new Color(255, 160, 64);
         private static readonly Color ClearPane = new Color(186, 225, 247, 49), BluePane = new Color(125, 174, 232, 102);
-        private static readonly Color InteriorPane = new Color(238, 246, 250, 14);
         private static readonly Color AmberPane = new Color(244, 202, 126, 83), RosePane = new Color(224, 133, 171, 109);
 
         private static Vector3 P(float x, float y, float z) => new Vector3(x, y, z);
@@ -332,6 +331,11 @@ namespace SCIEPort.Features.Architecture
 
         private static void AzureGlass(Builder b, int v)
         {
+            if (v >= 8)
+            {
+                WideLancet(b,v);
+                return;
+            }
             if (v == 1 || v == 2)
             {
                 // Two reflected halves form a pointed opening across two cells.
@@ -343,7 +347,7 @@ namespace SCIEPort.Features.Architecture
                     new Vector2(inner-.008f,top),new Vector2(inner-.035f,top),.285f,.32f, Gold);
                 b.Extrude(new Vector2(0,0),new Vector2(left,0),new Vector2(outer,top),new Vector2(0,top),.23f,.77f,Ivory);
                 // Trim silhouette and an optical pane remain distinct geometry.
-                b.Pane(new Vector2(right,0),new Vector2(1,0),new Vector2(1,top),new Vector2(inner,top),BluePane,InteriorPane);
+                b.Pane(new Vector2(right,0),new Vector2(1,0),new Vector2(1,top),new Vector2(inner,top),BluePane);
                 return;
             }
             Color glass = v == 3 ? RosePane : v == 7 ? BluePane : ClearPane;
@@ -376,8 +380,36 @@ namespace SCIEPort.Features.Architecture
             }
         }
 
-        private static void WindowPane(Builder b, float x0, float y0, float x1, float y1, Color exterior)
-            => b.Pane(new Vector2(x0,y0),new Vector2(x1,y0),new Vector2(x1,y1),new Vector2(x0,y1),exterior,InteriorPane);
+        private static void WindowPane(Builder b, float x0, float y0, float x1, float y1, Color color)
+            => b.Pane(new Vector2(x0,y0),new Vector2(x1,y0),new Vector2(x1,y1),new Vector2(x0,y1),color);
+
+        private static void WideLancet(Builder b, int variant)
+        {
+            if (variant == 10)
+            {
+                const float peak = .92f;
+                LancetJamb(b, .018f,.49f,peak,false);
+                LancetJamb(b, .018f,.49f,peak,true);
+                b.Box(0,peak,.22f,1,1,.78f,Ivory);
+                b.Pane(new Vector2(.018f,0),new Vector2(.982f,0),
+                    new Vector2(.51f,peak),new Vector2(.49f,peak),BluePane);
+                return;
+            }
+            float bottom = variant == 8 ? .075f : .53f, top = variant == 8 ? .53f : .982f;
+            LancetJamb(b,bottom,top,1,false);
+            b.Pane(new Vector2(bottom,0),new Vector2(1,0),new Vector2(1,1),new Vector2(top,1),BluePane);
+        }
+
+        private static void LancetJamb(Builder b, float lower, float upper, float height, bool mirror)
+        {
+            float Hand(float x) => mirror ? 1-x : x;
+            b.Extrude(new Vector2(Hand(0),0),new Vector2(Hand(lower),0),
+                new Vector2(Hand(upper),height),new Vector2(Hand(0),height),.22f,.78f,Ivory);
+            b.Extrude(new Vector2(Hand(lower-.016f),0),new Vector2(Hand(lower),0),
+                new Vector2(Hand(upper),height),new Vector2(Hand(upper-.016f),height),.182f,.22f,Gold);
+            b.Extrude(new Vector2(Hand(lower-.016f),0),new Vector2(Hand(lower),0),
+                new Vector2(Hand(upper),height),new Vector2(Hand(upper-.016f),height),.78f,.818f,Gold);
+        }
 
         private static void CrystalRosette(Builder b)
         {

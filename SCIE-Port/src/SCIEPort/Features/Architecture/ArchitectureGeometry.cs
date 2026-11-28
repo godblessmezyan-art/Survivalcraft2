@@ -268,10 +268,13 @@ namespace SCIEPort.Features.Architecture
             private readonly List<BoundingBox> boxes = new List<BoundingBox>();
             private readonly Matrix transform;
             private readonly int id;
+            private readonly float paneShade;
             private Vector3 min = new Vector3(float.MaxValue), max = new Vector3(float.MinValue);
             internal Builder(int id, int data)
             {
                 this.id = id;
+                int rotation = data & 3;
+                paneShade = rotation == 0 ? 1f : rotation == 2 ? .92f : .83f;
                 transform = Matrix.CreateTranslation(-.5f, 0, -.5f) * Matrix.CreateScale((data & 4) != 0 ? -1f : 1f, 1, 1)
                     * Matrix.CreateRotationY((data & 3) * MathUtils.PI / 2) * Matrix.CreateTranslation(.5f, 0, .5f);
             }
@@ -311,8 +314,8 @@ namespace SCIEPort.Features.Architecture
                 => Quad(P(0,0,0),P(1,0,0),P(1,0,1),P(0,0,1),-Vector3.UnitY,color,false,false);
             internal void Extrude(Vector2 a, Vector2 b, Vector2 c, Vector2 d, float z0, float z1, Color color)
                 => Solid(new[] { new Vector3(a.X,a.Y,z0),new Vector3(b.X,b.Y,z0),new Vector3(c.X,c.Y,z0),new Vector3(d.X,d.Y,z0),new Vector3(a.X,a.Y,z1),new Vector3(b.X,b.Y,z1),new Vector3(c.X,c.Y,z1),new Vector3(d.X,d.Y,z1) },color,true,false,false);
-            internal void Pane(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color exterior, Color interior)
-                => Solid(new[] { new Vector3(a.X,a.Y,.493f),new Vector3(b.X,b.Y,.493f),new Vector3(c.X,c.Y,.493f),new Vector3(d.X,d.Y,.493f),new Vector3(a.X,a.Y,.507f),new Vector3(b.X,b.Y,.507f),new Vector3(c.X,c.Y,.507f),new Vector3(d.X,d.Y,.507f) },exterior,true,true,false,interior);
+            internal void Pane(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color color)
+                => Solid(new[] { new Vector3(a.X,a.Y,.493f),new Vector3(b.X,b.Y,.493f),new Vector3(c.X,c.Y,.493f),new Vector3(d.X,d.Y,.493f),new Vector3(a.X,a.Y,.507f),new Vector3(b.X,b.Y,.507f),new Vector3(c.X,c.Y,.507f),new Vector3(d.X,d.Y,.507f) },color,true,true,false);
             internal void Beam(Vector3 a, Vector3 b, float width, Color color, bool collision = true)
             {
                 Vector3 axis = (b - a) / (b - a).Length();
@@ -335,7 +338,7 @@ namespace SCIEPort.Features.Architecture
                 }
                 if(collision)boxes.Add(new BoundingBox(lo,hi));
             }
-            private void Solid(Vector3[] p, Color color, bool collision, bool glass, bool glow, Color? inside = null)
+            private void Solid(Vector3[] p, Color color, bool collision, bool glass, bool glow)
             {
                 Vector3 center=Vector3.Zero,lo=new Vector3(float.MaxValue),hi=new Vector3(float.MinValue);
                 foreach(var point in p){center+=point;var t=Vector3.Transform(point,transform);lo=Vector3.Min(lo,t);hi=Vector3.Max(hi,t);}center/=8;
@@ -344,7 +347,7 @@ namespace SCIEPort.Features.Architecture
                 {
                     int[] f = faces[i];
                     Vector3 normal=(p[f[0]]+p[f[1]]+p[f[2]]+p[f[3]])*.25f-center;
-                    Quad(p[f[0]],p[f[1]],p[f[2]],p[f[3]],normal,i == 0 && inside.HasValue ? inside.Value : color,glass,glow);
+                    Quad(p[f[0]],p[f[1]],p[f[2]],p[f[3]],normal,color,glass,glow);
                 }
                 if(collision)boxes.Add(new BoundingBox(lo,hi));
             }
@@ -382,6 +385,9 @@ namespace SCIEPort.Features.Architecture
                     // comes from the sampled texture, leaving vertex RGB unpremultiplied.
                     uv = new Vector2(AzureGlazingTexture.U(color.A), .5f);
                     color = new Color(color.R, color.G, color.B, (byte)255);
+                    // Both sides use the shade the exterior pane had before its
+                    // interior tint was matched to it.
+                    shade = paneShade;
                 }
                 else if (AzureArchitecture.Owns(id))
                 {

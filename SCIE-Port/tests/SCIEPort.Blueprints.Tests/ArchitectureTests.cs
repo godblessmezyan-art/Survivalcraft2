@@ -177,14 +177,15 @@ internal static partial class BlueprintTests
             var generator = new BlockGeometryGenerator(terrain,subsystem,null,null,null,null);
             var block = BlocksManager.Blocks[AzureArchitecture.Glass];
             byte[] texels = AzureGlazingTexture.Pixels();
-            for (int variant = 0; variant < 8; variant++)
+            for (int variant = 0; variant < ArchitectureRules.Variants(AzureArchitecture.Glass); variant++)
             for (int state = 0; state < 8; state++)
             {
                 var pane = ArchitectureGeometry.Build(AzureArchitecture.Glass, (variant << 3) | state).Glass;
                 var target = new TerrainGeometrySubset();
                 generator.GenerateMeshVertices(block,x,y,z,pane,Color.White,null,target);
                 int innerFace = state & 3, outerFace = (innerFace + 2) & 3;
-                bool hasInside = false, hasOutside = false;
+                var inside = new HashSet<Tuple<int,Color>>();
+                var outside = new HashSet<Tuple<int,Color>>();
                 foreach (int i in target.Indices)
                 {
                     var model = pane.Vertices.Array[i];
@@ -196,18 +197,12 @@ internal static partial class BlueprintTests
                         "transparent shader receives premultiplied opacity from the neutral texture");
                     Check(vertex.Color.A == 255 && Math.Abs(vertex.Color.B - model.Color.B) <= 1,
                         "pane retains unpremultiplied vertex tint and the native side selector");
-                    if (model.Face == innerFace)
-                    {
-                        hasInside = true;
-                        Check(alpha == 14, "interior pane samples the almost-clear texel");
-                    }
-                    else
-                    {
-                        hasOutside = true;
-                        Check(alpha >= 49 && alpha <= 109, "exterior pane samples a visible tint");
-                    }
+                    Check(alpha >= 49 && alpha <= 109, "pane samples the original translucent tint range");
+                    if (variant == 4 || variant >= 8)
+                        Check(alpha == 102, "panoramic and wide lancet glazing use the same pale blue");
+                    (model.Face == innerFace ? inside : outside).Add(Tuple.Create(alpha,vertex.Color));
                 }
-                Check(hasInside && hasOutside, "rotated and mirrored panes retain both optical surfaces");
+                Check(inside.Count > 0 && inside.SetEquals(outside), "both optical surfaces match after rotation and mirror");
             }
         }
         finally

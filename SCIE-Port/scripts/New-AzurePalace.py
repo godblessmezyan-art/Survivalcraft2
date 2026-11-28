@@ -28,6 +28,7 @@ class Palace:
         self.stair_routes = []
         self.room_entries = {}
         self.balcony_goals = set()
+        self.balcony_doors = []
 
     def place(self, module, x, y, z, key, family=None, data=0):
         assert 0 <= x <= 40 and 0 <= y <= 44 and 0 <= z <= 40, (x, y, z, key)
@@ -132,11 +133,17 @@ def balcony(p, module, footprint, cx, fy, knowledge):
         if not knowledge and variant == 13 and (x+z) % 4 == 0:
             p.detail("11",x,fy-1,z,PLANT,3,r)
 
-    rear_door = cx+3 if not knowledge else cx-2 if fy == 10 else cx+2
-    for x,z,direction in ((cx-2*inward_x,24,2),(rear_door,38,0)):
+    front_door, rear_door = (cx+2,cx+2) if knowledge else (cx-3,cx+3)
+    for x,z,direction in ((front_door,24,2),(rear_door,38,0)):
         p.portal(x,fy+1,z,1,1,2)
         p.place(module,x,fy+1,z,"WoodenDoorBlock","door",direction)
         p.floor(module,[(x,z)],fy)
+        facing = (direction+2) % 4
+        for dx in (-1,1):
+            p.detail("07",x+dx,fy+1,z,STONE,9,facing)
+            p.detail("07",x+dx,fy+2,z,STONE,10,facing)
+        p.detail("07",x,fy+3,z,STONE,11,facing)
+        p.balcony_doors.append((x,fy+1,z))
         p.balcony_goals.add((x,fy,23 if z == 24 else 39))
     if fy != 17:
         p.balcony_goals.add((cx + (7 if knowledge else 9)*inward_x,fy,31))
@@ -375,10 +382,10 @@ def bridge(p):
     # second level approaches the higher deck while preserving the tower's main stair.
     rise = 4
     for x in (17,27):
-        for z in (28,32):
+        for z in (27,31):
             p.detail("05",x,13,z,STONE,2)
     for x in range(18,27):
-        for z,r in ((27,0),(33,2)):
+        for z,r in ((26,0),(32,2)):
             p.detail("05",x,13,z,STONE,4,r)
     p.floor("05",rect(17,27,26,32),10+rise)
     for y in range(11+rise,16+rise):
@@ -389,12 +396,19 @@ def bridge(p):
                 elif y == 11+rise:
                     p.detail("05",x,y,z,STONE,11,r)
                 else:
-                    p.detail("05",x,y,z,GLASS,4 if y != 15+rise else 7,r)
+                    p.detail("05",x,y,z,GLASS,7 if y == 15+rise else 4,r)
         for x,r in ((17,1),(27,3)):
             for z in (27,28):
                 p.detail("05",x,y,z,STONE,9,r)
     for z,r in ((26,0),(32,2)):
-        p.window("05",21 if r == 0 else 22,13+rise,z,1 if r == 0 else -1,0,1,r)
+        # The 11-wide bridge has its axis through X=22. A three-cell arch
+        # gives both elevations the same centre, returns and flanking bays.
+        for x in (21,23):
+            mirror = (x == 23) != (r == 2)
+            p.detail("05",x,17,z,GLASS,8,r,mirror)
+            p.detail("05",x,18,z,GLASS,9,r,mirror)
+            p.detail("05",x,19,z,STONE,8)
+        p.detail("05",22,19,z,GLASS,10,r)
     p.floor("05",rect(17,27,26,32),16+rise)
     eaves, upper = set(rect(17,27,25,33)), set(rect(17,27,27,31))
     roof_course(p,eaves,upper,20)
@@ -402,8 +416,8 @@ def bridge(p):
     for x in range(17,28):
         p.detail("06",x,22,29,ROOF,4)
     carpet(p,"05",19,25,11+rise,29,31,3,5)
-    p.detail("05",21,11+rise,31,SALON,8)
-    p.detail("05",22,11+rise,31,SALON,8,mirror=True)
+    for x,r in ((21,3),(23,1)):
+        p.detail("05",x,11+rise,31,SALON,0,r)
     p.detail("05",22,11+rise,29,SALON,2)
     for x in (18,26):
         p.detail("11",x,11+rise,28,PLANT,4)
@@ -481,14 +495,14 @@ def decorate_tower(p, knowledge, cx, cz):
         p.detail(m,cx,4,cz+4,SALON,2)
         for x in (cx-2,cx+2):
             p.detail(m,x,4,cz+4,SALON,0,1 if x < cx else 3)
-        for x,z in ((cx-4,cz+5),(cx-3,cz+6),(cx+2,cz+6),(cx+3,cz+6),(cx+4,cz+5)):
+        for x,z in ((cx-4,cz+5),(cx-3,cz+6),(cx+3,cz+6),(cx+4,cz+5)):
             for y in (11,12):
                 p.place(m,x,y,z,"BookshelfBlock","home",8*((x+y)%3))
         for z in (cz+3,cz+4,cz+5):
             p.place(m,cx-4,11,z,"BookshelfBlock","home",3+8*(z%3))
         p.detail(m,cx,11,cz+4,SALON,5)
         p.detail(m,cx,11,cz+5,SALON,4,2)
-        p.place(m,cx+2,13,cz+6,"BookPileBlock","home",16)
+        p.place(m,cx+3,13,cz+6,"BookPileBlock","home",16)
         for y in (15,16):
             p.detail("11",cx,y,cz+5,LIGHT,3)
         p.detail("11",cx,14,cz+5,LIGHT,2)
@@ -572,8 +586,36 @@ def verify(p):
             support_module, support = p.cells.get((x,y-1,z), ("99", {}))
             assert support.get("key") in (MARBLE, WOOD), ("door support", x,y,z)
             assert support_module <= p.cells[x,y,z][0], ("door support module order", x,y,z)
+    for x,y,z in p.balcony_doors:
+        for edge in (x-1,x+1):
+            for h in (0,1):
+                jamb = p.cells[edge,y+h,z][1]
+                assert jamb["key"] == STONE and jamb["d"]//8 in (9,10), ("balcony door jamb",x,y,z)
+    verify_bridge(p)
     verify_circulation(p)
     verify_enclosure(p)
+
+
+def verify_bridge(p):
+    def form(x,y,z):
+        cell = p.cells[x,y,z][1]
+        return cell["key"],cell.get("d",0)//8
+
+    for y in range(14,20):
+        for x in range(17,28):
+            assert form(x,y,26) == form(44-x,y,26) == form(x,y,32), ("bridge façade symmetry",x,y)
+    for z in (26,32):
+        assert form(22,19,z) == (GLASS,10), ("bridge axis",z)
+        for y in (17,18):
+            left,right = (p.cells[x,y,z][1]["d"] for x in (21,23))
+            assert left ^ right == 4, ("bridge arch shoulder handedness",y,z)
+    for y in (20,21,22):
+        for x in range(17,28):
+            for z in range(25,34):
+                left = p.cells.get((x,y,z))
+                right = p.cells.get((44-x,y,z))
+                if (left and left[0] == "06") or (right and right[0] == "06"):
+                    assert form(x,y,z) == form(44-x,y,z), ("bridge roof symmetry",x,y,z)
 
 
 def verify_circulation(p):
@@ -673,7 +715,7 @@ def main():
     bridge(p)
     enclose_hall_links(p)
     verify(p)
-    total = make_file(args.output/"azure-fairy-palace.json", "蔚蓝童话宫殿 · R6",p.cells)
+    total = make_file(args.output/"azure-fairy-palace.json", "蔚蓝童话宫殿 · R7",p.cells)
     assert total["cells"] <= 32768
     layers = []
     for module, title in MODULES.items():

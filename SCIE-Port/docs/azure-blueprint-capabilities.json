@@ -1,5 +1,5 @@
 {
-  "modVersion": "1.14.6",
+  "modVersion": "1.14.7",
   "family": "detail",
   "data": "(variant << 3) | rotation | (mirrorX ? 4 : 0)",
   "rotation": { "0": "+Z", "1": "+X", "2": "-Z", "3": "-X" },
@@ -8,7 +8,7 @@
     { "key": "AzureRoofBlock", "id": 870, "variants": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "dataRange": [0, 103] },
     { "key": "AzureFinialBlock", "id": 871, "variants": [0, 1, 2, 3, 4, 5, 6, 7], "dataRange": [0, 63] },
     { "key": "AzureStoneworkBlock", "id": 872, "variants": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "dataRange": [0, 127] },
-    { "key": "AzureGlazingBlock", "id": 873, "variants": [0, 1, 2, 3, 4, 5, 6, 7], "dataRange": [0, 63] },
+    { "key": "AzureGlazingBlock", "id": 873, "variants": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "dataRange": [0, 87] },
     { "key": "AzureSalonBlock", "id": 874, "variants": [0, 1, 2, 3, 4, 5, 6, 7, 8], "dataRange": [0, 71] },
     { "key": "AzureBotanicalBlock", "id": 875, "variants": [0, 1, 2, 3, 4, 5, 6, 7], "dataRange": [0, 63] },
     { "key": "AzureLightingBlock", "id": 876, "variants": [0, 1, 2, 3, 4, 5, 6, 7], "dataRange": [0, 63] },
