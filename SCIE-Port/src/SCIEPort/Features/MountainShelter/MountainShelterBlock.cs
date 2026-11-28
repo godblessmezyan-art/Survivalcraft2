@@ -96,19 +96,7 @@ namespace SCIEPort.Features.MountainShelter
         }
 
         internal void GenerateGlazing(BlockGeometryGenerator generator, int x, int y, int z, BlockMesh glass, TerrainGeometrySubset target)
-        {
-            int start = target.Vertices.Count;
-            generator.GenerateMeshVertices(this, x, y, z, glass, Color.White, null, target);
-            // The target generator writes RGB only. Its transparent pass blends premultiplied colors.
-            for (int i = 0; i < glass.Vertices.Count; i++)
-            {
-                var vertex = target.Vertices.Array[start + i];
-                var color = vertex.Color;
-                int alpha = glass.Vertices.Array[i].Color.A;
-                vertex.Color = new Color(color.R * alpha / 255, color.G * alpha / 255, color.B * alpha / 255, alpha);
-                target.Vertices.Array[start + i] = vertex;
-            }
-        }
+            => Compatibility.TerrainGlazing.Generate(this, generator, x, y, z, glass, target);
 
         /// <inheritdoc/>
         public override void DrawBlock(PrimitivesRenderer3D renderer, int value, Color color, float size, ref Matrix matrix, DrawBlockEnvironmentData environment)

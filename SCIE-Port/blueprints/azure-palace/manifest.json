@@ -17,8 +17,8 @@
       45,
       41
     ],
-    "cells": 9242,
-    "sha256": "de66a60d4504400cf5a327d97bb6235f7cebc54ed340178fc61afd6c33cebfa6"
+    "cells": 9553,
+    "sha256": "e4475f187c1327a2832b57c272f7af5c86a1b3eba0b57129d4d4ecc31fba0557"
   },
   "modules": [
     {
@@ -33,68 +33,68 @@
         4,
         40
       ],
-      "cells": 2224,
-      "sha256": "4e631f4445d77f93bca84ed99de11f03b2d22f3071f9dfc8e6cb6d27691143e9"
+      "cells": 2285,
+      "sha256": "d1b3f7666a70f3797c6b3f4baacd6dfcf9552ba5e5730d4c06617128ae4739c4"
     },
     {
       "file": "azure-palace-m02.json",
       "origin": [
         28,
-        3,
-        22
+        4,
+        24
       ],
       "size": [
         13,
-        25,
-        17
+        24,
+        15
       ],
-      "cells": 853,
-      "sha256": "973139b35ed692710356502fa581e7b284f5101d256da016eb6aaca72e7672a8"
+      "cells": 818,
+      "sha256": "22c9d8cdf36d842bb12c4164fb0feed8a30b293f6f68459ea78f228a944aba4a"
     },
     {
       "file": "azure-palace-m03.json",
       "origin": [
         0,
-        3,
-        22
+        4,
+        24
       ],
       "size": [
         17,
-        25,
-        17
+        24,
+        15
       ],
-      "cells": 1080,
-      "sha256": "c3ae9cd56f52068fc96c6786188bc595ba0d030a6a8f86d28d2897a92bddcfc5"
+      "cells": 1038,
+      "sha256": "5762e90813efdb45bc106a34fbf34b5b82b0637e99518ca2a914324425636533"
     },
     {
       "file": "azure-palace-m04.json",
       "origin": [
         8,
-        0,
+        4,
         7
       ],
       "size": [
-        26,
-        16,
-        17
+        27,
+        13,
+        19
       ],
-      "cells": 854,
-      "sha256": "d512668c9a463b34f0a0c1e2572af564bc78ea78639689b2da5909dd746b8123"
+      "cells": 1046,
+      "sha256": "83721e1bcad3fdcada1556504cd9b3a7790ccfce4f0e897265d02f073b92ee48"
     },
     {
       "file": "azure-palace-m05.json",
       "origin": [
         17,
-        11,
+        13,
         26
       ],
       "size": [
         11,
-        10,
+        8,
         8
       ],
-      "cells": 285,
-      "sha256": "a0beb731fad5fbccb17cc4fdc1956fd574f0d06c874c4a249523c803378d1b13"
+      "cells": 277,
+      "sha256": "29d6428083a629055099b88031d3422de663198e0e5948e6d6928ed59dd1b647"
     },
     {
       "file": "azure-palace-m06.json",
@@ -108,8 +108,8 @@
         29,
         32
       ],
-      "cells": 1598,
-      "sha256": "0bd6e9f90d2967b8beef98cc7f2291591e22633d3efe17b5f4cd3e4508782cfb"
+      "cells": 1613,
+      "sha256": "86908da4d872f01e32996ac782b96e2bbbb737852c588c419ae888cb657a2e53"
     },
     {
       "file": "azure-palace-m07.json",
@@ -123,8 +123,8 @@
         28,
         41
       ],
-      "cells": 1879,
-      "sha256": "647192c7a258c83b663148cdaf12c6dda6ad8ee412226874a4e8972784bead69"
+      "cells": 2002,
+      "sha256": "aae8a211eecd8d2278b9d9758cbe2b9e7c83b641438b84f68a582b45eb64dd86"
     },
     {
       "file": "azure-palace-m08.json",
@@ -138,8 +138,8 @@
         22,
         9
       ],
-      "cells": 132,
-      "sha256": "4f2f67d8adc015e05580afc20d982719d545ad6c301b0e46d2fc1c6cf81a8716"
+      "cells": 131,
+      "sha256": "16b07a2ad99133e0ccedefd42b9200129d63be624d9622d1fd4b814de02e20ba"
     },
     {
       "file": "azure-palace-m09.json",
@@ -183,29 +183,29 @@
         31,
         41
       ],
-      "cells": 90,
-      "sha256": "fef79fc4fbf6d0d084923fcee6008e26149bd6cf3d35b8cba2aeec6d39d8c7ea"
+      "cells": 96,
+      "sha256": "7ae3c8b1c7e97f44e9fa84b0db8661fe2eb1eafa7cba407acf624443ca9d8875"
     }
   ],
   "materials": {
     "AncientTelescopeBlock": 1,
     "AzureBedBlock": 8,
-    "AzureBotanicalBlock": 30,
+    "AzureBotanicalBlock": 36,
     "AzureCabinetryBlock": 23,
     "AzureCanopyBlock": 32,
     "AzureFinialBlock": 25,
-    "AzureGlazingBlock": 552,
+    "AzureGlazingBlock": 549,
     "AzureLightingBlock": 71,
-    "AzureRoofBlock": 1275,
+    "AzureRoofBlock": 1290,
     "AzureSalonBlock": 23,
-    "AzureStairBlock": 210,
-    "AzureStoneworkBlock": 2480,
+    "AzureStairBlock": 214,
+    "AzureStoneworkBlock": 2512,
     "BookPileBlock": 1,
-    "BookshelfBlock": 13,
+    "BookshelfBlock": 12,
     "CarpetBlock": 154,
     "HomeSinkBlock": 1,
-    "MarbleBlock": 3714,
-    "PlanksBlock": 620,
-    "WoodenDoorBlock": 9
+    "MarbleBlock": 3977,
+    "PlanksBlock": 610,
+    "WoodenDoorBlock": 14
   }
 }

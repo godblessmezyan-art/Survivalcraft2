@@ -51,7 +51,13 @@ namespace SCIEPort.Features.Architecture
             ArchitectureGeometry.Shape shape = Shape(value);
             generator.GenerateShadedMeshVertices(this, x, y, z, shape.Opaque, Color.White, null, null, geometry.GetGeometry(texture).SubsetOpaque);
             if (shape.Glass.Vertices.Count > 0)
-                generator.GenerateMeshVertices(this, x, y, z, shape.Glass, Color.White, null, geometry.GetGeometry(texture).SubsetTransparent);
+            {
+                var target = geometry.GetGeometry(texture).SubsetTransparent;
+                if (BlockIndex == AzureArchitecture.Glass)
+                    Compatibility.TerrainGlazing.Generate(this, generator, x, y, z, shape.Glass, target);
+                else
+                    generator.GenerateMeshVertices(this, x, y, z, shape.Glass, Color.White, null, target);
+            }
         }
         /// <inheritdoc/>
         public override void DrawBlock(PrimitivesRenderer3D renderer, int value, Color color, float size, ref Matrix matrix, DrawBlockEnvironmentData environment)

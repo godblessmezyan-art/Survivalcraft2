@@ -1,5 +1,11 @@
 # 测试结果
 
+## 2026-11-29 · 1.14.5 蔚蓝童话宫殿 R6
+
+- `Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -OutputDir <绝对产物路径>` 完成固定版 ABI、Release 编译与统一包内容检查。版本包与标准包 SHA-256 均为 `CB114A1CBC106C41A1B9BD840B4EB672A83A0C2584EAC4F697364C22C94C2208`。
+- 固定版透明地形提交夹具核对观景玻璃八个朝向与镜像组合的内外 alpha 和预乘 RGB。整合版 9,553 格通过 24 组施工与撤销，11 个模块通过全部八种朝向组合。生成器另核对阳台步行落点及关门后的整栋外围连通性。
+- `Test-BlueprintJson.ps1` 使用包内同一构建的 SCIEPort.dll 核对 R6 原始字节。Android 画面、阳台转角通行、生物路径与真实联机 **待验证**，由用户实测。
+
 ## 2026-11-29 · 1.14.4 蔚蓝童话宫殿阳台与围护
 
 - 使用 `D:/Games/SCNET-x25.01.17` 执行 `Test-Environment.ps1` 和 `dotnet build SCIE-Port/src/SCIEPort/SCIEPort.csproj -c Release -o SCIE-Port/artifacts/azure-palace-r5/build`。编译 0 警告、0 错误。

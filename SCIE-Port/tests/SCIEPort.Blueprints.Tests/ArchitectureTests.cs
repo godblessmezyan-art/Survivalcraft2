@@ -4,6 +4,7 @@ using System.IO;
 using Engine;
 using Game;
 using Game.NetWork;
+using SCIEPort.Compatibility;
 using SCIEPort.Features.Architecture;
 using SCIEPort.Features.Blueprints;
 using SCIEPort.Features.Blueprints.Core;
@@ -92,6 +93,7 @@ internal static partial class BlueprintTests
                     }
                 }
             }
+            CheckPalaceGlazing();
             VanillaBlockRegistry.Reset();
             var palette = new VanillaBlockPalette();
             var bp = SCIEPort.Features.Blueprints.Core.Blueprints.Blueprint.Normalize("古建细节套件", 3, cells);
@@ -159,5 +161,50 @@ internal static partial class BlueprintTests
             Console.WriteLine("Architecture: " + forms + " forms / " + meshes + " states; max " + maxTriangles + " triangles; codec, geometry, copy, Local/Server/Client and undo passed.");
         }
         finally { foreach (var pair in previous) BlocksManager.Blocks[pair.Key] = pair.Value; VanillaBlockRegistry.Reset(); }
+    }
+
+    private static void CheckPalaceGlazing()
+    {
+        const int x = 8, y = 64, z = 8;
+        var terrain = new Terrain();
+        float light = LightingManager.LightIntensityByLightValue[15];
+        try
+        {
+            terrain.AllocateChunk(0,0).State = TerrainChunkState.Valid;
+            terrain.SetCellValueFast(x,y,z,Terrain.MakeBlockValue(0,15,0));
+            LightingManager.LightIntensityByLightValue[15] = 1f;
+            var subsystem = NativeTerrain(terrain);
+            var generator = new BlockGeometryGenerator(terrain,subsystem,null,null,null,null);
+            var block = BlocksManager.Blocks[AzureArchitecture.Glass];
+            for (int state = 0; state < 8; state++)
+            {
+                var pane = ArchitectureGeometry.Build(AzureArchitecture.Glass, (4 << 3) | state).Glass;
+                var vertices = new TerrainGeometrySubset();
+                TerrainGlazing.Generate(block,generator,x,y,z,pane,vertices);
+                Check(vertices.Indices.Count == pane.Indices.Count, "native glazing keeps both faces and edges");
+                int innerFace = state & 3, outerFace = (innerFace + 2) & 3;
+                Check(FaceAlpha(innerFace) == 22 && FaceAlpha(outerFace) > 90,
+                    "native terrain retains different interior and exterior glass opacity after rotation and mirror");
+
+                byte FaceAlpha(int face)
+                {
+                    for (int i = 0; i < pane.Vertices.Count; i++)
+                    {
+                        var model = pane.Vertices.Array[i];
+                        if (model.Face != face) continue;
+                        var color = vertices.Vertices.Array[i].Color;
+                        Check(color.R <= color.A && color.G <= color.A && color.B <= color.A,
+                            "transparent terrain color is premultiplied");
+                        return color.A;
+                    }
+                    return 0;
+                }
+            }
+        }
+        finally
+        {
+            LightingManager.LightIntensityByLightValue[15] = light;
+            terrain.Dispose();
+        }
     }
 }

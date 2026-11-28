@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DATUM = (20, 0, -2)
 ROOM_HEIGHTS = (3, 10, 17, 24)
 DIRECTIONS = {(0, 1): 0, (1, 0): 1, (0, -1): 2, (-1, 0): 3}
+HALL_LINKS = ((9, 13), (30, 34))
 MODULES = {
     "01": "地基与建筑主体", "02": "知识之塔", "03": "蔷薇之塔", "04": "皇家共享殿堂",
     "05": "空中观景客厅", "06": "屋顶及尖塔", "07": "外立面艺术构件",
@@ -26,6 +27,7 @@ class Palace:
         self.cells = {}
         self.stair_routes = []
         self.room_entries = {}
+        self.balcony_goals = set()
 
     def place(self, module, x, y, z, key, family=None, data=0):
         assert 0 <= x <= 40 and 0 <= y <= 44 and 0 <= z <= 40, (x, y, z, key)
@@ -106,6 +108,40 @@ def hall_footprint():
     return set(rect(8,32,9,22) + rect(13,27,7,8) + rect(12,28,8,8))
 
 
+def balcony(p, module, footprint, cx, fy, knowledge):
+    # Two tiles deep toward the courtyard, with solid building walls taking
+    # over the railing at each abutment. Keep an unoccupied walking lane.
+    inward_x = -1 if knowledge else 1
+    skirt = {(x+dx,z+dz) for x,z in footprint
+             for dx in (0,inward_x,2*inward_x) for dz in range(-2,3)
+             if 0 <= x+dx <= 40 and 22 <= z+dz <= 40}
+    abutments = hall_footprint() if fy == 10 else set()
+    if fy == 10:
+        for left,right in HALL_LINKS:
+            abutments.update(rect(left,right,22,25))
+    elif fy == 17:
+        abutments.update(rect(16,28,25,33))
+    deck = skirt - footprint - abutments
+    p.floor("07",deck,fy)
+    for x,z in outline(skirt | abutments) & deck:
+        faces = boundary_faces(x,z,skirt | abutments)
+        turn = corner_facing(faces)
+        variant = 12 if turn is not None else 5 if knowledge else 13
+        r = turn if turn is not None else faces[0]
+        p.detail("07",x,fy+1,z,STONE,variant,r)
+        if not knowledge and variant == 13 and (x+z) % 4 == 0:
+            p.detail("11",x,fy-1,z,PLANT,3,r)
+
+    rear_door = cx+3 if not knowledge else cx-2 if fy == 10 else cx+2
+    for x,z,direction in ((cx-2*inward_x,24,2),(rear_door,38,0)):
+        p.portal(x,fy+1,z,1,1,2)
+        p.place(module,x,fy+1,z,"WoodenDoorBlock","door",direction)
+        p.floor(module,[(x,z)],fy)
+        p.balcony_goals.add((x,fy,23 if z == 24 else 39))
+    if fy != 17:
+        p.balcony_goals.add((cx + (7 if knowledge else 9)*inward_x,fy,31))
+
+
 def roof_course(p, current, above, y, curved=False, backed=()):
     # Close horizontal setbacks as well as the outside faces of each course.
     cells = (current - above) | outline(current) | outline(above) | set(backed)
@@ -162,6 +198,10 @@ def foundations(p):
             for y in range(1,rise):
                 p.place("01",a,y,rise,MARBLE)
             p.detail("07",a,rise+1,rise,STAIR,2)
+        p.floor("01",[(a,4)],3)
+        p.detail("07",a,4,4,STAIR,5)
+    for x in range(17,24):
+        p.detail("07",x,4,4,STONE,5)
     for x in (15,18,22,25):
         for y in (1,2):
             p.detail("07",x,y,4,STONE,3 if y == 1 else 2)
@@ -217,23 +257,7 @@ def tower(p, knowledge):
             for y in (5,6,7):
                 p.detail("07",x,y,cz-rz,GLASS,5)
     for fy in (10, 17, 24) if not knowledge else (10, 17):
-        # Usable ring on clear sides. The bridge doorway takes the inner side at gallery height.
-        skirt = octagon(cx, cz, rx, rz+2, cut)
-        deck = skirt - footprint
-        p.floor("07",deck,fy)
-        for x,z in outline(skirt) & deck:
-            faces = boundary_faces(x,z,skirt)
-            turn = corner_facing(faces)
-            r = turn if turn is not None else faces[0]
-            variant = 12 if turn is not None else 5 if knowledge else 13
-            p.detail("07",x,fy+1,z,STONE,variant,r)
-            if not knowledge and variant == 13 and (x+z) % 4 == 0:
-                p.detail("11",x,fy-1,z,PLANT,3,r)
-        # One portal at each balcony, on the rear side of the tower.
-        p.portal(cx + 2, fy + 1, cz+rz, 1, 1, 2)
-        p.place(module, cx+2, fy+1, cz+rz, "WoodenDoorBlock", "door", 0)
-        # Preserve clear standing space on the accessible part of the balcony.
-        p.floor(module, [(cx+2,cz+rz)], fy)
+        balcony(p,module,footprint,cx,fy,knowledge)
     tx = 31 if knowledge else 11
     for fy in (3, 10):
         p.portal(tx, fy+1, 22, 2, 3, 3)
@@ -352,8 +376,7 @@ def bridge(p):
     rise = 4
     for x in (17,27):
         for z in (28,32):
-            for y in (11,12,13):
-                p.detail("05",x,y,z,STONE,2 if y == 13 else 1)
+            p.detail("05",x,13,z,STONE,2)
     for x in range(18,27):
         for z,r in ((27,0),(33,2)):
             p.detail("05",x,13,z,STONE,4,r)
@@ -389,14 +412,30 @@ def bridge(p):
 
 
 def enclose_hall_links(p):
-    # The hall wall and the tower wall are separated by one course in plan.
-    # Join the occupied corridors on both floors with a continuous return and cap.
-    for x in (11,31):
-        for y in range(0,15):
-            for wall in (x-1,x+2):
-                p.detail("04",wall,y,23,STONE,8)
-        for y in (*range(0,4),7,10,14):
-            p.floor("01" if y <= 3 else "04",rect(x,x+1,23,23),y)
+    # The old one-course inset left a visible slit at the junction. Build each
+    # junction as a three-wide interior bay, with returns bonded into both walls.
+    for left,right in HALL_LINKS:
+        shell = set(rect(left,right,22,25))
+        for y in (0,1,2,3,10):
+            p.floor("01" if y <= 3 else "04",shell,y)
+        for y in (9,16):
+            p.floor("04",shell,y)
+        for y in (*range(4,9),*range(11,16)):
+            for z in range(22,26):
+                for x,r in ((left,1),(right,3)):
+                    if z == 23 and y in (6,7,13,14):
+                        p.detail("07",x,y,z,GLASS,4,r)
+                    else:
+                        p.detail("04",x,y,z,STONE,10 if y in (8,15) else 9,r)
+            for z in (22,24):
+                for x in range(left+1,right):
+                    if y in (4,5,6,11,12,13) and (z != 22 or x <= 32):
+                        p.clear(x,y,z)
+                    else:
+                        p.detail("04",x,y,z,STONE,8)
+        for x,z in shell:
+            if z == 23 or x in (left,right):
+                p.detail("06",x,17,z,ROOF,8)
 
 
 def fireplace(p, module, x, y, z, r):
@@ -442,9 +481,9 @@ def decorate_tower(p, knowledge, cx, cz):
         p.detail(m,cx,4,cz+4,SALON,2)
         for x in (cx-2,cx+2):
             p.detail(m,x,4,cz+4,SALON,0,1 if x < cx else 3)
-        for x in (cx-4,cx-3,cx+2,cx+3,cx+4):
+        for x,z in ((cx-4,cz+5),(cx-3,cz+6),(cx+2,cz+6),(cx+3,cz+6),(cx+4,cz+5)):
             for y in (11,12):
-                p.place(m,x,y,cz+6,"BookshelfBlock","home",8*((x+y)%3))
+                p.place(m,x,y,z,"BookshelfBlock","home",8*((x+y)%3))
         for z in (cz+3,cz+4,cz+5):
             p.place(m,cx-4,11,z,"BookshelfBlock","home",3+8*(z%3))
         p.detail(m,cx,11,cz+4,SALON,5)
@@ -456,7 +495,7 @@ def decorate_tower(p, knowledge, cx, cz):
         p.detail(m,cx,25,cz+5,"AncientTelescopeBlock",0,2)
         p.detail(m,cx+2,25,cz+5,SALON,5)
         for x in range(cx-3,cx+4,2):
-            p.detail("11",x,26,cz+7,FINIAL,7,2)
+            p.detail("11",x,26,cz+6,FINIAL,7,2)
             p.detail("11",x,25,cz+6,LIGHT,6)
     else:
         for x,z in rect(cx-4,cx+4,cz+4,cz+6):
@@ -534,6 +573,7 @@ def verify(p):
             assert support.get("key") in (MARBLE, WOOD), ("door support", x,y,z)
             assert support_module <= p.cells[x,y,z][0], ("door support module order", x,y,z)
     verify_circulation(p)
+    verify_enclosure(p)
 
 
 def verify_circulation(p):
@@ -568,9 +608,37 @@ def verify_circulation(p):
                 queue.append(other)
     goals = {(20,3,10), (20,10,18), (20,14,30)}
     goals.update((x,y-1,z) for x,y,z in p.room_entries.values())
+    goals.update(p.balcony_goals)
     for cx in (8,34):
         goals.update(((cx-1,17,35), (cx+2,17,39)))
     assert not goals - found, ("Disconnected circulation", sorted(goals-found))
+
+
+def verify_enclosure(p):
+    # Check the final merged scene after furniture and module abutments have
+    # written their cells. Closed doors occupy the native root and upper half.
+    solid = set()
+    for (x,y,z), (_,cell) in p.cells.items():
+        key, form = cell["key"], cell.get("d",0)//8
+        if cell.get("f") == "door":
+            solid.update(((x,y,z),(x,y+1,z)))
+        elif key in (MARBLE,WOOD,ROOF,GLASS) or key == STONE and 8 <= form <= 11 or key == STAIR and form in (3,4):
+            solid.add((x,y,z))
+    outside = {(-1,0,-1)}
+    queue = deque(outside)
+    neighbors = [(dx,0,dz) for dx,dz in DIRECTIONS] + [(0,-1,0),(0,1,0)]
+    while queue:
+        x,y,z = queue.popleft()
+        for dx,dy,dz in neighbors:
+            a,b,c = other = (x+dx,y+dy,z+dz)
+            if -1 <= a <= 41 and 0 <= b <= 45 and -1 <= c <= 41 and other not in solid and other not in outside:
+                outside.add(other)
+                queue.append(other)
+    rooms = {(20,5,10),(20,12,18),(20,16,30)}
+    rooms.update(tuple(point) for point in p.room_entries.values())
+    rooms.update((left+2,y,23) for left,_ in HALL_LINKS for y in (5,12))
+    assert not rooms & solid, ("Obstructed room probes", sorted(rooms & solid))
+    assert not rooms & outside, ("Unintended route to the exterior with doors closed", sorted(rooms & outside))
 
 
 def make_file(path, title, entries):
@@ -605,7 +673,7 @@ def main():
     bridge(p)
     enclose_hall_links(p)
     verify(p)
-    total = make_file(args.output/"azure-fairy-palace.json", "蔚蓝童话宫殿",p.cells)
+    total = make_file(args.output/"azure-fairy-palace.json", "蔚蓝童话宫殿 · R6",p.cells)
     assert total["cells"] <= 32768
     layers = []
     for module, title in MODULES.items():
