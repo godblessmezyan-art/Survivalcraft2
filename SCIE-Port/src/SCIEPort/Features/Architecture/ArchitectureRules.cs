@@ -29,10 +29,13 @@ namespace SCIEPort.Features.Architecture
         internal static int Variants(int id) => Slot(id) < 0 ? 0 : Forms(id).Length;
         private static string[] Forms(int id) => AzureArchitecture.Owns(id) ? AzureArchitecture.Names[id - AzureArchitecture.Bed] : Names[id - Roof];
         internal static int Variant(int data) => data >> 3;
-        internal static bool Valid(int id, int data) => data >= 0 && data < 128 && Variant(data) < Variants(id);
+        internal const int LightOff = 64;
+        internal static int Form(int id, int data) => Variant(id == AzureArchitecture.Lighting ? data & ~LightOff : data);
+        internal static bool Valid(int id, int data) => data >= 0 && data < 128 && Form(id, data) < Variants(id);
         internal static int Normalize(int id, int data) => Valid(id, data) ? data : 0;
-        internal static string Name(int id, int data) => Forms(id)[Variant(Normalize(id, data))];
-        internal static int Light(int id, int data) => id == Lantern ? 12 : AzureArchitecture.Light(id, Variant(Normalize(id, data)));
+        internal static string Name(int id, int data) => Forms(id)[Form(id, Normalize(id, data))];
+        internal static int Light(int id, int data) => id == Lantern ? 12 :
+            id == AzureArchitecture.Lighting && (Normalize(id, data) & LightOff) != 0 ? 0 : AzureArchitecture.Light(id, Form(id, Normalize(id, data)));
         // Rotation follows native positive Y rotation; blueprint rotation is its inverse.
         internal static int Rotate(int data, int steps) => (data & ~3) | (((data & 3) - steps % 4 + 4) & 3);
         internal static int Mirror(int data) => ((data & ~3) | ((-data) & 3)) ^ 4;

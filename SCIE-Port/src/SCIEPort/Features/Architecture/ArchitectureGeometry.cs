@@ -22,7 +22,7 @@ namespace SCIEPort.Features.Architecture
         {
             if (!ArchitectureRules.Valid(id, data)) throw new ArgumentException("Invalid architectural part DATA");
             var b = new Builder(id, data);
-            int v = ArchitectureRules.Variant(data);
+            int v = ArchitectureRules.Form(id, data);
             if (AzureArchitecture.Owns(id)) BuildAzure(b, id, v);
             else if (id == ArchitectureRules.Roof) Roof(b, v);
             else if (id == ArchitectureRules.Timber) Timber(b, v);
@@ -268,11 +268,13 @@ namespace SCIEPort.Features.Architecture
             private readonly List<BoundingBox> boxes = new List<BoundingBox>();
             private readonly Matrix transform;
             private readonly int id;
+            private readonly bool lightOff;
             private readonly float paneShade;
             private Vector3 min = new Vector3(float.MaxValue), max = new Vector3(float.MinValue);
             internal Builder(int id, int data)
             {
                 this.id = id;
+                lightOff = id == AzureArchitecture.Lighting && (data & ArchitectureRules.LightOff) != 0;
                 int rotation = data & 3;
                 paneShade = rotation == 0 ? 1f : rotation == 2 ? .92f : .83f;
                 transform = Matrix.CreateTranslation(-.5f, 0, -.5f) * Matrix.CreateScale((data & 4) != 0 ? -1f : 1f, 1, 1)
@@ -458,6 +460,11 @@ namespace SCIEPort.Features.Architecture
             }
             private void Add(BlockMesh mesh,Vector3 p,Vector3 n,Color color,bool glow,int swatch = 0,int corner = 0)
             {
+                if (glow && lightOff)
+                {
+                    glow = false;
+                    color = new Color(110, 100, 85);
+                }
                 min=Vector3.Min(min,p);max=Vector3.Max(max,p);
                 int face=Math.Abs(n.Y)>=Math.Abs(n.X)&&Math.Abs(n.Y)>=Math.Abs(n.Z)?(n.Y>0?4:5):Math.Abs(n.X)>Math.Abs(n.Z)?(n.X>0?1:3):(n.Z>0?0:2);
                 float shade=glow?1:face==5?.62f:face==1||face==3?.83f:face==0?.92f:1;

@@ -6,7 +6,7 @@ AzureStoneworkBlock;皇家雕花石构;SCIEPort.Structures;;872;0;1;TRUE;TRUE;FA
 AzureGlazingBlock;皇家玻璃窗;SCIEPort.Structures;;873;0;1;TRUE;TRUE;FALSE;TRUE;1;4;FALSE;TRUE;40;873;0;
 AzureSalonBlock;皇家会客家具;SCIEPort.Structures;SCIEPortHomeFurniture;874;0;1;TRUE;TRUE;FALSE;TRUE;1;4;TRUE;TRUE;40;874;0;
 AzureBotanicalBlock;皇家花艺;SCIEPort.Structures;;875;0;1;TRUE;TRUE;FALSE;TRUE;1;4;FALSE;TRUE;40;875;0;
-AzureLightingBlock;皇家水晶灯;SCIEPort.Structures;;876;0;1;TRUE;TRUE;FALSE;TRUE;1;4;FALSE;TRUE;40;876;0;
+AzureLightingBlock;皇家水晶灯;SCIEPort.Structures;SCIEPortHomeFurniture;876;0;1;TRUE;TRUE;FALSE;TRUE;1;4;TRUE;TRUE;40;876;0;
 AzureCabinetryBlock;皇家柜具;SCIEPort.Structures;;877;0;1;TRUE;TRUE;FALSE;TRUE;1;4;FALSE;TRUE;40;877;0;
 AzureCanopyBlock;皇家床幔;SCIEPort.Structures;;878;0;1;TRUE;TRUE;FALSE;TRUE;1;4;FALSE;TRUE;40;878;0;
 AzureStairBlock;皇家楼梯;SCIEPort.Structures;;879;0;1;TRUE;TRUE;FALSE;TRUE;1;4;FALSE;TRUE;40;879;0;

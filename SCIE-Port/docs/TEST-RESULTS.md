@@ -1,5 +1,10 @@
 # 测试结果
 
+## 2026-11-29 · 1.14.9 宫殿灯光开关
+
+- 固定 Windows `D:/Games/SCNET-x25.01.17` 的 `Test-Environment.ps1` 环境与 ABI 检查通过。执行 `dotnet build SCIE-Port/src/SCIEPort/SCIEPort.csproj -c Release -o SCIE-Port/artifacts/azure-light-1.14.9/build`，0 警告、0 错误。
+- 按用户要求由用户实测。Android 触屏、已建宫殿的开关、灯光更新、存档重进与房主及普通客户端同步 **待验证**。
+
 ## 2026-11-29 · 1.14.8 蔚蓝宫殿构件细化
 
 - 根目录和 SCIE-Port 的 `Test-Environment.ps1 -GameDir D:/Games/SCNET-x25.01.17` 通过 Windows x25.01.17 程序集指纹与 ABI 检查。`SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -OutputDir <绝对产物目录>` 完成 Release 编译、原生模型与统一包校验。

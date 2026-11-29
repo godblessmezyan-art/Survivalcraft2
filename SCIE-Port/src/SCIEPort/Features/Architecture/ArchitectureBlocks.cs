@@ -25,7 +25,12 @@ namespace SCIEPort.Features.Architecture
                 glazingTexture = AzureGlazingTexture.Create();
             for (int v = 0; v < ArchitectureRules.Variants(BlockIndex); v++)
             for (int state = 0; state < 8; state++)
+            {
                 shapes[(v << 3) | state] = ArchitectureGeometry.Build(BlockIndex, (v << 3) | state);
+                if (BlockIndex == AzureArchitecture.Lighting)
+                    shapes[(v << 3) | state | ArchitectureRules.LightOff] =
+                        ArchitectureGeometry.Build(BlockIndex, (v << 3) | state | ArchitectureRules.LightOff);
+            }
             base.Initialize();
         }
         private ArchitectureGeometry.Shape Shape(int value) => shapes[ArchitectureRules.Normalize(BlockIndex, Terrain.ExtractData(value))];

@@ -25,7 +25,7 @@ namespace SCIEPort.Features.Home
         public override int[] HandledBlocks => new[] { HomeRules.Fridge, HomeRules.Cabinet, HomeRules.Sink, HomeRules.Sofa, HomeRules.Table, HomeRules.Curtain, HomeRules.Upper,
             HomeRules.Fireplace, HomeRules.Dining, HomeRules.Bed, HomeRules.Nightstand, HomeRules.WallArt, HomeRules.DiningPart, HomeRules.BedPart,
             HomeRules.Bookshelf, HomeRules.BookshelfTall, HomeRules.Bookcase, HomeRules.BookPile, HomeRules.BookcasePart,
-            SCIEPort.Features.Architecture.AzureSalonBlock.Index };
+            SCIEPort.Features.Architecture.AzureSalonBlock.Index, SCIEPort.Features.Architecture.AzureLightingBlock.Index };
         /// <inheritdoc/>
         public UpdateOrder UpdateOrder => UpdateOrder.Default;
         internal bool MayPlace => !placementHalted && added.Count < 128;
@@ -193,9 +193,11 @@ namespace SCIEPort.Features.Home
             if (upper) { p.Y--; value = Value(p); id = Terrain.ExtractContents(value); }
             if (miner?.ComponentPlayer == null) return false;
             if (HomeSeatRules.IsSeatValue(value)) { RequestSeat(miner.ComponentPlayer, p, value); return true; }
-            if (!HomeRules.IsHome(id)) return false;
+            bool azureLight = id == SCIEPort.Features.Architecture.AzureLightingBlock.Index &&
+                SCIEPort.Features.Architecture.ArchitectureRules.Form(id, Terrain.ExtractData(value)) != 3;
+            if (!HomeRules.IsHome(id) && !azureLight) return false;
             byte action = HomeRules.IsStorage(id) && !(id == HomeRules.Fridge && upper) ? (byte)1 : (byte)0;
-            if (action == 0 && !HomeRules.IsSwitchable(id) && id != HomeRules.Bed) return false;
+            if (action == 0 && !HomeRules.IsSwitchable(id) && id != HomeRules.Bed && !azureLight) return false;
             int expected = Terrain.MakeBlockValue(id, 0, Terrain.ExtractData(value));
             if (CommonLib.WorkType == WorkType.Client)
             {
@@ -213,7 +215,10 @@ namespace SCIEPort.Features.Home
             ComponentPlayer player = request.Player; Point3 p = request.Point; int expected = request.Expected;
             if (player == null || !player.IsAddedToProject || !Ready(p)) return;
             int value = Value(p), id = Terrain.ExtractContents(value), data = Terrain.ExtractData(value);
-            if (request.Action == 1 ? !HomeRules.IsStorage(id) : !HomeRules.IsSwitchable(id) && id != HomeRules.Bed) return;
+            bool azureLight = id == SCIEPort.Features.Architecture.AzureLightingBlock.Index &&
+                SCIEPort.Features.Architecture.ArchitectureRules.Valid(id, data) &&
+                SCIEPort.Features.Architecture.ArchitectureRules.Form(id, data) != 3;
+            if (request.Action == 1 ? !HomeRules.IsStorage(id) : !HomeRules.IsSwitchable(id) && id != HomeRules.Bed && !azureLight) return;
             if (Terrain.MakeBlockValue(id, 0, data) != expected || Vector3.DistanceSquared(player.ComponentBody.Position, new Vector3(p.X + .5f, p.Y, p.Z + .5f)) > 36) return;
             double last; if (lastRequest.TryGetValue(player.Entity.EntityId, out last) && clock.GameTime - last < .25) return;
             var eye = player.ComponentCreatureModel;
@@ -244,7 +249,7 @@ namespace SCIEPort.Features.Home
                 Point3 forward = new[] { new Point3(0, 0, -1), new Point3(-1, 0, 0), new Point3(0, 0, 1), new Point3(1, 0, 0) }[HomeRules.Rotation(data)];
                 for (int y = 0; y < 2; y++) if (SubsystemTerrain.Terrain.GetCellContents(p.X + forward.X, p.Y + y, p.Z + forward.Z) != 0) return;
             }
-            int next = Terrain.ReplaceData(value, data ^ HomeRules.StateBit);
+            int next = Terrain.ReplaceData(value, data ^ (azureLight ? SCIEPort.Features.Architecture.ArchitectureRules.LightOff : HomeRules.StateBit));
             Change(p, next, player.ComponentMiner);
             if (HomeRules.IsTall(id) && Terrain.ExtractData(Value(p)) == Terrain.ExtractData(next))
             {

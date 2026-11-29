@@ -62,8 +62,14 @@ namespace SCIEPort.Features.Architecture
     public sealed class AzureBotanicalBlock : ArchitectureBlock { /// <summary>Content index.</summary>
         public const int Index = AzureArchitecture.Botanical; }
     /// <summary>Crystal chandeliers and static terrain lights.</summary>
-    public sealed class AzureLightingBlock : ArchitectureBlock { /// <summary>Content index.</summary>
-        public const int Index = AzureArchitecture.Lighting; }
+    public sealed class AzureLightingBlock : ArchitectureBlock
+    {
+        /// <summary>Content index.</summary>
+        public const int Index = AzureArchitecture.Lighting;
+        /// <inheritdoc/>
+        public override bool IsInteractive(Game.SubsystemTerrain terrain, int value) =>
+            ArchitectureRules.Form(Index, Game.Terrain.ExtractData(value)) != 3;
+    }
     /// <summary>Fireplace, vanity, cabinetry and kitchen furniture.</summary>
     public sealed class AzureCabinetryBlock : ArchitectureBlock
     {
