@@ -1,0 +1,28 @@
+{
+  "status": "published_and_download_verified",
+  "verifiedDate": "2026-11-29",
+  "modRequirement": "荒野探险家 1.15.0",
+  "verification": "整合版修订 8 经真实导入器校验并公开发布，原始下载字节已复核。Android 验收由玩家执行。",
+  "items": [
+    {
+      "file": "azure-fairy-palace-r8.json",
+      "blockCount": 9578,
+      "byteLength": 533962,
+      "size": {
+        "y": 45,
+        "z": 41,
+        "x": 41
+      },
+      "modDllSha256": "40f602918ada15a37ef09cab7c35d56a74d00eb47539c203ebf513aafd081e93",
+      "id": "800858d3-40c5-4893-9316-988997a65e9b",
+      "revision": 8,
+      "name": "蔚蓝童话宫殿 · R8 完整室内（荒野探险家 1.15.0）",
+      "sha256": "3008f905a75ebff02df3e0a50f1451b0ae79c254b867d334b3e0d4e597ce5e4a",
+      "downloadUrl": "https://wxhappylife.top/digital-study/api/game-blueprints/v1/blueprints/800858d3-40c5-4893-9316-988997a65e9b/json?revision=8",
+      "pageUrl": "https://wxhappylife.top/digital-study/index.html#blueprints",
+      "status": "published",
+      "publicDownloadVerified": true,
+      "modVersion": "1.15.0.0"
+    }
+  ]
+}

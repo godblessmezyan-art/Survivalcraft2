@@ -16,6 +16,7 @@
 - 网站只展开旧10个家具模板。AncientMoonWindow_A、AncientTeaCorner_A、AncientObservatory_A先经真实SCIEPort解析器导出flat cells，保留detail族和DATA。
 - SHA256按完整原文件字节计算，含空白和末尾换行。校验后不重排JSON。
 - 写请求不自动重试。401/403需恢复授权，409需重读ID/revision。写入时若超时、连接中断或遇到 TLS 记录错误，先按检查点查原条目的管理员状态和公开状态。若同指纹草稿已保存，只发布这一修订。若发布响应已确认、仅公开回读断线，只重试匿名详情、列表与原始文件下载。
+- 更新已有条目时，用 `--update-id` 和 `--expected-revision` 固定本次核对的 ID 与修订。上传期间如果出现不同内容的后续修订，重新检查内容归属后再决定是否更新。
 
 API顺序：
 

@@ -175,7 +175,7 @@ def verify_public(client, row, raw, proof):
             'status': 'published', 'publicDownloadVerified': True, 'modVersion': proof['modVersion']}
 
 
-def publish(client, source, raw, proof, checkpoint, update_id=None):
+def publish(client, source, raw, proof, checkpoint, update_id=None, expected_revision=None):
     # All mutations use the normal authenticated application API. No database writes or auth bypass.
     public = client.catalog()
     same = next((x for x in public if x.get('sha256') == proof['sha256']), None)
@@ -192,8 +192,11 @@ def publish(client, source, raw, proof, checkpoint, update_id=None):
     if update_id:
         identity = validate_id(update_id)
         row = client.request(ADMIN + '/' + identity, admin=True)
-        checkpoint('update_requested', {'id': identity, 'revision': row['revision']})
-        row = client.file(ADMIN + '/' + identity + '/json', source, raw, {'expectedRevision': row['revision']})
+        if row.get('sha256') != proof['sha256']:
+            if expected_revision is not None and row['revision'] != expected_revision:
+                raise PublishError(f"Revision changed from {expected_revision} to {row['revision']}; inspect it before updating.")
+            checkpoint('update_requested', {'id': identity, 'revision': row['revision']})
+            row = client.file(ADMIN + '/' + identity + '/json', source, raw, {'expectedRevision': row['revision']})
     elif same:
         row = same
     else:
@@ -219,9 +222,12 @@ def main():
     parser.add_argument('--login', action='store_true', help='Prompt locally for existing account credentials, keep token in process memory only.')
     parser.add_argument('--credential-file', type=Path, help='Explicitly configured local current-user DPAPI credential; never a plaintext password file.')
     parser.add_argument('--update-id', help='Explicitly update one inspected existing blueprint; requires exactly one item.')
+    parser.add_argument('--expected-revision', type=int, help='Require the inspected revision before replacing an existing blueprint.')
     args = parser.parse_args()
     if args.update_id and len(args.item) != 1:
         parser.error('--update-id requires exactly one --item')
+    if args.expected_revision is not None and (not args.update_id or args.expected_revision < 1):
+        parser.error('--expected-revision requires --update-id and a positive revision')
     args.report.parent.mkdir(parents=True, exist_ok=True)
     record = {'site': BASE, 'dryRun': args.dry_run, 'items': [], 'status': 'pending'}
 
@@ -252,7 +258,7 @@ def main():
             record['status'] = 'ready_for_authenticated_upload'
         else:
             for source, raw, proof in items:
-                record['items'].append(publish(client, source, raw, proof, checkpoint, args.update_id))
+                record['items'].append(publish(client, source, raw, proof, checkpoint, args.update_id, args.expected_revision))
                 checkpoint('verified', {'completed': len(record['items'])})
             record['status'] = 'published_and_download_verified'
         checkpoint('complete', {'completed': len(record['items'])})

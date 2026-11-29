@@ -1,0 +1,47 @@
+{
+  "revision": "R8",
+  "requires": "荒野探险家 1.15.0",
+  "r7Sha256": "2640f1e86b1f19ade36696971fa72e00afb96858abb27fcacb9dee003a65071b",
+  "facing": "-Z",
+  "datum": [
+    20,
+    0,
+    -2
+  ],
+  "whole": {
+    "file": "azure-fairy-palace-r8.json",
+    "origin": [
+      0,
+      0,
+      0
+    ],
+    "size": [
+      41,
+      45,
+      41
+    ],
+    "cells": 9578,
+    "sha256": "3008f905a75ebff02df3e0a50f1451b0ae79c254b867d334b3e0d4e597ce5e4a"
+  },
+  "vacantCellAdditions": {
+    "file": "azure-palace-r7-interior-additions.json",
+    "origin": [
+      2,
+      4,
+      8
+    ],
+    "size": [
+      37,
+      23,
+      30
+    ],
+    "cells": 103,
+    "sha256": "462efbb7271a3f1a6950b318c21363dc06a0806b62ec71050bbf087bdd0e6c04"
+  },
+  "oldCells": {
+    "remove": 76,
+    "replace": 30,
+    "guide": "upgrade-r7-to-r8.md"
+  },
+  "manualRoots": 11
+}
