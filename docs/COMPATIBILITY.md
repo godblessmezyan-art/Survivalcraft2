@@ -1,5 +1,9 @@
 # 兼容性矩阵
 
+## 荒野探险家 1.15.0 · 宫殿室内构件
+
+固定目标 `Net_x25.01.17`。865–868 的原生 ID 检查和 Release 编译 **已确认**。865/867 复用原生库存及界面，866 为衣柜上部，868 为大厅灯控。新增一个 `SCIEPortAzureStove` 实体模板及宫殿方块 CSV 行，加载器和包布局沿用原有入口。Android 7723 的交互、存档和真实联机 **待验证**。[宫殿室内构件](../SCIE-Port/docs/AZURE-PALACE-INTERIOR-PHASE3.md)
+
 ## 荒野探险家 1.14.9 · 宫殿灯光开关
 
 固定目标 `Net_x25.01.17`。876 使用 DATA bit 6 保存关闭状态，沿用家具请求与原生地形同步。Android 7723 与真实联机 **待验证**。[宫殿说明](../SCIE-Port/docs/AZURE-FAIRY-PALACE.md)

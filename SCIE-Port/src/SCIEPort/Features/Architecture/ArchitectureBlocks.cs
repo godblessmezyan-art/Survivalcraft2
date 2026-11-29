@@ -27,9 +27,9 @@ namespace SCIEPort.Features.Architecture
             for (int state = 0; state < 8; state++)
             {
                 shapes[(v << 3) | state] = ArchitectureGeometry.Build(BlockIndex, (v << 3) | state);
-                if (BlockIndex == AzureArchitecture.Lighting)
-                    shapes[(v << 3) | state | ArchitectureRules.LightOff] =
-                        ArchitectureGeometry.Build(BlockIndex, (v << 3) | state | ArchitectureRules.LightOff);
+                int alternate = (v << 3) | state | ArchitectureRules.LightOff;
+                if (AzureArchitecture.HasStateBit(BlockIndex) && ArchitectureRules.Valid(BlockIndex, alternate))
+                    shapes[alternate] = ArchitectureGeometry.Build(BlockIndex, alternate);
             }
             base.Initialize();
         }
@@ -47,11 +47,20 @@ namespace SCIEPort.Features.Architecture
         /// <inheritdoc/>
         public override int GetEmittedLightAmount(int value) => ArchitectureRules.Light(BlockIndex, Terrain.ExtractData(value));
         /// <inheritdoc/>
-        public override string GetDisplayName(SubsystemTerrain terrain, int value) => ArchitectureRules.Name(BlockIndex, Terrain.ExtractData(value));
+        public override string GetDisplayName(SubsystemTerrain terrain, int value)
+        {
+            int data = Terrain.ExtractData(value);
+            string name = ArchitectureRules.Name(BlockIndex, data);
+            return AzureArchitecture.HasMirroredItem(BlockIndex, ArchitectureRules.Form(BlockIndex, data)) ? name + ((data & 4) == 0 ? " A" : " B") : name;
+        }
         /// <inheritdoc/>
         public override IEnumerable<int> GetCreativeValues()
         {
-            for (int v = 0; v < ArchitectureRules.Variants(BlockIndex); v++) yield return Terrain.MakeBlockValue(BlockIndex, 0, v << 3);
+            for (int v = 0; v < ArchitectureRules.Variants(BlockIndex); v++)
+            {
+                yield return Terrain.MakeBlockValue(BlockIndex, 0, v << 3);
+                if (AzureArchitecture.HasMirroredItem(BlockIndex, v)) yield return Terrain.MakeBlockValue(BlockIndex, 0, (v << 3) | 4);
+            }
         }
         /// <inheritdoc/>
         public override void GenerateTerrainVertices(BlockGeometryGenerator generator, TerrainGeometry geometry, int value, int x, int y, int z)
@@ -92,6 +101,7 @@ namespace SCIEPort.Features.Architecture
         {
             debris = true;
             int data = ArchitectureRules.Normalize(BlockIndex, Terrain.ExtractData(oldValue)) & ~3;
+            if (BlockIndex == AzureArchitecture.Storage || BlockIndex == AzureArchitecture.Stove) data &= ~ArchitectureRules.LightOff;
             drops.Add(new BlockDropValue { Value = Terrain.MakeBlockValue(BlockIndex, 0, data), Count = 1 });
         }
     }

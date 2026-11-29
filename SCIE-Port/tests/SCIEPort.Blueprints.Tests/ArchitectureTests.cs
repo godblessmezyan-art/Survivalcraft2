@@ -24,11 +24,15 @@ internal static partial class BlueprintTests
                 int id = ArchitectureRules.Id(type); previous[id] = BlocksManager.Blocks[id];
                 var block = (ArchitectureBlock)Activator.CreateInstance(typeof(ArchitectureBlock).Assembly.GetType("SCIEPort.Features.Architecture." + type, true));
                 block.BlockIndex = id; BlocksManager.Blocks[id] = block;
-                int variants = 0;
+                var formsSeen = new HashSet<int>();
                 foreach (int value in block.GetCreativeValues())
                 {
-                    Check(Terrain.ExtractContents(value) == id && Terrain.ExtractData(value) == variants * 8, "creative architectural DATA"); variants++;
+                    int data = Terrain.ExtractData(value), form = ArchitectureRules.Form(id, data);
+                    Check(Terrain.ExtractContents(value) == id && ArchitectureRules.Valid(id, data) && (data == form * 8 ||
+                        data == form * 8 + 4 && AzureArchitecture.HasMirroredItem(id, form)), "creative architectural DATA");
+                    formsSeen.Add(form);
                 }
+                int variants = formsSeen.Count;
                 Check(variants == ArchitectureRules.Variants(id), "all architectural forms visible");
                 Check(block.GetEmittedLightAmount(Terrain.MakeBlockValue(id)) == ArchitectureRules.Light(id, 0), "native architecture light");
                 for (int data = -1; data <= 80; data++)

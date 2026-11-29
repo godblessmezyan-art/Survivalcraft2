@@ -1,0 +1,36 @@
+{
+  "kind": "scieport.azureInteriorComponents",
+  "stage": 3,
+  "requires": "1.15.0",
+  "coordinateBaseline": "R7",
+  "detailCells": [
+    {"xyz": [21, 15, 31], "key": "AzureSalonBlock", "f": "detail", "d": 72},
+    {"xyz": [22, 15, 31], "key": "AzureSalonBlock", "f": "detail", "d": 80},
+    {"xyz": [23, 15, 31], "key": "AzureSalonBlock", "f": "detail", "d": 76},
+    {"xyz": [22, 15, 30], "key": "AzureSalonBlock", "f": "detail", "d": 96},
+    {"xyz": [13, 4, 17], "key": "AzureSalonBlock", "f": "detail", "d": 88},
+    {"xyz": [14, 4, 17], "key": "AzureSalonBlock", "f": "detail", "d": 92},
+    {"xyz": [6, 21, 36], "key": "AzureCanopyBlock", "f": "detail", "d": 32},
+    {"xyz": [6, 21, 37], "key": "AzureCanopyBlock", "f": "detail", "d": 32},
+    {"xyz": [9, 21, 36], "key": "AzureCanopyBlock", "f": "detail", "d": 36},
+    {"xyz": [9, 21, 37], "key": "AzureCanopyBlock", "f": "detail", "d": 36},
+    {"xyz": [32, 21, 36], "key": "AzureCanopyBlock", "f": "detail", "d": 32},
+    {"xyz": [32, 21, 37], "key": "AzureCanopyBlock", "f": "detail", "d": 32},
+    {"xyz": [35, 21, 36], "key": "AzureCanopyBlock", "f": "detail", "d": 36},
+    {"xyz": [35, 21, 37], "key": "AzureCanopyBlock", "f": "detail", "d": 36},
+    {"xyz": [17, 5, 8], "key": "AzureLightingControllerBlock", "f": "detail", "d": 2}
+  ],
+  "manualRoots": [
+    {"xyz": [32, 18, 37], "key": "AzureStorageBlock", "d": 17},
+    {"xyz": [35, 18, 37], "key": "AzureStorageBlock", "d": 19},
+    {"xyz": [6, 18, 37], "key": "AzureStorageBlock", "d": 25},
+    {"xyz": [9, 18, 37], "key": "AzureStorageBlock", "d": 27},
+    {"xyz": [37, 18, 36], "key": "AzureStorageBlock", "d": 8, "derived": [37, 19, 36]},
+    {"xyz": [12, 18, 36], "key": "AzureStorageBlock", "d": 8, "derived": [12, 19, 36]},
+    {"xyz": [9, 4, 14], "key": "AzureStorageBlock", "d": 3},
+    {"xyz": [9, 4, 16], "key": "AzureStorageBlock", "d": 3},
+    {"xyz": [9, 4, 18], "key": "AzureStorageBlock", "d": 3},
+    {"xyz": [9, 4, 17], "key": "AzureStoveBlock", "d": 3}
+  ],
+  "chandelier": {"control": [17, 5, 8], "center": [20, 13, 13], "lights": [[20, 13, 13], [20, 12, 13], [19, 13, 13], [21, 13, 13], [20, 13, 12], [20, 13, 14]]}
+}

@@ -24,7 +24,10 @@ namespace SCIEPort.Features.Home
         {
             int id = Terrain.ExtractContents(value), data = Terrain.ExtractData(value), variant = HomeRules.Variant(data);
             if (id == AzureArchitecture.Salon)
-                return Transform(root, data, new Vector3(.5f, variant == 4 ? .50f : .56f, .42f));
+            {
+                float center = variant == 9 ? ((data & 4) != 0 ? .34f : .66f) : .5f;
+                return Transform(root, data, new Vector3(center, variant == 4 ? .50f : .56f, .42f));
+            }
             float x = variant == 1 || variant == 4 ? .57f : variant == 3 ? .43f : .5f;
             Vector3 local = id == HomeRules.Dining ? new Vector3(seat == 0 ? .33f : 1.67f, .49f, 1f) : new Vector3(x, .54f, .42f);
             return Transform(root, data, local);

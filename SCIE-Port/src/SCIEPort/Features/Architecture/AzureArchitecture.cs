@@ -2,6 +2,7 @@ namespace SCIEPort.Features.Architecture
 {
     internal static class AzureArchitecture
     {
+        internal const int Storage = 865, WardrobeUpper = 866, Stove = 867, Controller = 868;
         internal const int Bed = 869, Roof = 870, Finial = 871, Stone = 872, Glass = 873, Salon = 874,
             Botanical = 875, Lighting = 876, Cabinetry = 877, Canopy = 878, Stair = 879;
 
@@ -12,19 +13,30 @@ namespace SCIEPort.Features.Architecture
             new[] { "塔尖基座", "金色塔针", "金色针尖", "金色宝珠", "花冠花瓣", "金色百合", "蓝金小尖塔", "星月铜饰" },
             new[] { "白金壁柱", "象牙束柱", "雕花柱头", "柱础", "皇家浮雕檐", "雕花栏杆", "百合纹章", "象牙雕花石砖", "象牙围护石", "连墙雕花柱", "连墙雕花柱头", "连墙浮雕檐", "阳台转向栏杆", "蔷薇花箱栏杆", "皇家尖拱肩", "皇家尖拱顶" },
             new[] { "金线长窗", "尖拱顶", "尖拱肩", "皇家玫瑰花窗", "观景玻璃", "暖房玻璃", "尖拱窗台", "彩绘花窗", "三格尖拱下肩", "三格尖拱上肩", "三格尖拱冠" },
-            new[] { "天蓝古典沙发", "蔷薇古典沙发", "镶金茶桌", "皇家餐桌", "软垫餐椅", "书桌", "蓝金脚凳", "蔷薇脚凳", "天蓝双人沙发半座" },
+            new[] { "天蓝古典沙发", "蔷薇古典沙发", "镶金茶桌", "皇家餐桌", "软垫餐椅", "书桌", "蓝金脚凳", "蔷薇脚凳", "天蓝双人沙发半座", "三格沙发端座", "三格沙发中段", "双人餐桌半席", "皇家下午茶桌" },
             new[] { "粉蔷薇花箱", "樱花花箱", "蔷薇吊篮", "下垂花藤", "雕花瓷盆", "蔷薇花枝", "暖房蕨", "象牙花瓶" },
             new[] { "水晶吊灯垂珠", "水晶吊灯主灯盘", "水晶吊灯副灯盘", "吊灯支链", "皇家壁灯", "床头灯", "蓝晶隐灯", "金色塔灯" },
             new[] { "壁炉火膛", "雕花壁炉罩", "壁炉侧柱", "梳妆台", "镶金橱柜", "皇家灶台", "陶瓷水槽", "皇家衣柜" },
-            new[] { "床幔立杆", "蓝缎顶幔", "粉缎顶幔", "床幔角" },
+            new[] { "床幔立杆", "蓝缎顶幔", "粉缎顶幔", "床幔角", "床幔侧梁接头" },
             new[] { "蓝金踏步", "象牙踏步", "蓝金楼梯侧栏", "蓝金平台", "蔷薇平台", "金色护栏柱", "连续蓝毯踏步" }
         };
 
-        internal static bool Owns(int id) => id >= Bed && id <= Stair;
+        private static readonly string[][] InteriorNames = {
+            new[] { "皇家储物台柜", "皇家储物衣柜", "蓝金床头柜灯", "蔷薇床头柜灯", "皇家窄边柜" },
+            new[] { "皇家衣柜上部" }, new[] { "皇家功能灶台" }, new[] { "大厅水晶灯开关" }
+        };
+
+        internal static bool Owns(int id) => id >= Storage && id <= Stair;
+        internal static string[] Forms(int id) => id < Bed ? InteriorNames[id - Storage] : Names[id - Bed];
+        internal static bool HasStateBit(int id) => id == Lighting || id == Storage || id == Stove;
+        internal static bool IsNightstand(int id, int data)
+            => id == Storage && (ArchitectureRules.Form(id, data) == 2 || ArchitectureRules.Form(id, data) == 3);
+        internal static bool IsWardrobe(int id, int data) => id == Storage && ArchitectureRules.Form(id, data) == 1;
+        internal static bool HasMirroredItem(int id, int form) => (id == Salon && (form == 9 || form == 11)) || (id == Canopy && form == 4);
         internal static bool IsSeat(int data)
         {
             int variant = ArchitectureRules.Variant(data);
-            return ArchitectureRules.Valid(Salon, data) && (variant < 2 || variant == 4 || variant == 8);
+            return ArchitectureRules.Valid(Salon, data) && (variant < 2 || variant == 4 || variant == 8 || variant == 9);
         }
 
         internal static int Light(int id, int variant)

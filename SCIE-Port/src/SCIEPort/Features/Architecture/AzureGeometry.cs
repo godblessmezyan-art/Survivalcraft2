@@ -41,6 +41,10 @@ namespace SCIEPort.Features.Architecture
                 case AzureArchitecture.Bed: AzureCanopy(b, v); break;
                 case AzureArchitecture.Canopy: AzureCanopy(b, v + 4); break;
                 case AzureArchitecture.Stair: AzureStair(b, v); break;
+                case AzureArchitecture.Storage: AzureStorage(b, v); break;
+                case AzureArchitecture.WardrobeUpper: AzureWardrobe(b, true); break;
+                case AzureArchitecture.Stove: AzureRange(b); break;
+                case AzureArchitecture.Controller: AzureWallControl(b); break;
                 default: throw new ArgumentOutOfRangeException(nameof(id));
             }
         }
@@ -438,6 +442,7 @@ namespace SCIEPort.Features.Architecture
 
         private static void AzureSalon(Builder b, int v)
         {
+            if (v >= 9) { AzureSalonDetail(b, v); return; }
             if (v == 8)
             {
                 b.Cylinder(P(.15f,.01f,.20f),P(.15f,.36f,.20f),.052f,.081f,ShadowGold);
@@ -715,6 +720,14 @@ namespace SCIEPort.Features.Architecture
 
         private static void AzureCanopy(Builder b, int v)
         {
+            if (v == 8)
+            {
+                b.Cylinder(P(.5f,0,.5f), P(.5f,.80f,.5f), .078f,.064f, Gold);
+                b.Box(.43f,.74f,.37f,1,.85f,.63f,Ivory);
+                b.Box(.43f,.85f,.41f,1,.88f,.59f,Gold,false);
+                b.Box(.49f,.69f,.42f,.96f,.74f,.58f,ShadowGold,false);
+                return;
+            }
             Color fabric = v == 2 || v == 3 || v == 6 ? Rose : SkyBlue;
             if (v < 4)
             {

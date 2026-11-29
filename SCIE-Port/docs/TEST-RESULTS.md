@@ -1,5 +1,10 @@
 # 测试结果
 
+## 2026-11-29 · 1.15.0 宫殿室内构件
+
+- 固定 Windows `Net_x25.01.17` 的环境、程序集指纹和保留 ID 检查通过。使用 SDK 9.0.300 与本机 net472 参考程序集执行 `dotnet build SCIE-Port/src/SCIEPort/SCIEPort.csproj -c Release --no-restore -p:SCNetGameDir=D:/Games/SCNET-x25.01.17 -o SCIE-Port/artifacts/azure-interior-1.15.0/build --nologo`，0 警告、0 错误。
+- 已从新 DLL 导出四处样板的网格供离线审阅，参见[构件说明](AZURE-PALACE-INTERIOR-PHASE3.md)。按用户要求由用户实测。Android 触屏、座席、柜具存读档、上下格拆除、烹饪和真实联机同步待验证。
+
 ## 2026-11-29 · 1.14.9 宫殿灯光开关
 
 - 固定 Windows `D:/Games/SCNET-x25.01.17` 的 `Test-Environment.ps1` 环境与 ABI 检查通过。执行 `dotnet build SCIE-Port/src/SCIEPort/SCIEPort.csproj -c Release -o SCIE-Port/artifacts/azure-light-1.14.9/build`，0 警告、0 错误。

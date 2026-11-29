@@ -1,4 +1,5 @@
 using System;
+using SCIEPort.Features.Architecture;
 
 namespace SCIEPort.Features.Home
 {
@@ -13,9 +14,9 @@ namespace SCIEPort.Features.Home
         internal const int StateBit = 4, UpperBit = 64, ShelfUpperBit = 128, Slots = 16;
         // Keep the published physical/save layout. Only the first half accepts deposits.
         internal const int UsableSlots = (Slots + 1) / 2;
-        internal static bool IsHome(int contents) => contents >= First && contents <= Last || contents >= Fireplace && contents <= WallArt || contents >= Bookshelf && contents <= BookPile;
+        internal static bool IsHome(int contents) => contents >= First && contents <= Last || contents >= Fireplace && contents <= WallArt || contents >= Bookshelf && contents <= BookPile || contents == AzureArchitecture.Storage || contents == AzureArchitecture.Stove;
         internal static bool IsTall(int contents) => contents == Fridge || contents == Curtain || contents == BookshelfTall;
-        internal static bool IsStorage(int contents) => contents == Fridge || contents == Cabinet || contents == Nightstand;
+        internal static bool IsStorage(int contents) => contents == Fridge || contents == Cabinet || contents == Nightstand || contents == AzureArchitecture.Storage;
         internal static bool IsSwitchable(int contents) => contents == Fridge || contents == Sink || contents == Curtain || contents == Fireplace;
         internal static bool HasFootprint(int contents) => contents == Dining || contents == Bed || contents == Bookcase;
         internal static bool IsFootprintPart(int contents) => contents == DiningPart || contents == BedPart || contents == BookcasePart;
@@ -33,7 +34,8 @@ namespace SCIEPort.Features.Home
             int state = IsSwitchable(contents) ? data & StateBit : 0;
             return Rotation(data) | state | (variant << 3);
         }
-        internal static int ItemData(int contents, int data) => Normalize(contents, data) & 56;
+        internal static int ItemData(int contents, int data) =>
+            (contents == AzureArchitecture.Storage || contents == AzureArchitecture.Stove ? ArchitectureRules.Normalize(contents, data) : Normalize(contents, data)) & 56;
         internal static int UpperData(int contents, int data) => Normalize(contents, data) | (contents == Curtain ? UpperBit : contents == BookshelfTall ? ShelfUpperBit : 0);
         internal static int LowerId(int data) => (data & ShelfUpperBit) != 0 ? BookshelfTall : (data & UpperBit) != 0 ? Curtain : Fridge;
         internal static bool Pair(int lowerId, int lowerData, int upperId, int upperData)

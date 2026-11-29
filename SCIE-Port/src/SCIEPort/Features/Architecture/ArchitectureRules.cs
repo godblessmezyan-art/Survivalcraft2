@@ -7,7 +7,7 @@ namespace SCIEPort.Features.Architecture
         internal static readonly string[] Types = {
             "AncientRoofBlock", "AncientTimberBlock", "AncientWindowBlock", "AncientLanternBlock", "AncientTeaBlock", "AncientGardenBlock", "AncientTelescopeBlock",
             "AzureBedBlock", "AzureRoofBlock", "AzureFinialBlock", "AzureStoneworkBlock", "AzureGlazingBlock", "AzureSalonBlock", "AzureBotanicalBlock",
-            "AzureLightingBlock", "AzureCabinetryBlock", "AzureCanopyBlock", "AzureStairBlock"
+            "AzureLightingBlock", "AzureCabinetryBlock", "AzureCanopyBlock", "AzureStairBlock", "AzureLightingControllerBlock"
         };
         private static readonly string[][] Names = {
             new[] { "叠瓦坡面", "屋脊", "平檐", "翘檐", "转角檐", "封边坡面" },
@@ -18,24 +18,31 @@ namespace SCIEPort.Features.Architecture
             new[] { "樱花枝", "垂藤", "盆竹", "花盆" },
             new[] { "望远镜" }
         };
-        private static int Slot(int id) => id >= Roof && id <= Telescope ? id - Roof :
-            AzureArchitecture.Owns(id) ? Names.Length + id - AzureArchitecture.Bed : -1;
         internal static int Id(string type)
         {
+            if (type == nameof(AzureLightingControllerBlock)) return AzureArchitecture.Controller;
             for (int i = 0; i < Types.Length; i++)
                 if (Types[i] == type) return i < Names.Length ? Roof + i : AzureArchitecture.Bed + i - Names.Length;
             return -1;
         }
-        internal static int Variants(int id) => Slot(id) < 0 ? 0 : Forms(id).Length;
-        private static string[] Forms(int id) => AzureArchitecture.Owns(id) ? AzureArchitecture.Names[id - AzureArchitecture.Bed] : Names[id - Roof];
+        internal static int Variants(int id) => AzureArchitecture.Owns(id) || id >= Roof && id <= Telescope ? Forms(id).Length : 0;
+        private static string[] Forms(int id) => AzureArchitecture.Owns(id) ? AzureArchitecture.Forms(id) : Names[id - Roof];
         internal static int Variant(int data) => data >> 3;
         internal const int LightOff = 64;
-        internal static int Form(int id, int data) => Variant(id == AzureArchitecture.Lighting ? data & ~LightOff : data);
-        internal static bool Valid(int id, int data) => data >= 0 && data < 128 && Form(id, data) < Variants(id);
+        internal static int Form(int id, int data) => Variant(AzureArchitecture.HasStateBit(id) ? data & ~LightOff : data);
+        internal static bool Valid(int id, int data) => data >= 0 && data < 128 && Form(id, data) < Variants(id)
+            && (id != AzureArchitecture.Storage || (data & LightOff) == 0 || AzureArchitecture.IsNightstand(id, data));
         internal static int Normalize(int id, int data) => Valid(id, data) ? data : 0;
         internal static string Name(int id, int data) => Forms(id)[Form(id, Normalize(id, data))];
-        internal static int Light(int id, int data) => id == Lantern ? 12 :
-            id == AzureArchitecture.Lighting && (Normalize(id, data) & LightOff) != 0 ? 0 : AzureArchitecture.Light(id, Form(id, Normalize(id, data)));
+        internal static int Light(int id, int data)
+        {
+            int normal = Normalize(id, data), form = Form(id, normal);
+            bool bit = (normal & LightOff) != 0;
+            if (id == Lantern) return 12;
+            if (id == AzureArchitecture.Storage) return AzureArchitecture.IsNightstand(id, normal) && !bit ? 12 : 0;
+            if (id == AzureArchitecture.Stove) return bit ? 8 : 0;
+            return id == AzureArchitecture.Lighting && bit ? 0 : AzureArchitecture.Light(id, form);
+        }
         // Rotation follows native positive Y rotation; blueprint rotation is its inverse.
         internal static int Rotate(int data, int steps) => (data & ~3) | (((data & 3) - steps % 4 + 4) & 3);
         internal static int Mirror(int data) => ((data & ~3) | ((-data) & 3)) ^ 4;

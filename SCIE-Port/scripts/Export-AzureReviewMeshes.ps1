@@ -11,11 +11,14 @@ foreach ($file in @('Engine.dll', 'EntitySystem.dll', 'Survivalcraft.exe')) {
 $assembly = [Reflection.Assembly]::LoadFrom((Resolve-Path -LiteralPath $AssemblyPath).Path)
 $geometry = $assembly.GetType('SCIEPort.Features.Architecture.ArchitectureGeometry', $true)
 $build = $geometry.GetMethod('Build', [Reflection.BindingFlags]'Static, NonPublic')
+$rules = $assembly.GetType('SCIEPort.Features.Architecture.ArchitectureRules', $true)
+$variants = $rules.GetMethod('Variants', [Reflection.BindingFlags]'Static, NonPublic')
 $instance = [Reflection.BindingFlags]'Instance, NonPublic'
 $catalogPath = Join-Path $PSScriptRoot '../docs/azure-blueprint-capabilities.json'
 $catalog = Get-Content -Raw -LiteralPath $catalogPath | ConvertFrom-Json
-$samples = foreach ($entry in $catalog.blocks) {
-    foreach ($variant in $entry.variants) {
+$samples = foreach ($entry in (@($catalog.blocks) + @($catalog.manualOnly | Where-Object { $null -ne $_ }))) {
+    $count = $variants.Invoke($null, @([int]$entry.id))
+    for ($variant = 0; $variant -lt $count; $variant++) {
         $data = [int]$variant * 8
         $shape = $build.Invoke($null, @([int]$entry.id, $data))
         $parts = foreach ($name in @('Opaque', 'Glass')) {

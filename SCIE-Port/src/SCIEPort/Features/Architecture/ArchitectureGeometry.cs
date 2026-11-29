@@ -269,12 +269,14 @@ namespace SCIEPort.Features.Architecture
             private readonly Matrix transform;
             private readonly int id;
             private readonly bool lightOff;
+            internal bool StateBit { get; }
             private readonly float paneShade;
             private Vector3 min = new Vector3(float.MaxValue), max = new Vector3(float.MinValue);
             internal Builder(int id, int data)
             {
                 this.id = id;
-                lightOff = id == AzureArchitecture.Lighting && (data & ArchitectureRules.LightOff) != 0;
+                StateBit = (data & ArchitectureRules.LightOff) != 0;
+                lightOff = (id == AzureArchitecture.Lighting || id == AzureArchitecture.Storage) && StateBit;
                 int rotation = data & 3;
                 paneShade = rotation == 0 ? 1f : rotation == 2 ? .92f : .83f;
                 transform = Matrix.CreateTranslation(-.5f, 0, -.5f) * Matrix.CreateScale((data & 4) != 0 ? -1f : 1f, 1, 1)
@@ -342,7 +344,7 @@ namespace SCIEPort.Features.Architecture
                 Vector3 w = Vector3.Cross(axis, u); w *= width / (2 * w.Length());
                 Solid(new[] { a-u-w,a+u-w,a+u+w,a-u+w,b-u-w,b+u-w,b+u+w,b-u+w }, color, collision, false, false);
             }
-            internal void Cylinder(Vector3 a, Vector3 b, float r0, float r1, Color color, bool collision = true, int sides = 12)
+            internal void Cylinder(Vector3 a, Vector3 b, float r0, float r1, Color color, bool collision = true, int sides = 12, bool glow = false)
             {
                 Vector3 axis = (b-a)/(b-a).Length(), u = Vector3.Cross(axis, Math.Abs(axis.Y)>.9f?Vector3.UnitX:Vector3.UnitY); u /= u.Length();
                 Vector3 w = Vector3.Cross(axis,u), lo = new Vector3(float.MaxValue), hi = new Vector3(float.MinValue);
@@ -351,8 +353,8 @@ namespace SCIEPort.Features.Architecture
                     float p=i*(2*MathUtils.PI)/sides, q=(i+1)*(2*MathUtils.PI)/sides;
                     Vector3 du=u*(float)Math.Cos(p)+w*(float)Math.Sin(p), dv=u*(float)Math.Cos(q)+w*(float)Math.Sin(q);
                     Vector3 p0=a+du*r0,p1=a+dv*r0,p2=b+dv*r1,p3=b+du*r1;
-                    Quad(p0,p1,p2,p3,du+dv,color,false,false);
-                    Triangle(a,p1,p0,-axis,color); Triangle(b,p3,p2,axis,color);
+                    Quad(p0,p1,p2,p3,du+dv,color,false,glow);
+                    Triangle(a,p1,p0,-axis,color,glow); Triangle(b,p3,p2,axis,color,glow);
                     foreach(var point in new[]{p0,p1,p2,p3}){var t=Vector3.Transform(point,transform);lo=Vector3.Min(lo,t);hi=Vector3.Max(hi,t);}
                 }
                 if(collision)boxes.Add(new BoundingBox(lo,hi));

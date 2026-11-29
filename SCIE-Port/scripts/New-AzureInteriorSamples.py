@@ -226,7 +226,8 @@ def box(x, y, z, w, h, d, color):
 
 def mesh_library(path):
     payload = json.loads(path.read_text('utf-8-sig'))
-    ids = {row['id']: row['key'] for row in json.loads((ROOT/'docs/azure-blueprint-capabilities.json').read_bytes())['blocks']}
+    catalog = json.loads((ROOT/'docs/azure-blueprint-capabilities.json').read_bytes())
+    ids = {row['id']: row['key'] for row in catalog['blocks'] + catalog.get('manualOnly', [])}
     lib = {}
     for sample in payload['samples']:
         triangles, colors = [], []

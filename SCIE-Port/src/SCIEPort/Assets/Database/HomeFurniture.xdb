@@ -8,6 +8,13 @@
       </MemberComponentTemplate>
       <MemberComponentTemplate Name="BlockEntity" Guid="cad2f112-9814-4947-a53a-d8cb632c0491" InheritanceParent="09a85cba-d94e-41b8-9497-f20ed942c17e"/>
     </EntityTemplate>
+    <EntityTemplate Name="SCIEPortAzureStove" Guid="254de50e-3be6-4c43-8162-9bb4e64f0dbb">
+      <MemberComponentTemplate Name="Furnace" Guid="234ac740-8799-4a7d-96c6-79ea9a26d210" InheritanceParent="c91f7906-de35-4e94-ba6e-90cd55cd19d4">
+        <Parameter Name="Class" Guid="fdff37f3-dbaf-447b-a208-66873e12434e" Value="SCIEPort.Features.Home.ComponentAzureStove" Type="string"/>
+        <Parameter Name="SlotsCount" Guid="9b798826-5e66-491b-aec2-681e33fa4933" Value="5" Type="int"/>
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="BlockEntity" Guid="3ed41895-0d80-4c21-b82c-e27e180d4ad2" InheritanceParent="09a85cba-d94e-41b8-9497-f20ed942c17e"/>
+    </EntityTemplate>
   </Folder>
   <Folder Name="BlockBehaviors" Guid="00c97f0f-731e-481c-9909-eae9cc5ee940">
     <SubsystemTemplate Name="SCIEPortHomeFurniture" Guid="e8a4e1b0-bfad-4693-b6bf-4c026d0e49fa" InheritanceParent="fefb9590-4972-4893-b02a-76063611b745">

@@ -121,6 +121,7 @@ namespace SCIEPort.Features.Home
         {
             if (hit.X == root.X && hit.Y == root.Y && hit.Z == root.Z) return true;
             if (HomeRules.IsTall(id)) return hit.X == root.X && hit.Y == root.Y + 1 && hit.Z == root.Z;
+            if (id == SCIEPort.Features.Architecture.AzureArchitecture.Storage && hit == Above(root) && AzureWardrobeReady(root, Value(root))) return true;
             Point3 actual;
             return HomeRules.HasFootprint(id) && Ready(hit) && TryFootprintRoot(hit, Value(hit), out actual)
                 && actual.X == root.X && actual.Y == root.Y && actual.Z == root.Z;

@@ -10,7 +10,7 @@ if($atlasImage.Width -ne 64 -or $atlasImage.Height -ne 16 -or $atlasImage.GetPix
     throw 'Azure architecture atlas has invalid dimensions or swatches'
 }
 $rows=@(Import-Csv -LiteralPath $csvPaths -Delimiter ';' -Encoding UTF8)
-if($rows.Count -ne 18){throw 'Architecture needs all eighteen families'}
+if($rows.Count -ne 22){throw 'Architecture needs all twenty-two families'}
 $ids=@{}
 foreach($type in [Game.Block].Assembly.GetTypes()){
     if(-not $type.IsSubclassOf([Game.Block])){continue}
@@ -18,9 +18,10 @@ foreach($type in [Game.Block].Assembly.GetTypes()){
 }
 foreach($row in $rows){
     $id=[int]$row.DisplayOrder
-    if(($id -notin (869..879) -and $id -notin (1014..1020)) -or $ids.ContainsKey($id)){throw "Architectural ID $id conflicts with target native blocks"}
-    $behavior=if($id -in @(874,876)){'SCIEPortHomeFurniture'}else{''}
-    if($row.DefaultCategory -ne 'SCIEPort.Structures' -or [string]$row.Behaviors -ne $behavior -or $row.DefaultCreativeData -ne '0' -or $row.IsPlaceable -ne 'TRUE'){throw "Invalid architectural registration $id"}
+    if(($id -notin (865..879) -and $id -notin (1014..1020)) -or $ids.ContainsKey($id)){throw "Architectural ID $id conflicts with target native blocks"}
+    $behavior=if($id -in @(865,866,867,868,874,876)){'SCIEPortHomeFurniture'}else{''}
+    $placeable=if($id -eq 866){'FALSE'}else{'TRUE'}
+    if($row.DefaultCategory -ne 'SCIEPort.Structures' -or [string]$row.Behaviors -ne $behavior -or $row.DefaultCreativeData -ne '0' -or $row.IsPlaceable -ne $placeable){throw "Invalid architectural registration $id"}
 }
 if($AssemblyPath){
     $assembly=[Reflection.Assembly]::LoadFrom([IO.Path]::GetFullPath($AssemblyPath));$flags=[Reflection.BindingFlags]'Static,NonPublic'
@@ -40,8 +41,9 @@ if($AssemblyPath){
             if($id -eq 1017){$expected=12}
             if($id -eq 876){$expected=@(15,15,15,0,12,12,8,12)[$data -shr 3]}
             if($id -eq 877 -and $data -eq 0){$expected=13}
+            if($id -eq 865 -and ($data -shr 3) -in @(2,3)){$expected=12}
             if($block.GetEmittedLightAmount($value) -ne $expected){throw "Architecture native lighting mismatch for $id/$data"}
-            if($MeshOutput){
+            if($MeshOutput -and ($data -band 7) -eq 0){
                 $parts=@()
                 foreach($part in @('Opaque','Glass')){
                     $mesh=$shape.GetType().GetField($part,[Reflection.BindingFlags]'Instance,NonPublic').GetValue($shape)
@@ -76,4 +78,4 @@ if($Package){
         if($hash -ne (Get-FileHash -LiteralPath $atlas).Hash){throw 'Stale Azure architecture atlas in package'}
     }finally{$zip.Dispose()}
 }
-Write-Host 'Architecture: eighteen IDs verified, dedicated category and exact native registration.'
+Write-Host 'Architecture: twenty-two IDs verified, dedicated category and exact native registration.'
