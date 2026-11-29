@@ -1,0 +1,2121 @@
+{
+  "kind": "scieport.azureInteriorReview",
+  "stage": 2,
+  "baselineSha256": "2640f1e86b1f19ade36696971fa72e00afb96858abb27fcacb9dee003a65071b",
+  "phase1TargetsSha256": "4436416c7a904dac89ef45fc1d844633fb1684bed775cb0aebea4491937cab5d",
+  "meshAssemblySha256": "4327ae5730b54c8e033804d9dcb92be465b662e7b9f1592261502cef64318d8b",
+  "samples": [
+    {
+      "id": "K3",
+      "name": "蓝金卧室",
+      "floorY": 17,
+      "bounds": {
+        "minX": 28,
+        "maxX": 40,
+        "minZ": 27,
+        "maxZ": 39,
+        "topY": 24
+      },
+      "operations": [
+        {
+          "xyz": [
+            31,
+            18,
+            33
+          ],
+          "original": {
+            "key": "AzureCabinetryBlock",
+            "f": "detail",
+            "d": 25
+          },
+          "sample": null,
+          "label": "腾退原陈设",
+          "stageOnly": false
+        },
+        {
+          "xyz": [
+            30,
+            18,
+            35
+          ],
+          "original": null,
+          "sample": {
+            "key": "AzureSalonBlock",
+            "f": "detail",
+            "d": 43
+          },
+          "label": "蓝金书桌，正面 +X",
+          "stageOnly": false
+        },
+        {
+          "xyz": [
+            32,
+            18,
+            35
+          ],
+          "original": {
+            "key": "AzureLightingBlock",
+            "f": "detail",
+            "d": 40
+          },
+          "sample": null,
+          "label": "带独立灯的床头柜",
+          "stageOnly": false
+        },
+        {
+          "xyz": [
+            35,
+            18,
+            35
+          ],
+          "original": {
+            "key": "AzureLightingBlock",
+            "f": "detail",
+            "d": 40
+          },
+          "sample": null,
+          "label": "带独立灯的床头柜",
+          "stageOnly": false
+        },
+        {
+          "xyz": [
+            34,
+            23,
+            36
+          ],
+          "original": null,
+          "sample": {
+            "key": "AzureLightingBlock",
+            "f": "detail",
+            "d": 24
+          },
+          "label": "卧室主灯挂链",
+          "stageOnly": false
+        }
+      ],
+      "requirements": [
+        {
+          "name": "床头柜、柱脚与独立灯组合",
+          "cells": [
+            [
+              32,
+              18,
+              37
+            ]
+          ],
+          "envelopeXYZ": [
+            0.83,
+            1,
+            0.86
+          ],
+          "fit": "沿用立柱中心线。柜面朝床外侧，灯罩置于柜顶，高位立柱仍由组合根格承接。",
+          "stands": [
+            [
+              31,
+              18,
+              37
+            ]
+          ]
+        },
+        {
+          "name": "床幔侧梁接头",
+          "cells": [
+            [
+              32,
+              21,
+              36
+            ]
+          ],
+          "envelopeXYZ": [
+            1,
+            0.88,
+            0.3
+          ],
+          "fit": "由格底接住下层立杆，横梁在本格沿 X 接入顶幔，外侧封边留在格内。",
+          "stands": []
+        },
+        {
+          "name": "床幔侧梁接头",
+          "cells": [
+            [
+              32,
+              21,
+              37
+            ]
+          ],
+          "envelopeXYZ": [
+            1,
+            0.88,
+            0.3
+          ],
+          "fit": "由格底接住下层立杆，横梁在本格沿 X 接入顶幔，外侧封边留在格内。",
+          "stands": []
+        },
+        {
+          "name": "床头柜、柱脚与独立灯组合",
+          "cells": [
+            [
+              35,
+              18,
+              37
+            ]
+          ],
+          "envelopeXYZ": [
+            0.83,
+            1,
+            0.86
+          ],
+          "fit": "沿用立柱中心线。柜面朝床外侧，灯罩置于柜顶，高位立柱仍由组合根格承接。",
+          "stands": [
+            [
+              36,
+              18,
+              37
+            ]
+          ]
+        },
+        {
+          "name": "床幔侧梁接头",
+          "cells": [
+            [
+              35,
+              21,
+              36
+            ]
+          ],
+          "envelopeXYZ": [
+            1,
+            0.88,
+            0.3
+          ],
+          "fit": "由格底接住下层立杆，横梁在本格沿 X 接入顶幔，外侧封边留在格内。",
+          "stands": []
+        },
+        {
+          "name": "床幔侧梁接头",
+          "cells": [
+            [
+              35,
+              21,
+              37
+            ]
+          ],
+          "envelopeXYZ": [
+            1,
+            0.88,
+            0.3
+          ],
+          "fit": "由格底接住下层立杆，横梁在本格沿 X 接入顶幔，外侧封边留在格内。",
+          "stands": []
+        },
+        {
+          "name": "皇家储物衣柜",
+          "cells": [
+            [
+              37,
+              18,
+              36
+            ],
+            [
+              37,
+              19,
+              36
+            ]
+          ],
+          "envelopeXYZ": [
+            0.9,
+            1.96,
+            0.88
+          ],
+          "fit": "柜门面向 −Z，采用横移或受限开启。储物、上部占位及拆除随根格管理。",
+          "stands": [
+            [
+              37,
+              18,
+              35
+            ]
+          ]
+        }
+      ],
+      "protectedXZ": [
+        [
+          33,
+          31
+        ],
+        [
+          33,
+          32
+        ],
+        [
+          33,
+          33
+        ],
+        [
+          33,
+          34
+        ],
+        [
+          33,
+          35
+        ],
+        [
+          34,
+          28
+        ],
+        [
+          34,
+          31
+        ],
+        [
+          34,
+          35
+        ],
+        [
+          35,
+          28
+        ],
+        [
+          35,
+          31
+        ],
+        [
+          36,
+          28
+        ],
+        [
+          36,
+          29
+        ],
+        [
+          36,
+          30
+        ],
+        [
+          36,
+          31
+        ],
+        [
+          36,
+          35
+        ],
+        [
+          36,
+          36
+        ],
+        [
+          36,
+          37
+        ],
+        [
+          36,
+          38
+        ],
+        [
+          36,
+          39
+        ],
+        [
+          37,
+          28
+        ],
+        [
+          37,
+          35
+        ],
+        [
+          38,
+          28
+        ],
+        [
+          38,
+          29
+        ],
+        [
+          38,
+          30
+        ],
+        [
+          38,
+          31
+        ],
+        [
+          38,
+          32
+        ],
+        [
+          38,
+          33
+        ],
+        [
+          38,
+          34
+        ],
+        [
+          38,
+          35
+        ]
+      ],
+      "interactionStands": [
+        {
+          "target": [
+            33,
+            18,
+            36
+          ],
+          "stands": [
+            [
+              33,
+              18,
+              35
+            ],
+            [
+              34,
+              18,
+              35
+            ]
+          ]
+        },
+        {
+          "target": [
+            33,
+            18,
+            37
+          ],
+          "stands": [
+            [
+              33,
+              18,
+              35
+            ],
+            [
+              34,
+              18,
+              35
+            ]
+          ]
+        },
+        {
+          "target": [
+            34,
+            18,
+            36
+          ],
+          "stands": [
+            [
+              33,
+              18,
+              35
+            ],
+            [
+              34,
+              18,
+              35
+            ]
+          ]
+        },
+        {
+          "target": [
+            34,
+            18,
+            37
+          ],
+          "stands": [
+            [
+              33,
+              18,
+              35
+            ],
+            [
+              34,
+              18,
+              35
+            ]
+          ]
+        },
+        {
+          "target": [
+            32,
+            18,
+            37
+          ],
+          "stands": [
+            [
+              31,
+              18,
+              37
+            ]
+          ]
+        },
+        {
+          "target": [
+            35,
+            18,
+            37
+          ],
+          "stands": [
+            [
+              36,
+              18,
+              37
+            ]
+          ]
+        },
+        {
+          "target": [
+            30,
+            18,
+            35
+          ],
+          "stands": [
+            [
+              31,
+              18,
+              35
+            ]
+          ]
+        },
+        {
+          "target": [
+            37,
+            18,
+            36
+          ],
+          "stands": [
+            [
+              37,
+              18,
+              35
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "R3",
+      "name": "蔷薇卧室",
+      "floorY": 17,
+      "bounds": {
+        "minX": 0,
+        "maxX": 16,
+        "minZ": 27,
+        "maxZ": 39,
+        "topY": 24
+      },
+      "operations": [
+        {
+          "xyz": [
+            5,
+            18,
+            33
+          ],
+          "original": {
+            "key": "AzureCabinetryBlock",
+            "f": "detail",
+            "d": 25
+          },
+          "sample": null,
+          "label": "腾退原陈设",
+          "stageOnly": false
+        },
+        {
+          "xyz": [
+            6,
+            18,
+            35
+          ],
+          "original": {
+            "key": "AzureLightingBlock",
+            "f": "detail",
+            "d": 40
+          },
+          "sample": null,
+          "label": "带独立灯的床头柜",
+          "stageOnly": false
+        },
+        {
+          "xyz": [
+            9,
+            18,
+            35
+          ],
+          "original": {
+            "key": "AzureLightingBlock",
+            "f": "detail",
+            "d": 40
+          },
+          "sample": null,
+          "label": "带独立灯的床头柜",
+          "stageOnly": false
+        },
+        {
+          "xyz": [
+            5,
+            18,
+            36
+          ],
+          "original": null,
+          "sample": {
+            "key": "AzureCabinetryBlock",
+            "f": "detail",
+            "d": 24
+          },
+          "label": "梳妆台",
+          "stageOnly": false
+        },
+        {
+          "xyz": [
+            11,
+            18,
+            36
+          ],
+          "original": {
+            "key": "AzureCabinetryBlock",
+            "f": "detail",
+            "d": 56
+          },
+          "sample": null,
+          "label": "腾退原陈设",
+          "stageOnly": false
+        },
+        {
+          "xyz": [
+            12,
+            18,
+            36
+          ],
+          "original": null,
+          "sample": {
+            "key": "AzureCabinetryBlock",
+            "f": "detail",
+            "d": 56
+          },
+          "label": "衣柜外观样件（当前装饰款）",
+          "stageOnly": true
+        },
+        {
+          "xyz": [
+            11,
+            19,
+            36
+          ],
+          "original": {
+            "key": "AzureCabinetryBlock",
+            "f": "detail",
+            "d": 56
+          },
+          "sample": null,
+          "label": "腾退原陈设",
+          "stageOnly": false
+        },
+        {
+          "xyz": [
+            12,
+            19,
+            36
+          ],
+          "original": null,
+          "sample": {
+            "key": "AzureCabinetryBlock",
+            "f": "detail",
+            "d": 56
+          },
+          "label": "衣柜外观样件（当前装饰款）",
+          "stageOnly": true
+        },
+        {
+          "xyz": [
+            8,
+            23,
+            36
+          ],
+          "original": null,
+          "sample": {
+            "key": "AzureLightingBlock",
+            "f": "detail",
+            "d": 24
+          },
+          "label": "卧室主灯挂链",
+          "stageOnly": false
+        }
+      ],
+      "requirements": [
+        {
+          "name": "床头柜、柱脚与独立灯组合",
+          "cells": [
+            [
+              6,
+              18,
+              37
+            ]
+          ],
+          "envelopeXYZ": [
+            0.83,
+            1,
+            0.86
+          ],
+          "fit": "沿用立柱中心线。柜面朝床外侧，灯罩置于柜顶，高位立柱仍由组合根格承接。",
+          "stands": [
+            [
+              5,
+              18,
+              37
+            ]
+          ]
+        },
+        {
+          "name": "床幔侧梁接头",
+          "cells": [
+            [
+              6,
+              21,
+              36
+            ]
+          ],
+          "envelopeXYZ": [
+            1,
+            0.88,
+            0.3
+          ],
+          "fit": "由格底接住下层立杆，横梁在本格沿 X 接入顶幔，外侧封边留在格内。",
+          "stands": []
+        },
+        {
+          "name": "床幔侧梁接头",
+          "cells": [
+            [
+              6,
+              21,
+              37
+            ]
+          ],
+          "envelopeXYZ": [
+            1,
+            0.88,
+            0.3
+          ],
+          "fit": "由格底接住下层立杆，横梁在本格沿 X 接入顶幔，外侧封边留在格内。",
+          "stands": []
+        },
+        {
+          "name": "床头柜、柱脚与独立灯组合",
+          "cells": [
+            [
+              9,
+              18,
+              37
+            ]
+          ],
+          "envelopeXYZ": [
+            0.83,
+            1,
+            0.86
+          ],
+          "fit": "沿用立柱中心线。柜面朝床外侧，灯罩置于柜顶，高位立柱仍由组合根格承接。",
+          "stands": [
+            [
+              10,
+              18,
+              37
+            ]
+          ]
+        },
+        {
+          "name": "床幔侧梁接头",
+          "cells": [
+            [
+              9,
+              21,
+              36
+            ]
+          ],
+          "envelopeXYZ": [
+            1,
+            0.88,
+            0.3
+          ],
+          "fit": "由格底接住下层立杆，横梁在本格沿 X 接入顶幔，外侧封边留在格内。",
+          "stands": []
+        },
+        {
+          "name": "床幔侧梁接头",
+          "cells": [
+            [
+              9,
+              21,
+              37
+            ]
+          ],
+          "envelopeXYZ": [
+            1,
+            0.88,
+            0.3
+          ],
+          "fit": "由格底接住下层立杆，横梁在本格沿 X 接入顶幔，外侧封边留在格内。",
+          "stands": []
+        },
+        {
+          "name": "皇家储物衣柜",
+          "cells": [
+            [
+              12,
+              18,
+              36
+            ],
+            [
+              12,
+              19,
+              36
+            ]
+          ],
+          "envelopeXYZ": [
+            0.9,
+            1.96,
+            0.88
+          ],
+          "fit": "柜门面向 −Z，采用横移或受限开启。储物、上部占位及拆除随根格管理。",
+          "stands": [
+            [
+              12,
+              18,
+              35
+            ]
+          ]
+        }
+      ],
+      "protectedXZ": [
+        [
+          7,
+          31
+        ],
+        [
+          7,
+          32
+        ],
+        [
+          7,
+          33
+        ],
+        [
+          7,
+          34
+        ],
+        [
+          7,
+          35
+        ],
+        [
+          8,
+          28
+        ],
+        [
+          8,
+          31
+        ],
+        [
+          8,
+          35
+        ],
+        [
+          9,
+          28
+        ],
+        [
+          9,
+          31
+        ],
+        [
+          10,
+          28
+        ],
+        [
+          10,
+          29
+        ],
+        [
+          10,
+          30
+        ],
+        [
+          10,
+          31
+        ],
+        [
+          11,
+          28
+        ],
+        [
+          11,
+          35
+        ],
+        [
+          11,
+          36
+        ],
+        [
+          11,
+          37
+        ],
+        [
+          11,
+          38
+        ],
+        [
+          11,
+          39
+        ],
+        [
+          12,
+          28
+        ],
+        [
+          12,
+          29
+        ],
+        [
+          12,
+          30
+        ],
+        [
+          12,
+          31
+        ],
+        [
+          12,
+          32
+        ],
+        [
+          12,
+          33
+        ],
+        [
+          12,
+          34
+        ],
+        [
+          12,
+          35
+        ]
+      ],
+      "interactionStands": [
+        {
+          "target": [
+            7,
+            18,
+            36
+          ],
+          "stands": [
+            [
+              7,
+              18,
+              35
+            ],
+            [
+              8,
+              18,
+              35
+            ]
+          ]
+        },
+        {
+          "target": [
+            7,
+            18,
+            37
+          ],
+          "stands": [
+            [
+              7,
+              18,
+              35
+            ],
+            [
+              8,
+              18,
+              35
+            ]
+          ]
+        },
+        {
+          "target": [
+            8,
+            18,
+            36
+          ],
+          "stands": [
+            [
+              7,
+              18,
+              35
+            ],
+            [
+              8,
+              18,
+              35
+            ]
+          ]
+        },
+        {
+          "target": [
+            8,
+            18,
+            37
+          ],
+          "stands": [
+            [
+              7,
+              18,
+              35
+            ],
+            [
+              8,
+              18,
+              35
+            ]
+          ]
+        },
+        {
+          "target": [
+            6,
+            18,
+            37
+          ],
+          "stands": [
+            [
+              5,
+              18,
+              37
+            ]
+          ]
+        },
+        {
+          "target": [
+            9,
+            18,
+            37
+          ],
+          "stands": [
+            [
+              10,
+              18,
+              37
+            ]
+          ]
+        },
+        {
+          "target": [
+            5,
+            18,
+            36
+          ],
+          "stands": [
+            [
+              5,
+              18,
+              35
+            ]
+          ]
+        },
+        {
+          "target": [
+            12,
+            18,
+            36
+          ],
+          "stands": [
+            [
+              12,
+              18,
+              35
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H1",
+      "name": "皇家厨房与双人餐厅",
+      "floorY": 3,
+      "bounds": {
+        "minX": 8,
+        "maxX": 16,
+        "minZ": 9,
+        "maxZ": 22,
+        "topY": 10
+      },
+      "operations": [
+        {
+          "xyz": [
+            9,
+            4,
+            10
+          ],
+          "original": {
+            "key": "AzureCabinetryBlock",
+            "f": "detail",
+            "d": 41
+          },
+          "sample": null,
+          "label": "腾退原陈设",
+          "stageOnly": false
+        },
+        {
+          "xyz": [
+            10,
+            4,
+            10
+          ],
+          "original": {
+            "key": "AzureSalonBlock",
+            "f": "detail",
+            "d": 24
+          },
+          "sample": null,
+          "label": "腾退原陈设",
+          "stageOnly": false
+        },
+        {
+          "xyz": [
+            11,
+            4,
+            10
+          ],
+          "original": {
+            "key": "AzureSalonBlock",
+            "f": "detail",
+            "d": 33
+          },
+          "sample": null,
+          "label": "腾退原陈设",
+          "stageOnly": false
+        },
+        {
+          "xyz": [
+            9,
+            4,
+            11
+          ],
+          "original": {
+            "key": "HomeSinkBlock",
+            "f": "home",
+            "d": 1
+          },
+          "sample": null,
+          "label": "腾退原陈设",
+          "stageOnly": false
+        },
+        {
+          "xyz": [
+            10,
+            4,
+            11
+          ],
+          "original": {
+            "key": "AzureSalonBlock",
+            "f": "detail",
+            "d": 24
+          },
+          "sample": null,
+          "label": "腾退原陈设",
+          "stageOnly": false
+        },
+        {
+          "xyz": [
+            9,
+            4,
+            12
+          ],
+          "original": {
+            "key": "AzureCabinetryBlock",
+            "f": "detail",
+            "d": 33
+          },
+          "sample": null,
+          "label": "腾退原陈设",
+          "stageOnly": false
+        },
+        {
+          "xyz": [
+            10,
+            4,
+            12
+          ],
+          "original": {
+            "key": "AzureSalonBlock",
+            "f": "detail",
+            "d": 34
+          },
+          "sample": null,
+          "label": "腾退原陈设",
+          "stageOnly": false
+        },
+        {
+          "xyz": [
+            9,
+            4,
+            13
+          ],
+          "original": {
+            "key": "AzureCabinetryBlock",
+            "f": "detail",
+            "d": 33
+          },
+          "sample": null,
+          "label": "腾退原陈设",
+          "stageOnly": false
+        },
+        {
+          "xyz": [
+            9,
+            4,
+            14
+          ],
+          "original": null,
+          "sample": {
+            "key": "AzureCabinetryBlock",
+            "f": "detail",
+            "d": 35
+          },
+          "label": "连续厨房台柜",
+          "stageOnly": false
+        },
+        {
+          "xyz": [
+            9,
+            4,
+            15
+          ],
+          "original": null,
+          "sample": {
+            "key": "HomeSinkBlock",
+            "f": "home",
+            "d": 3
+          },
+          "label": "可开关水槽，正面 +X",
+          "stageOnly": false
+        },
+        {
+          "xyz": [
+            9,
+            4,
+            16
+          ],
+          "original": null,
+          "sample": {
+            "key": "AzureCabinetryBlock",
+            "f": "detail",
+            "d": 35
+          },
+          "label": "连续厨房台柜",
+          "stageOnly": false
+        },
+        {
+          "xyz": [
+            9,
+            4,
+            17
+          ],
+          "original": null,
+          "sample": {
+            "key": "AzureCabinetryBlock",
+            "f": "detail",
+            "d": 43
+          },
+          "label": "皇家灶台外观样件",
+          "stageOnly": true
+        },
+        {
+          "xyz": [
+            13,
+            4,
+            17
+          ],
+          "original": null,
+          "sample": {
+            "key": "AzureSalonBlock",
+            "f": "detail",
+            "d": 24
+          },
+          "label": "双人餐桌",
+          "stageOnly": false
+        },
+        {
+          "xyz": [
+            14,
+            4,
+            17
+          ],
+          "original": null,
+          "sample": {
+            "key": "AzureSalonBlock",
+            "f": "detail",
+            "d": 24
+          },
+          "label": "双人餐桌",
+          "stageOnly": false
+        },
+        {
+          "xyz": [
+            9,
+            4,
+            18
+          ],
+          "original": null,
+          "sample": {
+            "key": "AzureCabinetryBlock",
+            "f": "detail",
+            "d": 35
+          },
+          "label": "连续厨房台柜",
+          "stageOnly": false
+        },
+        {
+          "xyz": [
+            13,
+            4,
+            19
+          ],
+          "original": null,
+          "sample": {
+            "key": "AzureSalonBlock",
+            "f": "detail",
+            "d": 32
+          },
+          "label": "餐椅",
+          "stageOnly": false
+        },
+        {
+          "xyz": [
+            14,
+            4,
+            19
+          ],
+          "original": null,
+          "sample": {
+            "key": "AzureSalonBlock",
+            "f": "detail",
+            "d": 32
+          },
+          "label": "餐椅",
+          "stageOnly": false
+        },
+        {
+          "xyz": [
+            9,
+            6,
+            13
+          ],
+          "original": null,
+          "sample": {
+            "key": "AzureLightingBlock",
+            "f": "detail",
+            "d": 35
+          },
+          "label": "大厅侧墙壁灯",
+          "stageOnly": false
+        },
+        {
+          "xyz": [
+            10,
+            6,
+            16
+          ],
+          "original": {
+            "key": "AzureLightingBlock",
+            "f": "detail",
+            "d": 33
+          },
+          "sample": null,
+          "label": "腾退原陈设",
+          "stageOnly": false
+        },
+        {
+          "xyz": [
+            10,
+            6,
+            20
+          ],
+          "original": {
+            "key": "AzureLightingBlock",
+            "f": "detail",
+            "d": 33
+          },
+          "sample": null,
+          "label": "腾退原陈设",
+          "stageOnly": false
+        }
+      ],
+      "requirements": [
+        {
+          "name": "皇家功能灶台",
+          "cells": [
+            [
+              9,
+              4,
+              17
+            ]
+          ],
+          "envelopeXYZ": [
+            0.96,
+            0.94,
+            0.93
+          ],
+          "fit": "面向 +X，台面高度与两侧橱柜齐平，后续接通烹饪与库存生命周期。",
+          "stands": [
+            [
+              10,
+              4,
+              17
+            ]
+          ]
+        },
+        {
+          "name": "皇家储物台柜",
+          "cells": [
+            [
+              9,
+              4,
+              14
+            ]
+          ],
+          "envelopeXYZ": [
+            0.96,
+            0.86,
+            0.93
+          ],
+          "fit": "沿用本格台柜造型并接入库存。门或抽屉的动作保持在柜体范围内。",
+          "stands": [
+            [
+              10,
+              4,
+              14
+            ]
+          ]
+        },
+        {
+          "name": "皇家储物台柜",
+          "cells": [
+            [
+              9,
+              4,
+              16
+            ]
+          ],
+          "envelopeXYZ": [
+            0.96,
+            0.86,
+            0.93
+          ],
+          "fit": "沿用本格台柜造型并接入库存。门或抽屉的动作保持在柜体范围内。",
+          "stands": [
+            [
+              10,
+              4,
+              16
+            ]
+          ]
+        },
+        {
+          "name": "皇家储物台柜",
+          "cells": [
+            [
+              9,
+              4,
+              18
+            ]
+          ],
+          "envelopeXYZ": [
+            0.96,
+            0.86,
+            0.93
+          ],
+          "fit": "沿用本格台柜造型并接入库存。门或抽屉的动作保持在柜体范围内。",
+          "stands": [
+            [
+              10,
+              4,
+              18
+            ]
+          ]
+        },
+        {
+          "name": "双人餐具与整面桌板",
+          "cells": [
+            [
+              13,
+              4,
+              17
+            ],
+            [
+              14,
+              4,
+              17
+            ]
+          ],
+          "envelopeXYZ": [
+            1.9,
+            0.96,
+            0.9
+          ],
+          "fit": "沿用两格餐桌根格，接合台面边界，餐具固定在桌面模型。",
+          "stands": [
+            [
+              13,
+              4,
+              18
+            ],
+            [
+              14,
+              4,
+              18
+            ]
+          ]
+        }
+      ],
+      "protectedXZ": [
+        [
+          10,
+          14
+        ],
+        [
+          10,
+          15
+        ],
+        [
+          10,
+          16
+        ],
+        [
+          10,
+          17
+        ],
+        [
+          10,
+          18
+        ],
+        [
+          10,
+          19
+        ],
+        [
+          10,
+          20
+        ],
+        [
+          10,
+          21
+        ],
+        [
+          10,
+          22
+        ],
+        [
+          11,
+          18
+        ],
+        [
+          11,
+          20
+        ],
+        [
+          11,
+          21
+        ],
+        [
+          11,
+          22
+        ],
+        [
+          12,
+          9
+        ],
+        [
+          12,
+          18
+        ],
+        [
+          12,
+          20
+        ],
+        [
+          12,
+          21
+        ],
+        [
+          12,
+          22
+        ],
+        [
+          13,
+          9
+        ],
+        [
+          13,
+          18
+        ],
+        [
+          13,
+          20
+        ],
+        [
+          14,
+          9
+        ],
+        [
+          14,
+          18
+        ],
+        [
+          14,
+          20
+        ],
+        [
+          15,
+          9
+        ],
+        [
+          15,
+          18
+        ],
+        [
+          15,
+          19
+        ],
+        [
+          15,
+          20
+        ],
+        [
+          16,
+          9
+        ],
+        [
+          16,
+          10
+        ],
+        [
+          16,
+          11
+        ],
+        [
+          16,
+          12
+        ],
+        [
+          16,
+          13
+        ],
+        [
+          16,
+          14
+        ],
+        [
+          16,
+          15
+        ],
+        [
+          16,
+          16
+        ],
+        [
+          16,
+          17
+        ],
+        [
+          16,
+          18
+        ],
+        [
+          16,
+          19
+        ]
+      ],
+      "interactionStands": [
+        {
+          "target": [
+            9,
+            4,
+            14
+          ],
+          "stands": [
+            [
+              10,
+              4,
+              14
+            ]
+          ]
+        },
+        {
+          "target": [
+            9,
+            4,
+            16
+          ],
+          "stands": [
+            [
+              10,
+              4,
+              16
+            ]
+          ]
+        },
+        {
+          "target": [
+            9,
+            4,
+            18
+          ],
+          "stands": [
+            [
+              10,
+              4,
+              18
+            ]
+          ]
+        },
+        {
+          "target": [
+            9,
+            4,
+            15
+          ],
+          "stands": [
+            [
+              10,
+              4,
+              15
+            ]
+          ]
+        },
+        {
+          "target": [
+            13,
+            4,
+            17
+          ],
+          "stands": [
+            [
+              13,
+              4,
+              18
+            ],
+            [
+              14,
+              4,
+              18
+            ]
+          ]
+        },
+        {
+          "target": [
+            14,
+            4,
+            17
+          ],
+          "stands": [
+            [
+              13,
+              4,
+              18
+            ],
+            [
+              14,
+              4,
+              18
+            ]
+          ]
+        },
+        {
+          "target": [
+            13,
+            4,
+            19
+          ],
+          "stands": [
+            [
+              13,
+              4,
+              18
+            ],
+            [
+              14,
+              4,
+              18
+            ]
+          ]
+        },
+        {
+          "target": [
+            14,
+            4,
+            19
+          ],
+          "stands": [
+            [
+              13,
+              4,
+              18
+            ],
+            [
+              14,
+              4,
+              18
+            ]
+          ]
+        },
+        {
+          "target": [
+            9,
+            6,
+            13
+          ],
+          "stands": [
+            [
+              10,
+              4,
+              13
+            ]
+          ]
+        },
+        {
+          "target": [
+            9,
+            4,
+            17
+          ],
+          "stands": [
+            [
+              10,
+              4,
+              17
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "name": "空中观景客厅",
+      "floorY": 14,
+      "bounds": {
+        "minX": 17,
+        "maxX": 27,
+        "minZ": 26,
+        "maxZ": 32,
+        "topY": 20
+      },
+      "operations": [
+        {
+          "xyz": [
+            22,
+            15,
+            29
+          ],
+          "original": {
+            "key": "AzureSalonBlock",
+            "f": "detail",
+            "d": 16
+          },
+          "sample": null,
+          "label": "腾退原陈设",
+          "stageOnly": false
+        },
+        {
+          "xyz": [
+            22,
+            15,
+            30
+          ],
+          "original": {
+            "key": "CarpetBlock",
+            "f": "carpet",
+            "d": 3
+          },
+          "sample": {
+            "key": "AzureSalonBlock",
+            "f": "detail",
+            "d": 16
+          },
+          "label": "居中茶桌",
+          "stageOnly": false
+        },
+        {
+          "xyz": [
+            21,
+            15,
+            31
+          ],
+          "original": {
+            "key": "AzureSalonBlock",
+            "f": "detail",
+            "d": 3
+          },
+          "sample": {
+            "key": "AzureSalonBlock",
+            "f": "detail",
+            "d": 0
+          },
+          "label": "现有天蓝座椅（尺寸样件）",
+          "stageOnly": true
+        },
+        {
+          "xyz": [
+            23,
+            15,
+            31
+          ],
+          "original": {
+            "key": "AzureSalonBlock",
+            "f": "detail",
+            "d": 1
+          },
+          "sample": {
+            "key": "AzureSalonBlock",
+            "f": "detail",
+            "d": 0
+          },
+          "label": "现有天蓝座椅（尺寸样件）",
+          "stageOnly": true
+        },
+        {
+          "xyz": [
+            18,
+            17,
+            27
+          ],
+          "original": {
+            "key": "AzureLightingBlock",
+            "f": "detail",
+            "d": 34
+          },
+          "sample": {
+            "key": "AzureLightingBlock",
+            "f": "detail",
+            "d": 35
+          },
+          "label": "连廊后侧壁灯",
+          "stageOnly": false
+        },
+        {
+          "xyz": [
+            26,
+            17,
+            27
+          ],
+          "original": {
+            "key": "AzureLightingBlock",
+            "f": "detail",
+            "d": 34
+          },
+          "sample": {
+            "key": "AzureLightingBlock",
+            "f": "detail",
+            "d": 33
+          },
+          "label": "连廊后侧壁灯",
+          "stageOnly": false
+        }
+      ],
+      "requirements": [
+        {
+          "name": "三格宽蓝金双人沙发",
+          "cells": [
+            [
+              21,
+              15,
+              31
+            ],
+            [
+              22,
+              15,
+              31
+            ],
+            [
+              23,
+              15,
+              31
+            ]
+          ],
+          "envelopeXYZ": [
+            2.88,
+            0.98,
+            0.86
+          ],
+          "fit": "中心对准 X22.5，正面 −Z。只保留两个座位，中央件接通两半座的坐垫、靠背和金线。",
+          "stands": [
+            [
+              21,
+              15,
+              30
+            ],
+            [
+              23,
+              15,
+              30
+            ]
+          ]
+        }
+      ],
+      "protectedXZ": [
+        [
+          17,
+          29
+        ],
+        [
+          17,
+          30
+        ],
+        [
+          18,
+          29
+        ],
+        [
+          18,
+          30
+        ],
+        [
+          19,
+          28
+        ],
+        [
+          19,
+          29
+        ],
+        [
+          20,
+          28
+        ],
+        [
+          20,
+          29
+        ],
+        [
+          21,
+          28
+        ],
+        [
+          21,
+          29
+        ],
+        [
+          21,
+          30
+        ],
+        [
+          22,
+          28
+        ],
+        [
+          22,
+          29
+        ],
+        [
+          23,
+          28
+        ],
+        [
+          23,
+          29
+        ],
+        [
+          23,
+          30
+        ],
+        [
+          24,
+          28
+        ],
+        [
+          24,
+          29
+        ],
+        [
+          25,
+          28
+        ],
+        [
+          25,
+          29
+        ],
+        [
+          26,
+          29
+        ],
+        [
+          26,
+          30
+        ],
+        [
+          27,
+          29
+        ],
+        [
+          27,
+          30
+        ]
+      ],
+      "interactionStands": [
+        {
+          "target": [
+            22,
+            15,
+            30
+          ],
+          "stands": [
+            [
+              23,
+              15,
+              30
+            ]
+          ]
+        },
+        {
+          "target": [
+            18,
+            17,
+            27
+          ],
+          "stands": [
+            [
+              19,
+              15,
+              27
+            ]
+          ]
+        },
+        {
+          "target": [
+            26,
+            17,
+            27
+          ],
+          "stands": [
+            [
+              25,
+              15,
+              27
+            ]
+          ]
+        },
+        {
+          "target": [
+            21,
+            15,
+            31
+          ],
+          "stands": [
+            [
+              21,
+              15,
+              30
+            ],
+            [
+              23,
+              15,
+              30
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}
