@@ -1,7 +1,8 @@
 ﻿param(
     [string]$GameDir='D:/Games/SCNET-x25.01.17',
     [Parameter(Mandatory=$true)][string]$BaselinePackage,
-    [string[]]$AssetUpdates=@()
+    [string[]]$AssetUpdates=@(),
+    [string]$OutputDir
 )
 # Explicit manual-testing workflow. No Test-* script, test executable or game is run.
 # Reuses frozen assets; any new/changed asset must be explicitly named.
@@ -9,11 +10,13 @@ $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot
 $project=Join-Path $root 'src/SCIEPort'
 $info=Get-Content -Raw -Encoding UTF8 (Join-Path $project 'modinfo.json')|ConvertFrom-Json
-$artifacts=Join-Path $root 'artifacts'
+$artifacts=if($OutputDir){[IO.Path]::GetFullPath($OutputDir)}else{Join-Path $root 'artifacts'}
 $baseline=[IO.Path]::GetFullPath($BaselinePackage)
 $updates=New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::Ordinal)
 foreach($name in $AssetUpdates){
-    if(!$name.StartsWith('Assets/') -or $name.Contains('..') -or $name.Contains('\') -or [IO.Path]::GetExtension($name) -notin @('.dae','.png','.xdb')){throw ('Invalid asset override: '+$name)}
+    $extension=[IO.Path]::GetExtension($name)
+    $allowed=$extension -in @('.dae','.png','.xdb') -or ($extension -eq '.csv' -and $name.StartsWith('Assets/Blocks/'))
+    if(!$name.StartsWith('Assets/') -or $name.Contains('..') -or $name.Contains('\') -or !$allowed){throw ('Invalid asset override: '+$name)}
     if(!(Test-Path -LiteralPath (Join-Path $project $name))){throw ('Missing asset override: '+$name)}
     [void]$updates.Add($name)
 }
