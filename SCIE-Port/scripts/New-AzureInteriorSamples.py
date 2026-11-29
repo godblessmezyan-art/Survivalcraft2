@@ -228,6 +228,7 @@ def mesh_library(path):
     payload = json.loads(path.read_text('utf-8-sig'))
     catalog = json.loads((ROOT/'docs/azure-blueprint-capabilities.json').read_bytes())
     ids = {row['id']: row['key'] for row in catalog['blocks'] + catalog.get('manualOnly', [])}
+    ids.update({973: 'BookshelfBlock', 976: 'BookPileBlock', 1020: 'AncientTelescopeBlock'})
     lib = {}
     for sample in payload['samples']:
         triangles, colors = [], []
@@ -335,9 +336,10 @@ def render(room, mode, library, output):
     mockups = room['mockups'] if mode == 'concept' else {}
     grouped_sofa = {(x,15,31) for x in (21,22,23)} if mode=='concept' and room['code']=='B' else set()
     pieces = []
+    bottom = layout.get('bottom', 0)
     for p, cell in sorted(source.items()):
         x,y,z = p
-        if not (x0<=x<=x1 and z0<=z<=z1 and y<layout['bounds'][-1]) or p in grouped_sofa:
+        if not (x0<=x<=x1 and z0<=z<=z1 and bottom<=y<layout['bounds'][-1]) or p in grouped_sofa:
             continue
         key = cell['key']
         if p in mockups and mockups[p][0]=='nightstand':

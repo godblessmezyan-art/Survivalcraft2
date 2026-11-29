@@ -14,6 +14,8 @@ Azure Fairy Palace · 荒野探险家 1.14.8 · SCNET `Net_x25.01.17`
 
 室内开发步骤 3 新增储物柜、床头柜灯、皇家灶台、双座沙发、餐茶桌和大厅灯控。[可用构件、DATA 与施工方式](AZURE-PALACE-INTERIOR-PHASE3.md)
 
+室内开发步骤 4 完成 11 个区域的合成布局，并补上皇家二层前廊两侧的转角平台。[全室内布局与功能家具坐标](AZURE-PALACE-INTERIOR-PHASE4.md)
+
 两扇入口木门沿用原版大理石门槛，坐标为 `(19,3,7)` 与 `(20,3,7)`。本修订包含坐标变更，建议在空地整体建造，模块也应使用同一修订。已有回滚须在工地区块加载时执行完成。
 
 数字书房公开目录只上架「蔚蓝童话宫殿 · R7」整合版。M01–M11 可从本地项目文件导入。已建宫殿换 1.14.7 包并重启即可看到内外同色的玻璃。门窗及连廊布局使用 R7 蓝图重新建造。[数字书房](https://wxhappylife.top/digital-study/index.html#blueprints) · [发布回执](../blueprints/azure-palace/publication.json)
