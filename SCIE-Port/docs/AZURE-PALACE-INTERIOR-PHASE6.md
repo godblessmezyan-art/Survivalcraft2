@@ -1,5 +1,7 @@
 # 蔚蓝童话宫殿 R8 · Android 实测交付
 
+2026-11-29 后续反馈：用户确认自动回滚问题已解决，但室内仍显空旷。后续采用[逐件家具与房间增补](AZURE-PALACE-INTERIOR-ITERATION.md)，不再把既有宫殿的每次装修都当作整栋重建。本页保留原 R8 交付记录，不代表室内美术已验收。
+
 使用 SCNET `Net_x25.01.17` Android 联机版和荒野探险家 **1.15.0**。房主和客户端安装同一份包后重启游戏，包内包含天工绘卷、云天书典和宫殿所用方块。导入可从数字书房或本地 JSON 开始。[1.15.0 本地实测安装包](../artifacts/azure-palace-interior-6/荒野探险家-1.15.0.netmod) · [数字书房](https://wxhappylife.top/digital-study/index.html#blueprints)
 
 | 蓝图 | 用途 | 根格数 |
