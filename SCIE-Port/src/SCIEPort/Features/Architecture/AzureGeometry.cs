@@ -34,12 +34,14 @@ namespace SCIEPort.Features.Architecture
                 case AzureArchitecture.Finial: AzureFinial(b, v); break;
                 case AzureArchitecture.Stone: AzureStone(b, v); break;
                 case AzureArchitecture.Glass: AzureGlass(b, v); break;
-                case AzureArchitecture.Salon: AzureSalon(b, v); break;
+                case AzureArchitecture.Salon: RoyalSalon(b, v); break;
                 case AzureArchitecture.Botanical: AzurePlant(b, v); break;
                 case AzureArchitecture.Lighting: AzureLight(b, v); break;
-                case AzureArchitecture.Cabinetry: AzureCabinet(b, v); break;
-                case AzureArchitecture.Bed: AzureCanopy(b, v); break;
-                case AzureArchitecture.Canopy: AzureCanopy(b, v + 4); break;
+                case AzureArchitecture.Cabinetry: RoyalCabinet(b, v); break;
+                case AzureArchitecture.Bed: RoyalBed(b, v); break;
+                case AzureArchitecture.Canopy:
+                    if (v >= 5) RoyalDrapery(b, v); else AzureCanopy(b, v + 4);
+                    break;
                 case AzureArchitecture.Stair: AzureStair(b, v); break;
                 case AzureArchitecture.Storage: AzureStorage(b, v); break;
                 case AzureArchitecture.WardrobeUpper: AzureWardrobe(b, true); break;

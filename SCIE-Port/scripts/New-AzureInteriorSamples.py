@@ -342,6 +342,14 @@ def render(room, mode, library, output):
         if not (x0<=x<=x1 and z0<=z<=z1 and bottom<=y<layout['bounds'][-1]) or p in grouped_sofa:
             continue
         key = cell['key']
+        data = cell.get('d',0)
+        # A cutaway removes the facing wall and its attached dressing together.
+        # Keeping only the curtain/panel would falsely show a floating object.
+        attached = (key == 'AzureCanopyBlock' and data//8 >= 5) or (key == 'AzureCabinetryBlock' and data//8 >= 10)
+        if attached and y > floor:
+            back_z = (1,0,-1,0)[data&3]
+            if (room['code']=='H1' and back_z==1 and z+back_z==z1) or (room['code']=='B' and back_z==-1 and z+back_z==z0):
+                continue
         if p in mockups and mockups[p][0]=='nightstand':
             continue
         if key == STONE and z == z0 and y > floor+1 and room['code'] == 'B':
@@ -354,7 +362,6 @@ def render(room, mode, library, output):
             if y == floor+1:
                 pieces.append(box(x+.01,y,z+.01,.98,.15,.98,(179,138,104)))
             continue
-        data = cell.get('d',0)
         if (key,data//8) in library:
             tris, color = library[key,data//8]
             pieces.append((oriented(tris,data&3,bool(data&4))+(x,y,z),color))

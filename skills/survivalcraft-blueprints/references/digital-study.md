@@ -38,3 +38,5 @@ python skills/survivalcraft-blueprints/scripts/publish_blueprints.py --item SCIE
 凭据已配置时去掉`--dry-run`。用户已明确授权把现有登录保存到本机技能目录，使用`private/credentials.dpapi.json`：用户名和密码一起由Windows DPAPI CurrentUser加密，脚本只在内存解密并登录正常API。文件不进Git；脚本先找自身技能目录，再找CODEX_HOME（缺省~/.codex）的同名安装技能，也可显式传`--credential-file`。换电脑/Windows用户需重新授权配置。本机交互登录加`--login`，由用户自行输入密码。更新一个已检查条目用`--update-id UUID`。脚本没有删除、下架或改权限功能，报告不保存令牌。
 
 本环境浏览器控制曾连续超时，公开HTTPS API正常；这不等于已登录。可改用已验证的正常API流程，不能提取磁盘浏览器会话或绕过管理员鉴权。
+
+2026-11-30 发布 R9 时，Python HTTPS 在还未请求蓝图修改的阶段报 TLS 记录错误。确认检查点未进入创建或更新后，改用 Windows 原生 HTTPS 客户端通过同一管理员 API，保留证书检查、修订校验和公开原始字节回读，成功发布。切换传输时让凭据只经过进程内存或管道，避免落入命令参数、文件和日志。若检查点已经进入写入阶段，先查询已有草稿和公开版本再决定下一步。

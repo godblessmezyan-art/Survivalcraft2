@@ -1,0 +1,50 @@
+{
+  "status": "published_and_download_verified",
+  "verifiedDate": "2026-11-30",
+  "modRequirement": "荒野探险家 1.15.1",
+  "validator": "SCIEPort.BlueprintImportService + material capability catalog",
+  "android7723": "待验证",
+  "liveMultiplayer": "待验证",
+  "items": [
+    {
+      "file": "azure-fairy-palace-r9.json",
+      "blockCount": 9953,
+      "byteLength": 559659,
+      "size": {
+        "y": 45,
+        "z": 41,
+        "x": 41
+      },
+      "modDllSha256": "6340078cb2bae4b84e8f9bb72521c618a282cd80f8dfbe0774e15f9ad119853d",
+      "id": "800858d3-40c5-4893-9316-988997a65e9b",
+      "revision": 9,
+      "name": "蔚蓝童话宫殿 · R9 皇家陈设（需 1.15.1）",
+      "sha256": "33f76d0f8df542831ea00839e321a30664872f812e99df30ed13e4781ce0a198",
+      "downloadUrl": "https://wxhappylife.top/digital-study/api/game-blueprints/v1/blueprints/800858d3-40c5-4893-9316-988997a65e9b/json?revision=9",
+      "pageUrl": "https://wxhappylife.top/digital-study/index.html#blueprints",
+      "status": "published",
+      "publicDownloadVerified": true,
+      "modVersion": "1.15.1.0"
+    },
+    {
+      "file": "azure-palace-r8-royal-additions.json",
+      "blockCount": 375,
+      "byteLength": 25807,
+      "size": {
+        "y": 24,
+        "z": 29,
+        "x": 39
+      },
+      "modDllSha256": "6340078cb2bae4b84e8f9bb72521c618a282cd80f8dfbe0774e15f9ad119853d",
+      "id": "9958f317-59ff-4bed-99bd-d933d1f8ea94",
+      "revision": 1,
+      "name": "蔚蓝童话宫殿 · R8 精装增量（需 1.15.1）",
+      "sha256": "dbe39830106bbf8822c66933f6d61ec8a3769bd6d49679a035819d65501226db",
+      "downloadUrl": "https://wxhappylife.top/digital-study/api/game-blueprints/v1/blueprints/9958f317-59ff-4bed-99bd-d933d1f8ea94/json?revision=1",
+      "pageUrl": "https://wxhappylife.top/digital-study/index.html#blueprints",
+      "status": "published",
+      "publicDownloadVerified": true,
+      "modVersion": "1.15.1.0"
+    }
+  ]
+}

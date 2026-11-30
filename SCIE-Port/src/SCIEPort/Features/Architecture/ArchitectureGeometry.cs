@@ -262,7 +262,7 @@ namespace SCIEPort.Features.Architecture
             b.Cylinder(Vector3.Lerp(a, c, .98f), c, .085f, .085f, new Color(36, 68, 76), false);
             b.Cylinder(a, Vector3.Lerp(a, c, .08f), .073f, .073f, Dark, false);
         }
-        private sealed class Builder
+        private sealed partial class Builder
         {
             private readonly Shape shape = new Shape();
             private readonly List<BoundingBox> boxes = new List<BoundingBox>();

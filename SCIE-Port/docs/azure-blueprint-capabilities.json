@@ -1,5 +1,5 @@
 {
-  "modVersion": "1.15.0",
+  "modVersion": "1.15.1",
   "family": "detail",
   "data": "(variant << 3) | rotation | (mirrorX ? 4 : 0)",
   "rotation": { "0": "+Z", "1": "+X", "2": "-Z", "3": "-X" },
@@ -9,11 +9,11 @@
     { "key": "AzureFinialBlock", "id": 871, "variants": [0, 1, 2, 3, 4, 5, 6, 7], "dataRange": [0, 63] },
     { "key": "AzureStoneworkBlock", "id": 872, "variants": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "dataRange": [0, 127] },
     { "key": "AzureGlazingBlock", "id": 873, "variants": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "dataRange": [0, 87] },
-    { "key": "AzureSalonBlock", "id": 874, "variants": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "dataRange": [0, 103] },
+    {"key": "AzureSalonBlock", "id": 874, "variants": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], "dataRange": [0, 111]},
     { "key": "AzureBotanicalBlock", "id": 875, "variants": [0, 1, 2, 3, 4, 5, 6, 7], "dataRange": [0, 63] },
     { "key": "AzureLightingBlock", "id": 876, "variants": [0, 1, 2, 3, 4, 5, 6, 7], "dataRange": [0, 127], "stateBit": 64, "state": "bit 6 关闭灯光，未设置时点亮；款式 3 为无光吊链" },
-    { "key": "AzureCabinetryBlock", "id": 877, "variants": [0, 1, 2, 3, 4, 5, 6, 7], "dataRange": [0, 63] },
-    { "key": "AzureCanopyBlock", "id": 878, "variants": [0, 1, 2, 3, 4], "dataRange": [0, 39] },
+    {"key": "AzureCabinetryBlock", "id": 877, "variants": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "dataRange": [0, 127]},
+    {"key": "AzureCanopyBlock", "id": 878, "variants": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "dataRange": [0, 103]},
     { "key": "AzureStairBlock", "id": 879, "variants": [0, 1, 2, 3, 4, 5, 6], "dataRange": [0, 55] },
     { "key": "AzureLightingControllerBlock", "id": 868, "variants": [0], "dataRange": [0, 7], "note": "需要对应的六灯几何；见室内构件交接。" }
   ],

@@ -1,5 +1,13 @@
 # 测试结果
 
+## 2026-11-29 · 1.15.1 宫殿皇家陈设交付记录
+
+- 遵从用户「你不用测试，我亲自测试」：未运行游戏和测试套件。执行 `Build-ManualTestCandidate.ps1 -GameDir D:/Games/SCNET-x25.01.17 -BaselinePackage SCIE-Port/artifacts/azure-palace-interior-6/荒野探险家-1.15.0.netmod -OutputDir SCIE-Port/artifacts/azure-royal-1.15.1`，net472 Release 编译 0 警告、0 错误。
+- 统一包 274 条目，对比 1.15.0 只有 `SCIEPort.dll` 和 `modinfo.json` 改动，全部既有资源字节保留。标准包与版本副本同字节，SHA256 `3350ab5f2c42412c5a619debafa2a8b25d7d4781d3e0b2bb6d20507d21208834`；包内 DLL `6340078cb2bae4b84e8f9bb72521c618a282cd80f8dfbe0774e15f9ad119853d`。
+- 实际包内 DLL 的 `BlueprintImportService` 与材料表接受最终 R9 9,953 格及 R8 精装增量 375 格。生成期核对原 R8 9,578 格保持、手动家具与派生格不被覆盖、既有保守动线；这是数据检查，不能作为游戏施工/撤销实测。
+- 从同一 DLL 导出网格形成 12 张室内剖视。检查修改款式顶点边界落在单格内；本轮家具单款最多 1,588 三角形，窗帘单款最多 636 三角形。未测 Android 帧率，不以三角形数量推断设备性能。
+- Android 画面、柜具操作、睡眠、通行、生物防护、存读档及主机/普通客户端同步 **待验证**。详见 [R9 说明](AZURE-PALACE-ROYAL-INTERIORS-1.15.1.md)。
+
 ## 2026-11-29 · 1.15.0 宫殿室内构件
 
 - 固定 Windows `Net_x25.01.17` 的环境、程序集指纹和保留 ID 检查通过。使用 SDK 9.0.300 与本机 net472 参考程序集执行 `dotnet build SCIE-Port/src/SCIEPort/SCIEPort.csproj -c Release --no-restore -p:SCNetGameDir=D:/Games/SCNET-x25.01.17 -o SCIE-Port/artifacts/azure-interior-1.15.0/build --nologo`，0 警告、0 错误。

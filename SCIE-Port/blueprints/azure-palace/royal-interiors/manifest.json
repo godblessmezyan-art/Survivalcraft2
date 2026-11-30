@@ -1,0 +1,5309 @@
+{
+  "requires": "荒野探险家 1.15.1",
+  "baseline": "R8",
+  "baselineSha256": "3008f905a75ebff02df3e0a50f1451b0ae79c254b867d334b3e0d4e597ce5e4a",
+  "placementAnchor": [
+    20,
+    0,
+    -2
+  ],
+  "clearObstructions": false,
+  "changesExistingCells": false,
+  "retainsManualFurniture": true,
+  "additions": {
+    "file": "azure-palace-r8-royal-additions.json",
+    "origin": [
+      1,
+      4,
+      9
+    ],
+    "size": [
+      39,
+      24,
+      29
+    ],
+    "cells": 375,
+    "sha256": "dbe39830106bbf8822c66933f6d61ec8a3769bd6d49679a035819d65501226db"
+  },
+  "whole": {
+    "file": "azure-fairy-palace-r9.json",
+    "origin": [
+      0,
+      0,
+      0
+    ],
+    "size": [
+      41,
+      45,
+      41
+    ],
+    "cells": 9953,
+    "sha256": "33f76d0f8df542831ea00839e321a30664872f812e99df30ed13e4781ce0a198"
+  },
+  "rooms": {
+    "H1": 74,
+    "K1": 29,
+    "R2": 37,
+    "R3": 42,
+    "K3": 35,
+    "R4": 37,
+    "B": 34,
+    "K2": 41,
+    "K4": 35,
+    "H2": 3,
+    "R1": 8
+  },
+  "operations": [
+    {
+      "xyz": [
+        1,
+        6,
+        29
+      ],
+      "room": "R1",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 91
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        1,
+        6,
+        32
+      ],
+      "room": "R1",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 91
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        1,
+        11,
+        30
+      ],
+      "room": "R2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 67
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        1,
+        11,
+        31
+      ],
+      "room": "R2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 71
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        1,
+        11,
+        32
+      ],
+      "room": "R2",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 67
+      },
+      "label": "皇家藏书柜下段"
+    },
+    {
+      "xyz": [
+        1,
+        12,
+        30
+      ],
+      "room": "R2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 99
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        1,
+        12,
+        31
+      ],
+      "room": "R2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 103
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        1,
+        12,
+        32
+      ],
+      "room": "R2",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 75
+      },
+      "label": "皇家藏书柜冠"
+    },
+    {
+      "xyz": [
+        1,
+        13,
+        26
+      ],
+      "room": "R2",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 88
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        1,
+        13,
+        29
+      ],
+      "room": "R2",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 91
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        1,
+        13,
+        30
+      ],
+      "room": "R2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 59
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        1,
+        13,
+        31
+      ],
+      "room": "R2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 63
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        1,
+        13,
+        32
+      ],
+      "room": "R2",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 91
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        1,
+        14,
+        30
+      ],
+      "room": "R2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 83
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        1,
+        14,
+        31
+      ],
+      "room": "R2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 83
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        1,
+        18,
+        30
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 67
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        1,
+        18,
+        31
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 71
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        1,
+        19,
+        30
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 99
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        1,
+        19,
+        31
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 103
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        1,
+        20,
+        26
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 88
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        1,
+        20,
+        29
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 91
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        1,
+        20,
+        30
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 59
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        1,
+        20,
+        31
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 63
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        1,
+        20,
+        32
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 91
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        1,
+        21,
+        30
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 83
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        1,
+        21,
+        31
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 83
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        1,
+        25,
+        30
+      ],
+      "room": "R4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 67
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        1,
+        25,
+        31
+      ],
+      "room": "R4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 71
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        1,
+        26,
+        30
+      ],
+      "room": "R4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 99
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        1,
+        26,
+        31
+      ],
+      "room": "R4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 103
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        1,
+        27,
+        26
+      ],
+      "room": "R4",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 88
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        1,
+        27,
+        29
+      ],
+      "room": "R4",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 91
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        1,
+        27,
+        30
+      ],
+      "room": "R4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 59
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        1,
+        27,
+        31
+      ],
+      "room": "R4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 63
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        1,
+        27,
+        32
+      ],
+      "room": "R4",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 91
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        2,
+        13,
+        25
+      ],
+      "room": "R2",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 88
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        2,
+        13,
+        37
+      ],
+      "room": "R2",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 89
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        2,
+        20,
+        25
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 88
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        2,
+        20,
+        37
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 89
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        2,
+        27,
+        25
+      ],
+      "room": "R4",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 88
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        2,
+        27,
+        37
+      ],
+      "room": "R4",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 89
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        3,
+        6,
+        36
+      ],
+      "room": "R1",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 88
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        3,
+        13,
+        36
+      ],
+      "room": "R2",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 88
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        3,
+        20,
+        36
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 88
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        3,
+        27,
+        36
+      ],
+      "room": "R4",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 88
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        5,
+        6,
+        37
+      ],
+      "room": "R1",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 88
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        5,
+        13,
+        25
+      ],
+      "room": "R2",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 90
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        5,
+        20,
+        25
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 90
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        5,
+        20,
+        37
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 88
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        5,
+        27,
+        25
+      ],
+      "room": "R4",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 90
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        5,
+        27,
+        37
+      ],
+      "room": "R4",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 88
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        7,
+        11,
+        25
+      ],
+      "room": "R2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 70
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        7,
+        12,
+        25
+      ],
+      "room": "R2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 102
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        7,
+        13,
+        25
+      ],
+      "room": "R2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 62
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        7,
+        14,
+        25
+      ],
+      "room": "R2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 82
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        7,
+        14,
+        37
+      ],
+      "room": "R2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 80
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        7,
+        18,
+        25
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 70
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        7,
+        19,
+        25
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 102
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        7,
+        20,
+        25
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 62
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        7,
+        21,
+        25
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 82
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        7,
+        25,
+        25
+      ],
+      "room": "R4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 70
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        7,
+        25,
+        37
+      ],
+      "room": "R4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 64
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        7,
+        26,
+        25
+      ],
+      "room": "R4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 102
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        7,
+        26,
+        37
+      ],
+      "room": "R4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 96
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        7,
+        27,
+        25
+      ],
+      "room": "R4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 62
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        7,
+        27,
+        37
+      ],
+      "room": "R4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 56
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        8,
+        6,
+        25
+      ],
+      "room": "R1",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 89
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        8,
+        13,
+        25
+      ],
+      "room": "R2",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 89
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        8,
+        14,
+        37
+      ],
+      "room": "R2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 80
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        8,
+        18,
+        25
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 66
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        8,
+        19,
+        25
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 98
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        8,
+        20,
+        25
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 58
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        8,
+        21,
+        25
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 82
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        8,
+        25,
+        25
+      ],
+      "room": "R4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 66
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        8,
+        26,
+        25
+      ],
+      "room": "R4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 98
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        8,
+        27,
+        25
+      ],
+      "room": "R4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 58
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        9,
+        4,
+        11
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 55
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        9,
+        4,
+        19
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 55
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        9,
+        5,
+        11
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 95
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        9,
+        5,
+        19
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 95
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        9,
+        6,
+        11
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 47
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        9,
+        6,
+        12
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 83
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        9,
+        6,
+        16
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 107
+      },
+      "label": "皇家餐具吊柜"
+    },
+    {
+      "xyz": [
+        9,
+        6,
+        17
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 107
+      },
+      "label": "皇家餐具吊柜"
+    },
+    {
+      "xyz": [
+        9,
+        6,
+        19
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 47
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        9,
+        6,
+        21
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 80
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        9,
+        7,
+        11
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 75
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        9,
+        7,
+        14
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 75
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        9,
+        7,
+        15
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 75
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        9,
+        7,
+        18
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 75
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        9,
+        7,
+        19
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 75
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        9,
+        20,
+        33
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 88
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        10,
+        20,
+        35
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 90
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        11,
+        6,
+        37
+      ],
+      "room": "R1",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 88
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        11,
+        13,
+        10
+      ],
+      "room": "H2",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 82
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        11,
+        13,
+        37
+      ],
+      "room": "R2",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 88
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        11,
+        20,
+        25
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 90
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        11,
+        20,
+        37
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 88
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        11,
+        27,
+        25
+      ],
+      "room": "R4",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 90
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        11,
+        27,
+        37
+      ],
+      "room": "R4",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 88
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        12,
+        4,
+        14
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 120
+      },
+      "label": "面包与果盘备餐岛台"
+    },
+    {
+      "xyz": [
+        12,
+        13,
+        9
+      ],
+      "room": "H2",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 82
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        12,
+        25,
+        35
+      ],
+      "room": "R4",
+      "value": {
+        "key": "AzureSalonBlock",
+        "f": "detail",
+        "d": 104
+      },
+      "label": "蔷薇花束与雕花边几"
+    },
+    {
+      "xyz": [
+        13,
+        4,
+        14
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 120
+      },
+      "label": "面包与果盘备餐岛台"
+    },
+    {
+      "xyz": [
+        13,
+        6,
+        26
+      ],
+      "room": "R1",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 89
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        13,
+        11,
+        36
+      ],
+      "room": "R2",
+      "value": {
+        "key": "AzureSalonBlock",
+        "f": "detail",
+        "d": 104
+      },
+      "label": "蔷薇花束与雕花边几"
+    },
+    {
+      "xyz": [
+        13,
+        13,
+        26
+      ],
+      "room": "R2",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 89
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        13,
+        18,
+        36
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureSalonBlock",
+        "f": "detail",
+        "d": 104
+      },
+      "label": "蔷薇花束与雕花边几"
+    },
+    {
+      "xyz": [
+        13,
+        20,
+        26
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 89
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        13,
+        27,
+        26
+      ],
+      "room": "R4",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 89
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        14,
+        4,
+        21
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 48
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        14,
+        5,
+        21
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 88
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        14,
+        6,
+        21
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 40
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        14,
+        7,
+        21
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 72
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        14,
+        13,
+        25
+      ],
+      "room": "R2",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 88
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        14,
+        13,
+        37
+      ],
+      "room": "R2",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 90
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        14,
+        20,
+        25
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 88
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        14,
+        20,
+        37
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 90
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        14,
+        27,
+        25
+      ],
+      "room": "R4",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 88
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        14,
+        27,
+        37
+      ],
+      "room": "R4",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 90
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        15,
+        4,
+        21
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 52
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        15,
+        5,
+        21
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 92
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        15,
+        6,
+        21
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 44
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        15,
+        6,
+        33
+      ],
+      "room": "R1",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 89
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        15,
+        7,
+        21
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 72
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        15,
+        11,
+        30
+      ],
+      "room": "R2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 69
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        15,
+        11,
+        31
+      ],
+      "room": "R2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 65
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        15,
+        12,
+        30
+      ],
+      "room": "R2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 101
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        15,
+        12,
+        31
+      ],
+      "room": "R2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 97
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        15,
+        13,
+        30
+      ],
+      "room": "R2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 61
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        15,
+        13,
+        31
+      ],
+      "room": "R2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 57
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        15,
+        13,
+        33
+      ],
+      "room": "R2",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 89
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        15,
+        13,
+        36
+      ],
+      "room": "R2",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 90
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        15,
+        18,
+        30
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 69
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        15,
+        18,
+        31
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 65
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        15,
+        19,
+        30
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 101
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        15,
+        19,
+        31
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 97
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        15,
+        20,
+        30
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 61
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        15,
+        20,
+        31
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 57
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        15,
+        20,
+        33
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 89
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        15,
+        20,
+        36
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 90
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        15,
+        21,
+        30
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 81
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        15,
+        21,
+        31
+      ],
+      "room": "R3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 81
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        15,
+        25,
+        30
+      ],
+      "room": "R4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 69
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        15,
+        25,
+        31
+      ],
+      "room": "R4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 65
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        15,
+        26,
+        30
+      ],
+      "room": "R4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 101
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        15,
+        26,
+        31
+      ],
+      "room": "R4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 97
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        15,
+        27,
+        30
+      ],
+      "room": "R4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 61
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        15,
+        27,
+        31
+      ],
+      "room": "R4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 57
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        15,
+        27,
+        33
+      ],
+      "room": "R4",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 89
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        15,
+        27,
+        36
+      ],
+      "room": "R4",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 90
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        18,
+        4,
+        21
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 48
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        18,
+        5,
+        21
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 88
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        18,
+        6,
+        21
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 40
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        18,
+        7,
+        21
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 72
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        18,
+        15,
+        31
+      ],
+      "room": "B",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 48
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        18,
+        16,
+        31
+      ],
+      "room": "B",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 88
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        18,
+        17,
+        31
+      ],
+      "room": "B",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 40
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        18,
+        18,
+        31
+      ],
+      "room": "B",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 72
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        19,
+        4,
+        21
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 52
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        19,
+        5,
+        21
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 92
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        19,
+        6,
+        21
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 44
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        19,
+        7,
+        21
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 72
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        19,
+        15,
+        27
+      ],
+      "room": "B",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 50
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        19,
+        16,
+        27
+      ],
+      "room": "B",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 90
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        19,
+        17,
+        27
+      ],
+      "room": "B",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 42
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        19,
+        18,
+        27
+      ],
+      "room": "B",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 74
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        19,
+        18,
+        31
+      ],
+      "room": "B",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 72
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        20,
+        17,
+        31
+      ],
+      "room": "B",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 80
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        21,
+        6,
+        21
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 80
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        21,
+        15,
+        27
+      ],
+      "room": "B",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 54
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        21,
+        16,
+        27
+      ],
+      "room": "B",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 94
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        21,
+        17,
+        27
+      ],
+      "room": "B",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 46
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        21,
+        18,
+        27
+      ],
+      "room": "B",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 74
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        21,
+        18,
+        31
+      ],
+      "room": "B",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 72
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        22,
+        4,
+        21
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 48
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        22,
+        5,
+        21
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 88
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        22,
+        6,
+        21
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 40
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        22,
+        7,
+        21
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 72
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        22,
+        15,
+        27
+      ],
+      "room": "B",
+      "value": {
+        "key": "AzureSalonBlock",
+        "f": "detail",
+        "d": 104
+      },
+      "label": "蔷薇花束与雕花边几"
+    },
+    {
+      "xyz": [
+        22,
+        18,
+        27
+      ],
+      "room": "B",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 74
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        22,
+        18,
+        31
+      ],
+      "room": "B",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 72
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        23,
+        4,
+        21
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 52
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        23,
+        5,
+        21
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 92
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        23,
+        6,
+        21
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 44
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        23,
+        7,
+        21
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 72
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        23,
+        15,
+        27
+      ],
+      "room": "B",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 50
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        23,
+        16,
+        27
+      ],
+      "room": "B",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 90
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        23,
+        17,
+        27
+      ],
+      "room": "B",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 42
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        23,
+        18,
+        27
+      ],
+      "room": "B",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 74
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        23,
+        18,
+        31
+      ],
+      "room": "B",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 72
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        24,
+        6,
+        21
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 80
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        24,
+        17,
+        27
+      ],
+      "room": "B",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 82
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        25,
+        15,
+        27
+      ],
+      "room": "B",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 54
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        25,
+        16,
+        27
+      ],
+      "room": "B",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 94
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        25,
+        17,
+        27
+      ],
+      "room": "B",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 46
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        25,
+        18,
+        27
+      ],
+      "room": "B",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 74
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        25,
+        18,
+        31
+      ],
+      "room": "B",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 72
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        26,
+        4,
+        21
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 48
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        26,
+        5,
+        21
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 88
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        26,
+        6,
+        21
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 40
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        26,
+        7,
+        21
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 72
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        26,
+        15,
+        31
+      ],
+      "room": "B",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 52
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        26,
+        16,
+        31
+      ],
+      "room": "B",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 92
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        26,
+        17,
+        28
+      ],
+      "room": "B",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 81
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        26,
+        17,
+        31
+      ],
+      "room": "B",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 44
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        26,
+        18,
+        31
+      ],
+      "room": "B",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 72
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        27,
+        4,
+        21
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 52
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        27,
+        5,
+        21
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 92
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        27,
+        6,
+        21
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 44
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        27,
+        7,
+        21
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 72
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        28,
+        7,
+        21
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 96
+      },
+      "label": "炉上星月与花冠挂屏"
+    },
+    {
+      "xyz": [
+        29,
+        4,
+        30
+      ],
+      "room": "K1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 51
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        29,
+        4,
+        31
+      ],
+      "room": "K1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 55
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        29,
+        4,
+        34
+      ],
+      "room": "K1",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 67
+      },
+      "label": "皇家藏书柜下段"
+    },
+    {
+      "xyz": [
+        29,
+        5,
+        30
+      ],
+      "room": "K1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 91
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        29,
+        5,
+        31
+      ],
+      "room": "K1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 95
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        29,
+        5,
+        34
+      ],
+      "room": "K1",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 75
+      },
+      "label": "皇家藏书柜冠"
+    },
+    {
+      "xyz": [
+        29,
+        6,
+        28
+      ],
+      "room": "K1",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 83
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        29,
+        6,
+        30
+      ],
+      "room": "K1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 43
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        29,
+        6,
+        31
+      ],
+      "room": "K1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 47
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        29,
+        6,
+        34
+      ],
+      "room": "K1",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 83
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        29,
+        7,
+        21
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 112
+      },
+      "label": "炉上星月与花冠挂屏"
+    },
+    {
+      "xyz": [
+        29,
+        7,
+        30
+      ],
+      "room": "K1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 75
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        29,
+        7,
+        31
+      ],
+      "room": "K1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 75
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        29,
+        11,
+        27
+      ],
+      "room": "K2",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 67
+      },
+      "label": "皇家藏书柜下段"
+    },
+    {
+      "xyz": [
+        29,
+        11,
+        28
+      ],
+      "room": "K2",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 67
+      },
+      "label": "皇家藏书柜下段"
+    },
+    {
+      "xyz": [
+        29,
+        11,
+        30
+      ],
+      "room": "K2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 51
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        29,
+        11,
+        31
+      ],
+      "room": "K2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 55
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        29,
+        12,
+        27
+      ],
+      "room": "K2",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 75
+      },
+      "label": "皇家藏书柜冠"
+    },
+    {
+      "xyz": [
+        29,
+        12,
+        28
+      ],
+      "room": "K2",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 75
+      },
+      "label": "皇家藏书柜冠"
+    },
+    {
+      "xyz": [
+        29,
+        12,
+        30
+      ],
+      "room": "K2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 91
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        29,
+        12,
+        31
+      ],
+      "room": "K2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 95
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        29,
+        13,
+        10
+      ],
+      "room": "H2",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 82
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        29,
+        13,
+        25
+      ],
+      "room": "K2",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 80
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        29,
+        13,
+        28
+      ],
+      "room": "K2",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 83
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        29,
+        13,
+        30
+      ],
+      "room": "K2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 43
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        29,
+        13,
+        31
+      ],
+      "room": "K2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 47
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        29,
+        13,
+        34
+      ],
+      "room": "K2",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 83
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        29,
+        13,
+        37
+      ],
+      "room": "K2",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 81
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        29,
+        18,
+        30
+      ],
+      "room": "K3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 51
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        29,
+        18,
+        31
+      ],
+      "room": "K3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 55
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        29,
+        19,
+        30
+      ],
+      "room": "K3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 91
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        29,
+        19,
+        31
+      ],
+      "room": "K3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 95
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        29,
+        20,
+        25
+      ],
+      "room": "K3",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 80
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        29,
+        20,
+        28
+      ],
+      "room": "K3",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 83
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        29,
+        20,
+        30
+      ],
+      "room": "K3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 43
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        29,
+        20,
+        31
+      ],
+      "room": "K3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 47
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        29,
+        20,
+        34
+      ],
+      "room": "K3",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 83
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        29,
+        20,
+        37
+      ],
+      "room": "K3",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 81
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        29,
+        21,
+        30
+      ],
+      "room": "K3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 75
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        29,
+        21,
+        31
+      ],
+      "room": "K3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 75
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        29,
+        25,
+        30
+      ],
+      "room": "K4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 51
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        29,
+        25,
+        31
+      ],
+      "room": "K4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 55
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        29,
+        25,
+        33
+      ],
+      "room": "K4",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 67
+      },
+      "label": "皇家藏书柜下段"
+    },
+    {
+      "xyz": [
+        29,
+        26,
+        30
+      ],
+      "room": "K4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 91
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        29,
+        26,
+        31
+      ],
+      "room": "K4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 95
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        29,
+        26,
+        33
+      ],
+      "room": "K4",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 75
+      },
+      "label": "皇家藏书柜冠"
+    },
+    {
+      "xyz": [
+        29,
+        27,
+        28
+      ],
+      "room": "K4",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 83
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        29,
+        27,
+        30
+      ],
+      "room": "K4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 43
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        29,
+        27,
+        31
+      ],
+      "room": "K4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 47
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        29,
+        27,
+        34
+      ],
+      "room": "K4",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 83
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        30,
+        4,
+        35
+      ],
+      "room": "K1",
+      "value": {
+        "key": "AzureSalonBlock",
+        "f": "detail",
+        "d": 104
+      },
+      "label": "蔷薇花束与雕花边几"
+    },
+    {
+      "xyz": [
+        30,
+        6,
+        21
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 80
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        30,
+        6,
+        36
+      ],
+      "room": "K1",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 80
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        30,
+        7,
+        21
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 96
+      },
+      "label": "炉上星月与花冠挂屏"
+    },
+    {
+      "xyz": [
+        30,
+        13,
+        36
+      ],
+      "room": "K2",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 80
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        30,
+        20,
+        36
+      ],
+      "room": "K3",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 80
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        30,
+        27,
+        36
+      ],
+      "room": "K4",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 80
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        31,
+        4,
+        11
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 49
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        31,
+        4,
+        15
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 49
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        31,
+        4,
+        16
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 65
+      },
+      "label": "皇家藏书柜下段"
+    },
+    {
+      "xyz": [
+        31,
+        4,
+        18
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 53
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        31,
+        4,
+        19
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureSalonBlock",
+        "f": "detail",
+        "d": 104
+      },
+      "label": "蔷薇花束与雕花边几"
+    },
+    {
+      "xyz": [
+        31,
+        5,
+        11
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 89
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        31,
+        5,
+        15
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 89
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        31,
+        5,
+        16
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 73
+      },
+      "label": "皇家藏书柜冠"
+    },
+    {
+      "xyz": [
+        31,
+        5,
+        18
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 93
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        31,
+        6,
+        11
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 41
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        31,
+        6,
+        15
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 41
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        31,
+        6,
+        17
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 81
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        31,
+        6,
+        18
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 45
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        31,
+        6,
+        20
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 81
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        31,
+        7,
+        11
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 73
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        31,
+        7,
+        14
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 73
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        31,
+        7,
+        15
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 73
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        31,
+        7,
+        18
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 73
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        31,
+        7,
+        19
+      ],
+      "room": "H1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 73
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        31,
+        20,
+        35
+      ],
+      "room": "K3",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 82
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        32,
+        6,
+        37
+      ],
+      "room": "K1",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 80
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        32,
+        13,
+        37
+      ],
+      "room": "K2",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 80
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        32,
+        20,
+        25
+      ],
+      "room": "K3",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 82
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        32,
+        27,
+        25
+      ],
+      "room": "K4",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 82
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        32,
+        27,
+        37
+      ],
+      "room": "K4",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 80
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        33,
+        7,
+        37
+      ],
+      "room": "K1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 72
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        33,
+        11,
+        37
+      ],
+      "room": "K2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 48
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        33,
+        12,
+        37
+      ],
+      "room": "K2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 88
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        33,
+        13,
+        37
+      ],
+      "room": "K2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 40
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        33,
+        14,
+        37
+      ],
+      "room": "K2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 72
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        33,
+        18,
+        25
+      ],
+      "room": "K3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 54
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        33,
+        19,
+        25
+      ],
+      "room": "K3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 94
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        33,
+        20,
+        25
+      ],
+      "room": "K3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 46
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        33,
+        21,
+        25
+      ],
+      "room": "K3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 74
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        33,
+        25,
+        25
+      ],
+      "room": "K4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 54
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        33,
+        25,
+        37
+      ],
+      "room": "K4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 48
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        33,
+        26,
+        25
+      ],
+      "room": "K4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 94
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        33,
+        26,
+        37
+      ],
+      "room": "K4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 88
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        33,
+        27,
+        25
+      ],
+      "room": "K4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 46
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        33,
+        27,
+        37
+      ],
+      "room": "K4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 40
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        34,
+        6,
+        26
+      ],
+      "room": "K1",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 82
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        34,
+        11,
+        37
+      ],
+      "room": "K2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 52
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        34,
+        12,
+        37
+      ],
+      "room": "K2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 92
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        34,
+        13,
+        26
+      ],
+      "room": "K2",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 82
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        34,
+        13,
+        37
+      ],
+      "room": "K2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 44
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        34,
+        14,
+        37
+      ],
+      "room": "K2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 72
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        34,
+        20,
+        35
+      ],
+      "room": "K3",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 82
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        34,
+        25,
+        25
+      ],
+      "room": "K4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 50
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        34,
+        25,
+        37
+      ],
+      "room": "K4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 52
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        34,
+        26,
+        25
+      ],
+      "room": "K4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 90
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        34,
+        26,
+        37
+      ],
+      "room": "K4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 92
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        34,
+        27,
+        25
+      ],
+      "room": "K4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 42
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        34,
+        27,
+        37
+      ],
+      "room": "K4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 44
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        35,
+        6,
+        25
+      ],
+      "room": "K1",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 82
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        35,
+        6,
+        37
+      ],
+      "room": "K1",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 80
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        35,
+        13,
+        25
+      ],
+      "room": "K2",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 82
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        35,
+        13,
+        37
+      ],
+      "room": "K2",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 80
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        35,
+        20,
+        25
+      ],
+      "room": "K3",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 82
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        35,
+        27,
+        25
+      ],
+      "room": "K4",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 82
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        35,
+        27,
+        37
+      ],
+      "room": "K4",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 80
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        36,
+        20,
+        33
+      ],
+      "room": "K3",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 80
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        37,
+        20,
+        35
+      ],
+      "room": "K3",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 82
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        38,
+        18,
+        35
+      ],
+      "room": "K3",
+      "value": {
+        "key": "AzureSalonBlock",
+        "f": "detail",
+        "d": 104
+      },
+      "label": "蔷薇花束与雕花边几"
+    },
+    {
+      "xyz": [
+        38,
+        20,
+        34
+      ],
+      "room": "K3",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 83
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        39,
+        4,
+        30
+      ],
+      "room": "K1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 53
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        39,
+        4,
+        31
+      ],
+      "room": "K1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 49
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        39,
+        5,
+        30
+      ],
+      "room": "K1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 93
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        39,
+        5,
+        31
+      ],
+      "room": "K1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 89
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        39,
+        6,
+        27
+      ],
+      "room": "K1",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 81
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        39,
+        6,
+        30
+      ],
+      "room": "K1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 45
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        39,
+        6,
+        31
+      ],
+      "room": "K1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 41
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        39,
+        6,
+        33
+      ],
+      "room": "K1",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 81
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        39,
+        7,
+        30
+      ],
+      "room": "K1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 73
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        39,
+        7,
+        31
+      ],
+      "room": "K1",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 73
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        39,
+        11,
+        27
+      ],
+      "room": "K2",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 65
+      },
+      "label": "皇家藏书柜下段"
+    },
+    {
+      "xyz": [
+        39,
+        11,
+        28
+      ],
+      "room": "K2",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 65
+      },
+      "label": "皇家藏书柜下段"
+    },
+    {
+      "xyz": [
+        39,
+        11,
+        30
+      ],
+      "room": "K2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 53
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        39,
+        11,
+        31
+      ],
+      "room": "K2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 49
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        39,
+        12,
+        27
+      ],
+      "room": "K2",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 73
+      },
+      "label": "皇家藏书柜冠"
+    },
+    {
+      "xyz": [
+        39,
+        12,
+        28
+      ],
+      "room": "K2",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 73
+      },
+      "label": "皇家藏书柜冠"
+    },
+    {
+      "xyz": [
+        39,
+        12,
+        30
+      ],
+      "room": "K2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 93
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        39,
+        12,
+        31
+      ],
+      "room": "K2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 89
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        39,
+        13,
+        27
+      ],
+      "room": "K2",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 81
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        39,
+        13,
+        30
+      ],
+      "room": "K2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 45
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        39,
+        13,
+        31
+      ],
+      "room": "K2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 41
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        39,
+        13,
+        33
+      ],
+      "room": "K2",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 81
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        39,
+        14,
+        30
+      ],
+      "room": "K2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 73
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        39,
+        14,
+        31
+      ],
+      "room": "K2",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 73
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        39,
+        18,
+        30
+      ],
+      "room": "K3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 53
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        39,
+        18,
+        31
+      ],
+      "room": "K3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 49
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        39,
+        19,
+        30
+      ],
+      "room": "K3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 93
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        39,
+        19,
+        31
+      ],
+      "room": "K3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 89
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        39,
+        20,
+        27
+      ],
+      "room": "K3",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 81
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        39,
+        20,
+        30
+      ],
+      "room": "K3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 45
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        39,
+        20,
+        31
+      ],
+      "room": "K3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 41
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        39,
+        20,
+        33
+      ],
+      "room": "K3",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 81
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        39,
+        21,
+        30
+      ],
+      "room": "K3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 73
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        39,
+        21,
+        31
+      ],
+      "room": "K3",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 73
+      },
+      "label": "描金垂花窗楣"
+    },
+    {
+      "xyz": [
+        39,
+        25,
+        30
+      ],
+      "room": "K4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 53
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        39,
+        25,
+        31
+      ],
+      "room": "K4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 49
+      },
+      "label": "垂褶窗帘下段"
+    },
+    {
+      "xyz": [
+        39,
+        26,
+        30
+      ],
+      "room": "K4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 93
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        39,
+        26,
+        31
+      ],
+      "room": "K4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 89
+      },
+      "label": "连续垂褶窗帘中段"
+    },
+    {
+      "xyz": [
+        39,
+        27,
+        27
+      ],
+      "room": "K4",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 81
+      },
+      "label": "立体护墙装饰"
+    },
+    {
+      "xyz": [
+        39,
+        27,
+        30
+      ],
+      "room": "K4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 45
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        39,
+        27,
+        31
+      ],
+      "room": "K4",
+      "value": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 41
+      },
+      "label": "垂褶窗帘上段"
+    },
+    {
+      "xyz": [
+        39,
+        27,
+        33
+      ],
+      "room": "K4",
+      "value": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 81
+      },
+      "label": "立体护墙装饰"
+    }
+  ],
+  "evidence": "生成时坐标/派生格/保守动线检查；Android 美术与交互待用户实测"
+}
