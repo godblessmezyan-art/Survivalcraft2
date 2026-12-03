@@ -43,6 +43,7 @@ namespace SCIEPort.Features.Tanks
             m_bodies.FindBodiesInArea(p.XZ - new Vector2(16f), p.XZ + new Vector2(16f), bodies);
             if (bodies.Count(b => b.Entity.ValuesDictionary.DatabaseObject.Name == "SCIEPortT34Tank") >= 3) return true;
             GameEntitySystem.Entity entity = m_spawn.SpawnCreature("SCIEPortT34Tank", p, true);
+            if (entity == null) return true;
             Vector3 f = Matrix.CreateFromQuaternion(miner.ComponentCreature.ComponentCreatureModel.EyeRotation).Forward; f.Y = 0f;
             if (f.LengthSquared() > .0001f) entity.FindComponent<ComponentBody>(true).Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathUtils.Atan2(-f.X, -f.Z));
             miner.RemoveActiveTool(1);

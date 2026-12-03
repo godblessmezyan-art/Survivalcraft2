@@ -300,18 +300,18 @@ Archive the rights holder's permission text and its exact redistribution scope
 with release records before public distribution. The source Mod binary is not
 renamed or redistributed; code and database bindings are rewritten for SCNET.
 
-## SCIE-Port tank prototype assets
+## SCIE-Port tank assets
 
-- `Assets/Models/T34Tank.dae` is an original, project-created low-poly model,
-  authored for this port. It is not extracted from a game or a third-party
-  vehicle asset. It contains 20 low-poly cuboid meshes grouped under the
-  articulated `TankHull` > `TankTurret` > `TankGun` hierarchy; SHA-256
-  `0BA959AD4CCF6140A9538326975318CC0842BB35C27BEA870A6D6206836F1EB1`.
-- `Assets/Textures/T34Tank.png` is a project-created opaque 64×8 PNG palette
-  containing eight armor, track, wheel and metal colors. Its SHA-256 is
-  `9F124EC309D91D91A33DD573E0A797DF79FFCDB1B11BAF1675C51D09A2D7DCCD`.
-- The visual design is a generic, low-poly T-34-style silhouette; no claimed
-  manufacturer artwork, texture, sound or source-game asset is included.
+The project authors created the T-34-inspired game model and pixel atlas with
+`scripts/New-TankAssets.py` (Python 3 and Pillow). Run `scripts/New-TankAssets.ps1`
+to regenerate both assets. The three meshes share one atlas and articulate at
+the existing hull, turret and gun pivots.
+
+- `Assets/Models/T34Tank.dae` contains 2,972 triangles. SHA-256
+  `D694C049CD1E327B3F26AA7E8E6C4A34D717928C957016B22E2CC386D6E260D7`.
+- `Assets/Textures/T34Tank.png` contains the original opaque 128×128 pixel atlas.
+  SHA-256 `CB464493B007641FEA382DF8D5080711CF92DB09A9F4EF70D9F1C5619485D60C`.
+
 # Skywrath V2 original assets
 
 `StormhammerAwakened.dae`、`ThunderSpear.dae`、觉醒 UV/发光/特效图由本项目 clean-room 脚本原创生成。三枚 HUD 技能徽记使用 OpenAI 内置 ImageGen 根据本项目美术规格生成，原始透明图保存在 `docs/images/stormhammer-awakened-skill-icons-source.png`，打包图集由 `New-AwakenedStormhammerAssets.py` 确定性裁切；未复制第三方游戏或 Mod 资产。

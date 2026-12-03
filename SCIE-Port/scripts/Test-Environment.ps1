@@ -240,6 +240,12 @@ if (-not $playerInput.GetField('Hit', [Reflection.BindingFlags]'Public,Instance'
 if (-not ($subsystemProjectiles.GetMethods() | Where-Object { $_.Name -eq 'FireProjectile' -and $_.GetParameters().Count -eq 5 })) {
     throw 'SubsystemProjectiles.FireProjectile(value, position, velocity, angularVelocity, owner) was not found.'
 }
+$vec3 = $engineAssembly.GetType('Engine.Vector3', $true)
+$shotArgs = [Type[]]@([int], $vec3, $vec3, $vec3, $assembly.GetType('Game.ComponentCreature', $true))
+$addProjectile = $subsystemProjectiles.GetMethod('AddProjectile', $shotArgs)
+if ($null -eq $addProjectile -or $addProjectile.ReturnType.FullName -ne 'Game.Projectile') {
+    throw 'Missing the native AddProjectile overload used to replicate tank shells with driver ownership.'
+}
 if (-not ($subsystemExplosions.GetMethods() | Where-Object { $_.Name -eq 'AddExplosion' -and $_.GetParameters().Count -eq 7 })) {
     throw 'SubsystemExplosions.AddExplosion required by tank shell impacts was not found.'
 }

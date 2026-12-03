@@ -24,6 +24,10 @@ namespace SCIEPort.Features.Artifacts
         {
             return ArrangeCore(gui,root,null,Vector2.Zero,buttons);
         }
+        internal static bool ArrangeVehicleControl(ComponentGui gui,CanvasWidget root,CanvasWidget[] buttons)
+        {
+            return ArrangeCore(gui,root,null,Vector2.Zero,buttons,true);
+        }
         internal static bool ArrangeAbyss(ComponentGui gui,CanvasWidget root,LabelWidget status,CanvasWidget[] buttons)
         {
             if(buttons==null||buttons.Length!=5)return false;
@@ -53,7 +57,7 @@ namespace SCIEPort.Features.Artifacts
         {
             return ArrangeCore(gui,root,status,status.Size,buttons);
         }
-        private static bool ArrangeCore(ComponentGui gui,CanvasWidget root,Widget status,Vector2 statusSize,CanvasWidget[] buttons)
+        private static bool ArrangeCore(ComponentGui gui,CanvasWidget root,Widget status,Vector2 statusSize,CanvasWidget[] buttons,bool useScreenEdge=false)
         {
             var controls=gui.ControlsContainerWidget;root.Size=controls.ActualSize;
             var obstacles=new List<ArtifactSkillLayout.Rect>();
@@ -67,7 +71,9 @@ namespace SCIEPort.Features.Artifacts
             obstacles.Add(Bounds(controls,gui.ShortInventoryWidget));obstacles.Add(Bounds(controls,gui.MoveWidget));
             var sizes=new float[buttons.Length];for(int i=0;i<buttons.Length;i++)sizes[i]=buttons[i].Size.X;
             ArtifactSkillLayout.Rect[] places;
-            bool safe=ArtifactSkillLayout.Place(root.Size.X,root.Size.Y,Bounds(controls,gui.LookWidget),obstacles,sizes,SettingsManager.LeftHandedLayout,out places);
+            var look=Bounds(controls,gui.LookWidget);
+            if(useScreenEdge) look=ArtifactSkillLayout.VehicleLookAnchor(root.Size.X,root.Size.Y,look,SettingsManager.LeftHandedLayout);
+            bool safe=ArtifactSkillLayout.Place(root.Size.X,root.Size.Y,look,obstacles,sizes,SettingsManager.LeftHandedLayout,out places);
             root.IsVisible=safe;if(!safe)return false;
             for(int i=0;i<buttons.Length;i++)CanvasWidget.SetPosition(buttons[i],new Vector2(places[i].X,places[i].Y));
             if(status!=null)

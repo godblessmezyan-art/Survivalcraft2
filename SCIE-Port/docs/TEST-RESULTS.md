@@ -1,5 +1,13 @@
 # 测试结果
 
+## 2026-12-03 · 1.15.2 坦克攻击、模型与驾驶
+
+- Windows `Net_x25.01.17` 的根目录与 SCIE-Port 两份 `Test-Environment.ps1 -GameDir D:/Games/SCNET-x25.01.17` 均通过。目标游戏程序集 SHA-256 为 `3D14B8D698546F13E66FBF49DBCFAC45A2CDDFC97709D738050DF2E1CC74A7AD`。SDK 9.0.300 执行 `dotnet build SCIE-Port/src/SCIEPort/SCIEPort.csproj --no-restore -c Release -p:SCNetGameDir=D:/Games/SCNET-x25.01.17 -o SCIE-Port/artifacts/tank-controls/build`，0 警告、0 错误。
+- `dotnet run --project SCIE-Port/tests/SCIEPort.Tanks.Tests -c Release` 通过。涵盖比例调速、反推制动、不同时间步、216 组炮口角度及三种逻辑宽度的左右手开火键布局，含查看区隐藏和安全空间不足。
+- `Test-NativeShells.ps1 -GameDir D:/Games/SCNET-x25.01.17 -AssemblyPath SCIE-Port/artifacts/tank-controls/build/SCIEPort.dll` 在目标程序集上执行 20 项检查，包括车外发射、近墙和近身阻挡、同帧双目标先后、一次命中、普通移除，以及服务器发出的原生 28 号包所含驾驶员、位置和生成方式。
+- `SCIE-Port/scripts/Test-TankModel.ps1 -GameDir D:/Games/SCNET-x25.01.17` 通过。目标引擎导入 3 根骨骼、3 个网格、2,972 个三角形，验证静止碰撞范围、炮管枢轴、炮口位置和 128×128 不透明图集。模型预览为离线渲染。
+- 载具授权 22 项、神器布局与规则 806 项、物品栏 807 项、钓鱼 2,526 项、书柜 40 个网格及 5 种方块检查通过。云天书典目标测试通过 35,278 项检查。Android 7723 第一炮、骑乘姿态、帧率、双指手感、存读档及双机同步待验证。[操作与实机复测](TANK-V0.2-AUDIT.md)
+
 ## 2026-11-29 · 1.15.1 宫殿皇家陈设交付记录
 
 - 遵从用户「你不用测试，我亲自测试」：未运行游戏和测试套件。执行 `Build-ManualTestCandidate.ps1 -GameDir D:/Games/SCNET-x25.01.17 -BaselinePackage SCIE-Port/artifacts/azure-palace-interior-6/荒野探险家-1.15.0.netmod -OutputDir SCIE-Port/artifacts/azure-royal-1.15.1`，net472 Release 编译 0 警告、0 错误。

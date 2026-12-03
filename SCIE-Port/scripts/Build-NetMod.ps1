@@ -274,7 +274,7 @@ if ($railBlockSource.Contains('FindMesh(') -or -not $railBlockSource.Contains('f
     throw 'Rail vehicle inventory rendering must enumerate every imported model mesh.'
 }
 $tankDriveSource = Get-Content -Raw -Encoding UTF8 (Join-Path $projectDir 'Features\Tanks\ComponentTankDrive.cs')
-$tankDriveUpdateIndex = $tankDriveSource.IndexOf('UpdateDrive(t, rider, input, throttle, terrainGrounded, bodyGrounded);')
+$tankDriveUpdateIndex = $tankDriveSource.IndexOf('UpdateDrive(t, rider,')
 $tankFireGateIndex = $tankDriveSource.IndexOf('bool wantsFire = TankRules.CanFire')
 if ($tankDriveUpdateIndex -lt 0 -or $tankFireGateIndex -lt 0 -or $tankDriveUpdateIndex -gt $tankFireGateIndex -or
     -not $tankDriveSource.Contains('* TankRules.RecoilSpeed')) {
@@ -283,11 +283,6 @@ if ($tankDriveUpdateIndex -lt 0 -or $tankFireGateIndex -lt 0 -or $tankDriveUpdat
 $tankActivationIndex = $tankDriveSource.IndexOf('VehicleActivationService.EnsureActivated')
 if ($tankActivationIndex -lt 0 -or $tankActivationIndex -gt $tankFireGateIndex) {
     throw 'Tank drive must require the vehicle activation session before the main-gun fire path so an unactivated tank cannot shoot.'
-}
-$projectileRemovedBody = [regex]::Match($tankDriveSource, '(?s)private void OnProjectileRemoved\(Projectile projectile\)(.*?)private void OnShellHit').Groups[1].Value
-$shellHitBody = [regex]::Match($tankDriveSource, '(?s)private void OnShellHit\(Projectile projectile, CellFace\? cellFace, ComponentBody hitBody\)(.*?)private void ExplodeShell').Groups[1].Value
-if ($projectileRemovedBody.Contains('ExplodeShell') -or -not $shellHitBody.Contains('ExplodeShell(state, impactPosition)')) {
-    throw 'Tank shells must explode only on first physical impact, never on ordinary projectile removal.'
 }
 $tankRulesSource = Get-Content -Raw -Encoding UTF8 (Join-Path $projectDir 'Features\Tanks\TankRules.cs')
 foreach ($removedRangeGate in @('ShellArmingDistance', 'ShellVehicleSafetyClearance', 'CanShellExplode')) {
@@ -359,6 +354,8 @@ foreach ($evidence in @('m_hover.Update(', 'm_flightInput.Update(', 'grounded ? 
 # the closing quote and accidentally absorbing the following MSBuild arguments.
 & $dotnetPath $sdkMsBuild.FullName $projectFile /restore /t:Build "/p:Configuration=$Configuration" "/p:OutputPath=$build/" "/p:SCNetGameDir=$GameDir" /nologo /verbosity:minimal
 if ($LASTEXITCODE -ne 0) { throw "MSBuild failed: $LASTEXITCODE" }
+& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $projectRoot 'tests/SCIEPort.Tanks.Tests/Test-NativeShells.ps1') -GameDir $GameDir -AssemblyPath (Join-Path $build 'SCIEPort.dll')
+if ($LASTEXITCODE -ne 0) { throw 'Tank shell native collision and replication checks failed.' }
 & (Join-Path $PSScriptRoot 'Test-Tiangong.ps1') -GameDir $GameDir -AssemblyPath (Join-Path $build 'SCIEPort.dll')
 & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Test-CelestialCodex.ps1') -GameDir $GameDir -AssemblyPath (Join-Path $build 'SCIEPort.dll')
 if ($LASTEXITCODE -ne 0) { throw 'Integrated Celestial Codex reader tests failed.' }
@@ -2074,65 +2071,7 @@ try {
         throw "Target Engine must decode the helicopter loop as mono PCM, 22050 Hz, 22050 samples; found $($targetHelicopterSound.ChannelsCount) channels/$($targetHelicopterSound.SamplingFrequency) Hz/$($targetHelicopterSound.Data.Length) samples."
     }
 
-    [xml]$tankModelDocument = Get-Content -Raw -Encoding UTF8 (Join-Path $projectDir 'Assets\Models\T34Tank.dae')
-    if ($tankModelDocument.SelectSingleNode("//*[local-name()='up_axis']").InnerText -ne 'Y_UP') {
-        throw 'T34Tank.dae must be oriented Y_UP.'
-    }
-    $tankRoot = $tankModelDocument.SelectSingleNode("//*[local-name()='visual_scene']/*[local-name()='node' and @name='TankHull']")
-    if ($null -eq $tankRoot) { throw 'T34Tank.dae is missing the TankHull root.' }
-    $tankTurret = $tankRoot.SelectSingleNode("./*[local-name()='node' and @name='TankTurret']")
-    if ($null -eq $tankTurret) { throw 'T34Tank.dae is missing the TankTurret child.' }
-    $tankGun = $tankTurret.SelectSingleNode("./*[local-name()='node' and @name='TankGun']")
-    if ($null -eq $tankGun) {
-        throw 'T34Tank.dae must use TankHull > TankTurret > TankGun articulated hierarchy.'
-    }
-    $tankTurretTranslation = ($tankTurret.SelectSingleNode("./*[local-name()='translate']").InnerText -replace '\s+', ' ').Trim()
-    $tankGunTranslation = ($tankGun.SelectSingleNode("./*[local-name()='translate']").InnerText -replace '\s+', ' ').Trim()
-    if ($tankTurretTranslation -ne '0 1.242 0' -or $tankGunTranslation -ne '0 0.324 -0.7425') {
-        throw 'T34Tank.dae articulated pivots must retain the audited 1.35x model scale.'
-    }
-    $tankParts = @('LowerHull','UpperHull','Glacis','TrackLeft','TrackRight',
-        'WheelL1','WheelL2','WheelL3','WheelL4','WheelL5',
-        'WheelR1','WheelR2','WheelR3','WheelR4','WheelR5',
-        'TurretBase','TurretRoof','Hatch','GunBarrel','GunMuzzle')
-    foreach ($tankMeshName in $tankParts) {
-        $tankGeometry = $tankModelDocument.SelectSingleNode("//*[local-name()='geometry' and @name='$tankMeshName']")
-        if ($null -eq $tankGeometry) { throw "T34Tank.dae is missing geometry $tankMeshName." }
-        $tankPositions = $tankGeometry.SelectSingleNode(".//*[local-name()='float_array'][contains(@id,'positions-array')]")
-        if ((@($tankPositions.InnerText -split '\s+' | Where-Object { $_ })).Count -ne 24) {
-            throw "T34Tank.dae geometry $tankMeshName must contain 8 cuboid positions."
-        }
-        $tankTriangles = $tankGeometry.SelectSingleNode(".//*[local-name()='triangles']")
-        if ($null -eq $tankTriangles -or $tankTriangles.GetAttribute('count') -ne '12') {
-            throw "T34Tank.dae geometry $tankMeshName must contain 12 low-poly triangles."
-        }
-        foreach ($semantic in @('VERTEX', 'NORMAL', 'TEXCOORD')) {
-            if ($null -eq $tankTriangles.SelectSingleNode("./*[local-name()='input' and @semantic='$semantic']")) {
-                throw "T34Tank.dae geometry $tankMeshName is missing $semantic data."
-            }
-        }
-    }
-    $tankModelStream = [IO.File]::OpenRead((Join-Path $projectDir 'Assets\Models\T34Tank.dae'))
-    try { $targetTankModel = $targetModelLoad.Invoke($null, @($tankModelStream)) }
-    finally { $tankModelStream.Dispose() }
-    if ($targetTankModel.Bones.Count -ne 3 -or $targetTankModel.Meshes.Count -ne $tankParts.Count) {
-        throw "Target Engine must import T34Tank.dae as 3 bones/$($tankParts.Count) meshes; found $($targetTankModel.Bones.Count) bones/$($targetTankModel.Meshes.Count) meshes."
-    }
-    Add-Type -AssemblyName System.Drawing
-    $tankBitmap = [Drawing.Bitmap]::FromFile((Join-Path $projectDir 'Assets\Textures\T34Tank.png'))
-    try {
-        if ($tankBitmap.Width -ne 64 -or $tankBitmap.Height -ne 8) { throw 'T34Tank.png must be the audited 64x8 opaque palette.' }
-        $tankColors = New-Object System.Collections.Generic.HashSet[int]
-        for ($x = 0; $x -lt $tankBitmap.Width; $x++) {
-            for ($y = 0; $y -lt $tankBitmap.Height; $y++) {
-                $pixel = $tankBitmap.GetPixel($x, $y)
-                if ($pixel.A -ne 255) { throw "T34Tank.png contains transparent pixel at $x,$y." }
-                [void]$tankColors.Add($pixel.ToArgb())
-            }
-        }
-        if ($tankColors.Count -ne 8) { throw "T34Tank.png must contain exactly eight opaque palette colors; found $($tankColors.Count)." }
-    }
-    finally { $tankBitmap.Dispose() }
+    & (Join-Path $PSScriptRoot 'Test-TankModel.ps1') -GameDir $GameDir
 
     [xml]$trainModel = Get-Content -Raw -Encoding UTF8 (Join-Path $projectDir 'Assets\Models\Train.dae')
     if ($null -eq $trainModel.SelectSingleNode("//*[local-name()='node' and @name='Cylinder']")) {

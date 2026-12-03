@@ -9,5 +9,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\..\src\SCIEPort\Features\Tanks\TankRules.cs" Link="TankRules.cs" />
+    <Compile Include="..\..\src\SCIEPort\Features\Artifacts\ArtifactSkillLayout.cs" Link="ArtifactSkillLayout.cs" />
   </ItemGroup>
 </Project>

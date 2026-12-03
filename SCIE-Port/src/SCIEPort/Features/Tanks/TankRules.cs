@@ -35,12 +35,28 @@ namespace SCIEPort.Features.Tanks
         public const float MaximumGunPitch = .43633232f;
         /// <summary>Height of the gun pivot above the bottom-center body position.</summary>
         public const float GunPivotHeight = 1.566f;
+        /// <summary>Forward offset of the TankGun pivot from the TankTurret axis.</summary>
+        public const float GunPivotForward = .7425f;
+        /// <summary>Distance along the model's gun bone to the front of its muzzle.</summary>
+        public const float BarrelLength = 2.133f;
+        /// <summary>Inflation used by x25.01.17 SubsystemProjectiles for body hits.</summary>
+        public const float ProjectileBodyInflation = .2f;
         /// <summary>Forward or reverse acceleration in cells per second squared.</summary>
         public const float DriveAcceleration = 6.5f;
         /// <summary>Deceleration before changing direction.</summary>
         public const float BrakeAcceleration = 12f;
         /// <summary>Passive deceleration with no throttle.</summary>
-        public const float CoastDeceleration = 1.8f;
+        public const float CoastDeceleration = 4.5f;
+
+        /// <summary>Removes small cross-axis drift and retains the full analog range.</summary>
+        public static float ReadDriveAxis(float raw)
+        {
+            const float deadZone = .08f;
+            float magnitude = System.Math.Abs(raw);
+            if (magnitude <= deadZone) return 0f;
+            float scaled = (System.Math.Min(magnitude, 1f) - deadZone) / (1f - deadZone);
+            return raw < 0f ? -scaled : scaled;
+        }
 
         /// <summary>Only terrain contact authorizes propulsion; water and other bodies do not.</summary>
         public static bool CanApplyDrive(bool standingOnTerrain, bool standingOnBody, float immersionFactor)
@@ -48,23 +64,37 @@ namespace SCIEPort.Features.Tanks
             return standingOnTerrain && !standingOnBody && immersionFactor < 0.25f;
         }
 
-        /// <summary>Returns acceleration, treating opposite input as braking first.</summary>
+        /// <summary>Returns the acceleration toward the speed requested by the joystick.</summary>
         public static float GetLongitudinalAcceleration(float speed, float throttle)
         {
-            if (throttle > -0.05f && throttle < 0.05f)
-                return speed > 0.05f ? -CoastDeceleration : (speed < -0.05f ? CoastDeceleration : 0f);
-            if ((speed > 0.1f && throttle < 0f) || (speed < -0.1f && throttle > 0f))
-                return throttle < 0f ? -BrakeAcceleration : BrakeAcceleration;
-            if ((throttle > 0f && speed >= ForwardSpeed) || (throttle < 0f && speed <= -ReverseSpeed)) return 0f;
-            return throttle * DriveAcceleration;
+            float target = RequestedSpeed(throttle);
+            if (speed == target) return 0f;
+            float rate = DriveAcceleration;
+            if (speed * target < 0f) rate = BrakeAcceleration;
+            else if (System.Math.Abs(speed) > System.Math.Abs(target)) rate = CoastDeceleration;
+            return speed < target ? rate : -rate;
         }
 
-        /// <summary>Integrates longitudinal speed without coasting through zero.</summary>
+        private static float RequestedSpeed(float throttle)
+        {
+            return throttle < 0f
+                ? System.Math.Max(throttle, -1f) * ReverseSpeed
+                : System.Math.Min(throttle, 1f) * ForwardSpeed;
+        }
+
+        /// <summary>Approaches the analog target; braking reaches zero before reverse acceleration starts.</summary>
         public static float IntegrateForwardSpeed(float speed, float throttle, float dt)
         {
-            float result = speed + GetLongitudinalAcceleration(speed, throttle) * dt;
-            if (throttle > -0.05f && throttle < 0.05f && speed * result < 0f) result = 0f;
-            return result > ForwardSpeed ? ForwardSpeed : (result < -ReverseSpeed ? -ReverseSpeed : result);
+            float target = RequestedSpeed(throttle);
+            if (speed * target < 0f)
+            {
+                float brakeTime = System.Math.Abs(speed) / BrakeAcceleration;
+                if (dt <= brakeTime) return MoveTowards(speed, 0f, BrakeAcceleration * dt);
+                speed = 0f;
+                dt -= brakeTime;
+            }
+            float rate = System.Math.Abs(GetLongitudinalAcceleration(speed, throttle));
+            return MoveTowards(speed, target, rate * dt);
         }
 
         /// <summary>Tracked steering reverses while backing and permits slow pivot turns.</summary>
@@ -82,7 +112,7 @@ namespace SCIEPort.Features.Tanks
             return 1f - 0.4f * t;
         }
 
-        /// <summary>Checks the single-player main-gun safety and cooldown gates.</summary>
+        /// <summary>Checks the main-gun trigger, cooldown and immersion gates.</summary>
         public static bool CanFire(float cooldownRemaining, bool hasHitRay, float immersionFactor)
         {
             return cooldownRemaining <= 0f && hasHitRay && immersionFactor < 0.8f;
@@ -95,12 +125,21 @@ namespace SCIEPort.Features.Tanks
             return delta != 0 && delta < 32768;
         }
 
-        /// <summary>Wraps an angle to [-PI, PI] for shortest-path turret traversal.</summary>
+        /// <summary>Checks that both replicated or saved angles can drive model transforms.</summary>
+        public static bool AreAnglesFinite(float yaw, float pitch)
+        {
+            return !float.IsNaN(yaw) && !float.IsInfinity(yaw)
+                && !float.IsNaN(pitch) && !float.IsInfinity(pitch);
+        }
+
+        /// <summary>Wraps a finite angle to [-PI, PI] for shortest-path turret traversal.</summary>
         public static float NormalizeAngle(float angle)
         {
-            float twoPi = 2f * (float)System.Math.PI;
-            while (angle > (float)System.Math.PI) angle -= twoPi;
-            while (angle < -(float)System.Math.PI) angle += twoPi;
+            const float pi = (float)System.Math.PI;
+            const float twoPi = 2f * pi;
+            angle %= twoPi;
+            if (angle > pi) return angle - twoPi;
+            if (angle < -pi) return angle + twoPi;
             return angle;
         }
 
@@ -142,6 +181,19 @@ namespace SCIEPort.Features.Tanks
             else if (direction < -.0001f) distance = (-halfSize - offset) / direction;
             else return;
             if (distance >= 0f && distance < result) result = distance;
+        }
+
+        /// <summary>Starts beyond the model tip and the native body's expanded collision bounds.</summary>
+        public static float GetMuzzleDistance(
+            float x, float y, float z, float dx, float dy, float dz, float hx, float hy, float hz)
+        {
+            float exit = GetBoxExitDistance(x, y, z, dx, dy, dz, hx, hy, hz);
+            float expandedExit = GetBoxExitDistance(x, y, z, dx, dy, dz,
+                hx + ProjectileBodyInflation, hy + ProjectileBodyInflation, hz + ProjectileBodyInflation);
+            float distance = BarrelLength;
+            if (exit != float.MaxValue) distance = System.Math.Max(distance, exit + MuzzleClearance);
+            if (expandedExit != float.MaxValue) distance = System.Math.Max(distance, expandedExit + .01f);
+            return distance;
         }
 
     }

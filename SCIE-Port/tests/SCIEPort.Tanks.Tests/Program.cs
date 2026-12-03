@@ -1,10 +1,13 @@
 using System;
+using SCIEPort.Features.Artifacts;
 using SCIEPort.Features.Tanks;
 
 internal static class Program
 {
     private static void Main()
     {
+        CheckAnalogDrive();
+        CheckFireButtonLayout();
         AssertNear(TankRules.GetLongitudinalAcceleration(0f, 1f), TankRules.DriveAcceleration, "forward acceleration");
         AssertNear(TankRules.GetLongitudinalAcceleration(0f, -1f), -TankRules.DriveAcceleration, "reverse acceleration");
         AssertNear(TankRules.GetLongitudinalAcceleration(5f, 0f), -TankRules.CoastDeceleration, "forward coasting");
@@ -31,6 +34,10 @@ internal static class Program
         Assert(!TankRules.IsNewerSequence(10, 10), "duplicate control sequence rejected");
         Assert(!TankRules.IsNewerSequence(9, 10), "stale control sequence rejected");
         Assert(TankRules.IsNewerSequence(0, ushort.MaxValue), "wrapped control sequence accepted");
+        Assert(!TankRules.AreAnglesFinite(float.PositiveInfinity, 0f), "nonfinite network yaw rejected");
+        Assert(!TankRules.AreAnglesFinite(0f, float.NaN), "nonfinite saved pitch rejected");
+        float wrapped = TankRules.NormalizeAngle(float.MaxValue);
+        Assert(Math.Abs(wrapped) <= Math.PI, "large finite yaw wraps in bounded time");
         Assert(TankRules.ShellSpeed > TankRules.ForwardSpeed, "shell faster than tank");
         AssertNear(TankRules.ShellVisualScale, 3.5f, "large tank-shell visual scale");
         AssertNear(TankRules.ShellExplosionPressure, 2160f, "shell matches audited large gunpowder keg pressure");
@@ -44,7 +51,76 @@ internal static class Program
         Assert(TankRules.MuzzleClearance >= .5f, "muzzle clears inflated body raycast");
         AssertNear(TankRules.GetBoxExitDistance(0f, 0f, 0f, 0f, 0f, -1f, 1.8f, 1.05f, 2.95f), 2.95f, "forward muzzle exits vehicle box");
         AssertNear(TankRules.GetBoxExitDistance(0f, .516f, 0f, 1f, 0f, 0f, 1.8f, 1.05f, 2.95f), 1.8f, "side muzzle exits vehicle box");
-        Console.WriteLine("Tank drive rule tests passed.");
+        CheckMuzzleClearance();
+        Console.WriteLine("Tank drive, fire-control and touch layout tests passed.");
+    }
+
+    private static void CheckAnalogDrive()
+    {
+        AssertNear(TankRules.ReadDriveAxis(.08f), 0f, "positive edge of stick dead zone");
+        AssertNear(TankRules.ReadDriveAxis(-.06f), 0f, "negative stick drift");
+        AssertNear(TankRules.ReadDriveAxis(.54f), .5f, "half-speed stick travel");
+        AssertNear(TankRules.ReadDriveAxis(-1.2f), -1f, "reverse stick saturates");
+        AssertNear(TankRules.IntegrateForwardSpeed(0, .5f, 3f), 3.5f, "held half throttle settles to half speed");
+        AssertNear(TankRules.IntegrateForwardSpeed(7f, .5f, 3f), 3.5f, "easing off the stick permits precision driving");
+        AssertNear(TankRules.IntegrateForwardSpeed(0, -.5f, 3f), -1.5f, "reverse has its own half speed");
+        AssertNear(TankRules.IntegrateForwardSpeed(.02f, 0f, .1f), 0f, "near-zero residual speed actually stops");
+        AssertNear(TankRules.IntegrateForwardSpeed(.6f, -1f, .1f), -.325f, "reverse accelerates only after braking to zero");
+        foreach (int hz in new[] { 10, 30, 60, 120 })
+        {
+            float speed = 3f;
+            for (int frame = 0; frame < hz; frame++)
+                speed = TankRules.IntegrateForwardSpeed(speed, -.5f, 1f / hz);
+            AssertNear(speed, -1.5f, "brake and reverse at " + hz + " Hz");
+        }
+    }
+
+    private static void CheckFireButtonLayout()
+    {
+        foreach (int width in new[] { 640, 960, 1280 })
+        foreach (bool left in new[] { true, false })
+        foreach (bool hiddenPad in new[] { true, false })
+        {
+            float height = width == 640 ? 360f : 540f;
+            var lookPad = new ArtifactSkillLayout.Rect { X = left ? 0 : width-140, Y = height-176, W = 140, H = 140 };
+            var look = ArtifactSkillLayout.VehicleLookAnchor(width, height, hiddenPad ? default : lookPad, left);
+            var move = new ArtifactSkillLayout.Rect { X = left ? width-140 : 0, Y = height-176, W = 140, H = 140 };
+            var bar = new ArtifactSkillLayout.Rect { X = width/2-136, Y = height-48, W = 272, H = 48 };
+            Assert(ArtifactSkillLayout.Place(width,height,look,new[] { move,bar },new[] { 76f },left,out var button),
+                "fire control fits phone with visible or hidden look pad");
+            Assert(!button[0].Overlaps(move) && !button[0].Overlaps(bar) && !button[0].Overlaps(look),
+                "fire control clears joystick, inventory and look area");
+            Assert(left ? button[0].X < width/2 : button[0].X > width/2, "fire control mirrors with look thumb");
+        }
+        var covered = new ArtifactSkillLayout.Rect { X = 0, Y = 0, W = 640, H = 360 };
+        var anchor = ArtifactSkillLayout.VehicleLookAnchor(640,360,default,false);
+        Assert(!ArtifactSkillLayout.Place(640,360,anchor,new[] { covered },new[] { 76f },false,out _),
+            "a full HUD keeps native tap fallback instead of covering controls");
+    }
+
+    private static void CheckMuzzleClearance()
+    {
+        foreach (float pitch in new[] { TankRules.MinimumGunPitch, 0f, TankRules.MaximumGunPitch })
+        {
+            for (int degrees = 0; degrees < 360; degrees += 5)
+            {
+                double yaw = degrees * Math.PI / 180.0;
+                float right = (float)Math.Sin(yaw);
+                float forward = -(float)Math.Cos(yaw);
+                float pivotX = right * TankRules.GunPivotForward;
+                float pivotY = TankRules.GunPivotHeight - 1.05f;
+                float pivotZ = forward * TankRules.GunPivotForward;
+                float dx = right * (float)Math.Cos(pitch);
+                float dy = (float)Math.Sin(pitch);
+                float dz = forward * (float)Math.Cos(pitch);
+                float distance = TankRules.GetMuzzleDistance(pivotX, pivotY, pivotZ, dx, dy, dz, 1.8f, 1.05f, 2.95f);
+                Assert(distance >= TankRules.BarrelLength, "shell clears articulated model tip");
+                Assert(Math.Abs(pivotX + dx * distance) > 1.8f + TankRules.ProjectileBodyInflation ||
+                    Math.Abs(pivotY + dy * distance) > 1.05f + TankRules.ProjectileBodyInflation ||
+                    Math.Abs(pivotZ + dz * distance) > 2.95f + TankRules.ProjectileBodyInflation,
+                    "shell clears the native expanded body at yaw " + degrees + " and pitch " + pitch);
+            }
+        }
     }
 
     private static void Assert(bool condition, string name)

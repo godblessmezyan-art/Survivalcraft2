@@ -51,7 +51,7 @@ Body 前，每帧恢复驾驶员和乘客的独立父体偏移，避免原生单
 
 `TankControlPackage` 使用 ID 241：
 
-- 驾驶客户端以 10 Hz 发送炮塔 yaw/pitch；点击开火时附加一次请求；
+- 驾驶客户端在炮塔转动时最多每秒同步 10 次角度，静止时每秒同步一次。按下开火时立即在同一个 241 包中发送当前角度与开火请求。
 - 服务器要求 `From.PlayerData.ComponentPlayer` 与包内 Rider ID 一致，并再次验证玩家仍是该坦克唯一 Mount 的 Rider、玩家 Body 的 ParentBody 仍是该坦克；
 - 序号采用 16 位回绕安全比较，拒绝重复和旧请求；
 - yaw/pitch 在组件内再次归一化/钳制；

@@ -11,14 +11,21 @@ namespace SCIEPort.Features.Artifacts
             internal bool Valid => W>1 && H>1;
             internal bool Overlaps(Rect b) => b.Valid && X<b.X+b.W+4 && X+W+4>b.X && Y<b.Y+b.H+4 && Y+H+4>b.Y;
         }
+        internal static Rect VehicleLookAnchor(float width,float height,Rect look,bool left)
+        {
+            if(look.Valid)return look;
+            return new Rect{X=left?0:width-48,Y=height*.65f-24,W=48,H=48};
+        }
+
         internal static bool Place(float w,float h,Rect look,IList<Rect> obstacles,float[] sizes,bool left,out Rect[] result)
         {
             result=null;
             if(float.IsNaN(w)||float.IsInfinity(w)||float.IsNaN(h)||float.IsInfinity(h)||w<240||h<240||!look.Valid||obstacles==null||obstacles.Count>256||sizes==null||sizes.Length<1||sizes.Length>4)return false;
             bool mirror=left||look.X+look.W*.5f<w*.5f;
+            var candidate=new Rect[sizes.Length];
             for(int inward=0;inward<6;inward++)for(int rise=0;rise<18;rise++)
             {
-                var candidate=new Rect[sizes.Length];bool safe=true;
+                bool safe=true;
                 for(int i=0;i<sizes.Length;i++)
                 {
                     float dx=52,dy=sizes.Length==1?0:i==0?15:-85;

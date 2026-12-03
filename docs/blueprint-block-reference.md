@@ -1,5 +1,7 @@
 > 1.0.0 合并后的现行 ID：古建 1014–1020，猫生成器 1021；以下历史记录中的旧 ID 不适用于当前版本。
 
+2026-12-02 · 荒野探险家 1.15.2 的 924 为坦克部署物品，926 为内部炮弹。两者全部 DATA 均不可作为蓝图 cells；坦克通过游戏内载具部署生成。
+
 2026-11-29 · 荒野探险家 1.15.1 的 `detail` 扩展：`AzureSalonBlock`/874 款式 0–13、DATA 0–111；`AzureCabinetryBlock`/877 款式 0–15、DATA 0–127；`AzureCanopyBlock`/878 款式 0–12、DATA 0–103。编码仍为 `(款式<<3)|rotation|mirrorBit4`，新窗帘 5–8、11–12 支持 A/B；帘后必须保留实际墙窗，不以无碰撞帘布替代外围护。新增藏书柜、吊柜和岛台为装饰，不支持库存。865/867 仍手动摆放，866 仍为派生格。R9 与 R8 375 格精装增量需要 1.15.1；增量沿原落点并关闭清障。[款式、坐标与逐房间导出](../SCIE-Port/docs/AZURE-PALACE-ROYAL-INTERIORS-1.15.1.md)
 
 2026-11-29 · 荒野探险家 1.15.0 的 `detail` 支持大厅灯控 `AzureLightingControllerBlock`/868 DATA 0–7、会客家具 874 现 DATA 0–103、床幔 878 现 DATA 0–39。865/867 带库存实体，866 为派生衣柜上格，三者均排除在绘卷 cells 之外。[构件与放置坐标](../SCIE-Port/docs/AZURE-PALACE-INTERIOR-PHASE3.md)

@@ -31,3 +31,4 @@ SCIE-Port/blueprints/yunya-view-loft-v4.json text eol=lf
 SCIE-Port/blueprints/azure-palace/*.json text eol=lf
 SCIE-Port/blueprints/azure-palace/royal-interiors/*.json text eol=lf
 SCIE-Port/src/SCIEPort/Assets/Blocks/AzureArchitecture.csv text eol=lf
+SCIE-Port/src/SCIEPort/Assets/Models/T34Tank.dae text eol=lf
