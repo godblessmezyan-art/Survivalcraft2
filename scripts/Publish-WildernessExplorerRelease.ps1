@@ -30,24 +30,24 @@ if (-not $Credential) {
 }
 $login = @{ username = $Credential.UserName; password = $Credential.GetNetworkCredential().Password } | ConvertTo-Json -Compress
 try {
-    $account = Invoke-RestMethod -Uri "$baseUrl/api/auth/login" -Method Post -ContentType 'application/json' -Body $login -MaximumRedirection 0
+    $account = Invoke-RestMethod -Uri "$baseUrl/api/auth/login" -Method Post -ContentType 'application/json' -Body $login -MaximumRedirection 0 -TimeoutSec 30
 }
 finally { $login = $null }
 if ($account.role -ne 'admin' -or -not $account.token) { throw '登录账号没有发布权限。' }
 
 $form = @{ file = $file; notes = $Notes; preview = (-not $Stable).ToString().ToLowerInvariant() }
-$release = Invoke-RestMethod -Uri "$baseUrl/api/admin/game-mods/v1/releases" -Method Post -Form $form -MaximumRedirection 0 -Headers @{ Authorization = 'Bearer ' + $account.token }
+$release = Invoke-RestMethod -Uri "$baseUrl/api/admin/game-mods/v1/releases" -Method Post -Form $form -MaximumRedirection 0 -TimeoutSec 180 -Headers @{ Authorization = 'Bearer ' + $account.token }
 if ($release.packageName -cne 'SCIEPort' -or $release.version -cne $info.Version -or
     $release.sha256 -ne $expected -or $release.size -ne $file.Length) { throw '发布回执和本地安装包不一致。' }
 
 $folder = "$baseUrl/api/game-mods/v1/releases"
-$public = Invoke-RestMethod -Uri "${folder}?packageName=SCIEPort" -MaximumRedirection 0
+$public = Invoke-RestMethod -Uri "${folder}?packageName=SCIEPort" -MaximumRedirection 0 -TimeoutSec 30 -MaximumRetryCount 2 -RetryIntervalSec 2
 if (-not ($public.releases | Where-Object { $_.version -eq $release.version -and $_.sha256 -eq $expected })) {
     throw '公开目录中找不到本次发行。'
 }
 $temp = [IO.Path]::GetTempFileName()
 try {
-    Invoke-WebRequest -Uri "$folder/SCIEPort/$($release.version)/netmod" -OutFile $temp -MaximumRedirection 0
+    Invoke-WebRequest -Uri "$folder/SCIEPort/$($release.version)/netmod" -OutFile $temp -MaximumRedirection 0 -TimeoutSec 180 -MaximumRetryCount 2 -RetryIntervalSec 2
     if ((Get-FileHash -LiteralPath $temp).Hash.ToLowerInvariant() -ne $expected) { throw '公开下载文件的 SHA-256 不一致。' }
 }
 finally { Remove-Item -LiteralPath $temp }
