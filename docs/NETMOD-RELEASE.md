@@ -2,7 +2,7 @@
 
 自荒野探险家 1.15.5 起，统一安装包在[云天幻境「模组更新」](https://wxhappylife.top/digital-study/index.html#mod-updates)发布。用 `SCIE-Port/scripts/Build-NetMod.ps1` 完整校验安装包，再以网站管理员身份上传版本副本，填写更新说明。Android 待验证的版本勾选「预发布」。
 
-PowerShell 7 可用 `scripts/Publish-WildernessExplorerRelease.ps1 -Package <安装包> -Notes <更新说明>` 发布。脚本使用网站登录，核对公开目录以及实际下载文件的 SHA-256。
+PowerShell 7 可用 `scripts/Publish-WildernessExplorerRelease.ps1 -Package <安装包> -Notes <更新说明>` 发布。脚本使用网站登录，核对公开目录以及实际下载文件的 SHA-256。若当前电脑的系统代理中断连接，支持用 `-Direct` 让本次命令直连站点。
 
 ## GitHub 发行历史
 
