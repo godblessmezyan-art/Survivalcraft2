@@ -1,0 +1,806 @@
+{
+  "baseline": "R12",
+  "baselineSha256": "4405d1481390026ea9fc95098cd0c94e27d91b0758f682dd0acdf2021db8d31e",
+  "requires": "荒野探险家 1.15.8",
+  "placementAnchor": [
+    20,
+    0,
+    -2
+  ],
+  "clearObstructions": false,
+  "whole": {
+    "file": "azure-fairy-palace-r13.json",
+    "origin": [
+      0,
+      0,
+      0
+    ],
+    "size": [
+      41,
+      45,
+      41
+    ],
+    "cells": 10000,
+    "sha256": "7e65149716af3d92642793b75b037365fca04d51ce0cd3cb2cfd9ea54e5fe654"
+  },
+  "additions": {
+    "file": "azure-palace-r12-to-r13-additions.json",
+    "origin": [
+      9,
+      13,
+      8
+    ],
+    "size": [
+      23,
+      5,
+      21
+    ],
+    "cells": 15,
+    "sha256": "f2fd1e6ebf14d8f768c5715457c09bed7c483a24c15467051ef971e4f557d188"
+  },
+  "operations": [
+    {
+      "xyz": [
+        19,
+        15,
+        29
+      ],
+      "room": "B",
+      "purpose": "腾出两塔通带并收齐观景毯轮廓",
+      "old": {
+        "key": "CarpetBlock",
+        "f": "carpet",
+        "d": 5
+      },
+      "new": null
+    },
+    {
+      "xyz": [
+        20,
+        15,
+        29
+      ],
+      "room": "B",
+      "purpose": "腾出两塔通带并收齐观景毯轮廓",
+      "old": {
+        "key": "CarpetBlock",
+        "f": "carpet",
+        "d": 5
+      },
+      "new": null
+    },
+    {
+      "xyz": [
+        21,
+        15,
+        29
+      ],
+      "room": "B",
+      "purpose": "腾出两塔通带并收齐观景毯轮廓",
+      "old": {
+        "key": "CarpetBlock",
+        "f": "carpet",
+        "d": 5
+      },
+      "new": null
+    },
+    {
+      "xyz": [
+        23,
+        15,
+        29
+      ],
+      "room": "B",
+      "purpose": "腾出两塔通带并收齐观景毯轮廓",
+      "old": {
+        "key": "CarpetBlock",
+        "f": "carpet",
+        "d": 5
+      },
+      "new": null
+    },
+    {
+      "xyz": [
+        24,
+        15,
+        29
+      ],
+      "room": "B",
+      "purpose": "腾出两塔通带并收齐观景毯轮廓",
+      "old": {
+        "key": "CarpetBlock",
+        "f": "carpet",
+        "d": 5
+      },
+      "new": null
+    },
+    {
+      "xyz": [
+        25,
+        15,
+        29
+      ],
+      "room": "B",
+      "purpose": "腾出两塔通带并收齐观景毯轮廓",
+      "old": {
+        "key": "CarpetBlock",
+        "f": "carpet",
+        "d": 5
+      },
+      "new": null
+    },
+    {
+      "xyz": [
+        19,
+        15,
+        30
+      ],
+      "room": "B",
+      "purpose": "腾出两塔通带并收齐观景毯轮廓",
+      "old": {
+        "key": "CarpetBlock",
+        "f": "carpet",
+        "d": 5
+      },
+      "new": null
+    },
+    {
+      "xyz": [
+        25,
+        15,
+        30
+      ],
+      "room": "B",
+      "purpose": "腾出两塔通带并收齐观景毯轮廓",
+      "old": {
+        "key": "CarpetBlock",
+        "f": "carpet",
+        "d": 5
+      },
+      "new": null
+    },
+    {
+      "xyz": [
+        19,
+        15,
+        31
+      ],
+      "room": "B",
+      "purpose": "腾出两塔通带并收齐观景毯轮廓",
+      "old": {
+        "key": "CarpetBlock",
+        "f": "carpet",
+        "d": 5
+      },
+      "new": null
+    },
+    {
+      "xyz": [
+        20,
+        15,
+        31
+      ],
+      "room": "B",
+      "purpose": "腾出两塔通带并收齐观景毯轮廓",
+      "old": {
+        "key": "CarpetBlock",
+        "f": "carpet",
+        "d": 5
+      },
+      "new": null
+    },
+    {
+      "xyz": [
+        24,
+        15,
+        31
+      ],
+      "room": "B",
+      "purpose": "腾出两塔通带并收齐观景毯轮廓",
+      "old": {
+        "key": "CarpetBlock",
+        "f": "carpet",
+        "d": 5
+      },
+      "new": null
+    },
+    {
+      "xyz": [
+        25,
+        15,
+        31
+      ],
+      "room": "B",
+      "purpose": "腾出两塔通带并收齐观景毯轮廓",
+      "old": {
+        "key": "CarpetBlock",
+        "f": "carpet",
+        "d": 5
+      },
+      "new": null
+    },
+    {
+      "xyz": [
+        21,
+        15,
+        31
+      ],
+      "room": "B",
+      "purpose": "旧沙发位接入观景毯",
+      "old": {
+        "key": "AzureSalonBlock",
+        "f": "detail",
+        "d": 72
+      },
+      "new": {
+        "key": "CarpetBlock",
+        "f": "carpet",
+        "d": 3
+      }
+    },
+    {
+      "xyz": [
+        23,
+        15,
+        28
+      ],
+      "room": "B",
+      "purpose": "三格沙发转向无帘的背面主窗",
+      "old": null,
+      "new": {
+        "key": "AzureSalonBlock",
+        "f": "detail",
+        "d": 74
+      }
+    },
+    {
+      "xyz": [
+        22,
+        15,
+        31
+      ],
+      "room": "B",
+      "purpose": "旧沙发位接入观景毯",
+      "old": {
+        "key": "AzureSalonBlock",
+        "f": "detail",
+        "d": 80
+      },
+      "new": {
+        "key": "CarpetBlock",
+        "f": "carpet",
+        "d": 3
+      }
+    },
+    {
+      "xyz": [
+        22,
+        15,
+        28
+      ],
+      "room": "B",
+      "purpose": "三格沙发转向无帘的背面主窗",
+      "old": null,
+      "new": {
+        "key": "AzureSalonBlock",
+        "f": "detail",
+        "d": 82
+      }
+    },
+    {
+      "xyz": [
+        23,
+        15,
+        31
+      ],
+      "room": "B",
+      "purpose": "旧沙发位接入观景毯",
+      "old": {
+        "key": "AzureSalonBlock",
+        "f": "detail",
+        "d": 76
+      },
+      "new": {
+        "key": "CarpetBlock",
+        "f": "carpet",
+        "d": 3
+      }
+    },
+    {
+      "xyz": [
+        21,
+        15,
+        28
+      ],
+      "room": "B",
+      "purpose": "三格沙发转向无帘的背面主窗",
+      "old": null,
+      "new": {
+        "key": "AzureSalonBlock",
+        "f": "detail",
+        "d": 78
+      }
+    },
+    {
+      "xyz": [
+        20,
+        15,
+        30
+      ],
+      "room": "B",
+      "purpose": "蓝毯两侧描金",
+      "old": {
+        "key": "CarpetBlock",
+        "f": "carpet",
+        "d": 3
+      },
+      "new": {
+        "key": "CarpetBlock",
+        "f": "carpet",
+        "d": 5
+      }
+    },
+    {
+      "xyz": [
+        24,
+        15,
+        30
+      ],
+      "room": "B",
+      "purpose": "蓝毯两侧描金",
+      "old": {
+        "key": "CarpetBlock",
+        "f": "carpet",
+        "d": 3
+      },
+      "new": {
+        "key": "CarpetBlock",
+        "f": "carpet",
+        "d": 5
+      }
+    },
+    {
+      "xyz": [
+        22,
+        15,
+        30
+      ],
+      "room": "B",
+      "purpose": "拼合正对主窗的蓝毯",
+      "old": {
+        "key": "AzureSalonBlock",
+        "f": "detail",
+        "d": 96
+      },
+      "new": {
+        "key": "CarpetBlock",
+        "f": "carpet",
+        "d": 3
+      }
+    },
+    {
+      "xyz": [
+        24,
+        15,
+        28
+      ],
+      "room": "B",
+      "purpose": "茶桌移到沙发侧手边",
+      "old": null,
+      "new": {
+        "key": "AzureSalonBlock",
+        "f": "detail",
+        "d": 96
+      }
+    },
+    {
+      "xyz": [
+        22,
+        15,
+        27
+      ],
+      "room": "B",
+      "purpose": "疏开前窗的开帘视线",
+      "old": {
+        "key": "AzureSalonBlock",
+        "f": "detail",
+        "d": 104
+      },
+      "new": null
+    },
+    {
+      "xyz": [
+        20,
+        15,
+        27
+      ],
+      "room": "B",
+      "purpose": "花几移到两窗之间的窗垛",
+      "old": null,
+      "new": {
+        "key": "AzureSalonBlock",
+        "f": "detail",
+        "d": 104
+      }
+    },
+    {
+      "xyz": [
+        20,
+        15,
+        28
+      ],
+      "room": "B",
+      "purpose": "茶座旁的蓝晶低灯",
+      "old": null,
+      "new": {
+        "key": "AzureLightingBlock",
+        "f": "detail",
+        "d": 48
+      }
+    },
+    {
+      "xyz": [
+        25,
+        15,
+        28
+      ],
+      "room": "B",
+      "purpose": "茶座旁的蓝晶低灯",
+      "old": null,
+      "new": {
+        "key": "AzureLightingBlock",
+        "f": "detail",
+        "d": 48
+      }
+    },
+    {
+      "xyz": [
+        18,
+        18,
+        28
+      ],
+      "room": "B",
+      "purpose": "腾退旧高位壁灯",
+      "old": {
+        "key": "AzureLightingBlock",
+        "f": "detail",
+        "d": 35
+      },
+      "new": null
+    },
+    {
+      "xyz": [
+        26,
+        18,
+        28
+      ],
+      "room": "B",
+      "purpose": "腾退旧高位壁灯",
+      "old": {
+        "key": "AzureLightingBlock",
+        "f": "detail",
+        "d": 33
+      },
+      "new": null
+    },
+    {
+      "xyz": [
+        18,
+        17,
+        28
+      ],
+      "room": "B",
+      "purpose": "皇家壁灯贴实墙",
+      "old": null,
+      "new": {
+        "key": "AzureLightingBlock",
+        "f": "detail",
+        "d": 35
+      }
+    },
+    {
+      "xyz": [
+        26,
+        17,
+        28
+      ],
+      "room": "B",
+      "purpose": "皇家壁灯贴实墙",
+      "old": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 81
+      },
+      "new": {
+        "key": "AzureLightingBlock",
+        "f": "detail",
+        "d": 33
+      }
+    },
+    {
+      "xyz": [
+        13,
+        13,
+        8
+      ],
+      "room": "H2",
+      "purpose": "皇家壁灯贴实墙",
+      "old": null,
+      "new": {
+        "key": "AzureLightingBlock",
+        "f": "detail",
+        "d": 34
+      }
+    },
+    {
+      "xyz": [
+        27,
+        13,
+        8
+      ],
+      "room": "H2",
+      "purpose": "皇家壁灯贴实墙",
+      "old": null,
+      "new": {
+        "key": "AzureLightingBlock",
+        "f": "detail",
+        "d": 34
+      }
+    },
+    {
+      "xyz": [
+        9,
+        13,
+        13
+      ],
+      "room": "H2",
+      "purpose": "皇家壁灯贴实墙",
+      "old": null,
+      "new": {
+        "key": "AzureLightingBlock",
+        "f": "detail",
+        "d": 35
+      }
+    },
+    {
+      "xyz": [
+        31,
+        13,
+        13
+      ],
+      "room": "H2",
+      "purpose": "皇家壁灯贴实墙",
+      "old": null,
+      "new": {
+        "key": "AzureLightingBlock",
+        "f": "detail",
+        "d": 33
+      }
+    },
+    {
+      "xyz": [
+        20,
+        13,
+        21
+      ],
+      "room": "H2",
+      "purpose": "皇家壁灯贴实墙",
+      "old": null,
+      "new": {
+        "key": "AzureLightingBlock",
+        "f": "detail",
+        "d": 32
+      }
+    },
+    {
+      "xyz": [
+        12,
+        13,
+        24
+      ],
+      "room": "H2",
+      "purpose": "皇家壁灯贴实墙",
+      "old": null,
+      "new": {
+        "key": "AzureLightingBlock",
+        "f": "detail",
+        "d": 33
+      }
+    },
+    {
+      "xyz": [
+        31,
+        13,
+        24
+      ],
+      "room": "H2",
+      "purpose": "皇家壁灯贴实墙",
+      "old": null,
+      "new": {
+        "key": "AzureLightingBlock",
+        "f": "detail",
+        "d": 35
+      }
+    }
+  ],
+  "views": {
+    "knowledgeEntry": [
+      27.5,
+      16.62,
+      29.5
+    ],
+    "roseEntry": [
+      17.5,
+      16.62,
+      29.5
+    ],
+    "seated": [
+      22.5,
+      16.54,
+      28.58
+    ],
+    "curtainStand": [
+      22.5,
+      16.62,
+      29.5
+    ]
+  },
+  "checks": {
+    "walkingGoals": 100,
+    "reachedSurfaces": 2006,
+    "doorRoots": 14,
+    "clearCrossing": [
+      [
+        16,
+        14,
+        29
+      ],
+      [
+        17,
+        14,
+        29
+      ],
+      [
+        18,
+        14,
+        29
+      ],
+      [
+        19,
+        14,
+        29
+      ],
+      [
+        20,
+        14,
+        29
+      ],
+      [
+        21,
+        14,
+        29
+      ],
+      [
+        22,
+        14,
+        29
+      ],
+      [
+        23,
+        14,
+        29
+      ],
+      [
+        24,
+        14,
+        29
+      ],
+      [
+        25,
+        14,
+        29
+      ],
+      [
+        26,
+        14,
+        29
+      ],
+      [
+        27,
+        14,
+        29
+      ],
+      [
+        28,
+        14,
+        29
+      ]
+    ],
+    "viewStands": [
+      [
+        22,
+        14,
+        29
+      ],
+      [
+        24,
+        14,
+        29
+      ],
+      [
+        21,
+        14,
+        29
+      ],
+      [
+        23,
+        14,
+        29
+      ],
+      [
+        22,
+        14,
+        31
+      ]
+    ],
+    "exits": [
+      [
+        8,
+        10,
+        28
+      ],
+      [
+        34,
+        10,
+        28
+      ],
+      [
+        20,
+        10,
+        8
+      ],
+      [
+        20,
+        10,
+        18
+      ]
+    ],
+    "galleryLightStands": [
+      [
+        13,
+        10,
+        8
+      ],
+      [
+        27,
+        10,
+        8
+      ],
+      [
+        9,
+        10,
+        13
+      ],
+      [
+        31,
+        10,
+        13
+      ],
+      [
+        20,
+        10,
+        21
+      ],
+      [
+        12,
+        10,
+        24
+      ],
+      [
+        31,
+        10,
+        24
+      ]
+    ]
+  }
+}

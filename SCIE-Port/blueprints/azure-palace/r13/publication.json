@@ -1,0 +1,99 @@
+{
+  "status": "published_and_download_verified",
+  "verifiedDate": "2026-12-07",
+  "modRequirement": "荒野探险家 1.15.8",
+  "android7723": "待验证",
+  "liveMultiplayer": "待验证",
+  "sightlineAudit": {
+    "packageDllSha256": "10a380d388f0183aeaf552e2f670f75d146de50745eace29fded765b3006ce00",
+    "sourceBlueprintSha256": "7e65149716af3d92642793b75b037365fca04d51ce0cd3cb2cfd9ea54e5fe654",
+    "method": "ray-to-triangle sample through the central three glass cells of the rear window, in the default curtain state",
+    "views": {
+      "knowledgeEntry": {
+        "eye": [
+          27.5,
+          16.62,
+          29.5
+        ],
+        "centralPaneSamplesVisible": 44,
+        "sampleCount": 132
+      },
+      "roseEntry": {
+        "eye": [
+          17.5,
+          16.62,
+          29.5
+        ],
+        "centralPaneSamplesVisible": 43,
+        "sampleCount": 132
+      },
+      "seated": {
+        "eye": [
+          22.5,
+          16.54,
+          28.58
+        ],
+        "centralPaneSamplesVisible": 78,
+        "sampleCount": 132
+      },
+      "curtainStand": {
+        "eye": [
+          22.5,
+          16.62,
+          29.5
+        ],
+        "firstHitCurtainSamples": [
+          22.803,
+          22.837,
+          22.87,
+          22.903,
+          22.937,
+          22.97
+        ]
+      }
+    },
+    "lighting": "fixture placement and offline lights, not native Android lighting"
+  },
+  "items": [
+    {
+      "file": "azure-fairy-palace-r13.json",
+      "blockCount": 10000,
+      "byteLength": 562760,
+      "size": {
+        "y": 45,
+        "z": 41,
+        "x": 41
+      },
+      "modDllSha256": "10a380d388f0183aeaf552e2f670f75d146de50745eace29fded765b3006ce00",
+      "id": "800858d3-40c5-4893-9316-988997a65e9b",
+      "revision": 13,
+      "name": "蔚蓝童话宫殿 · R13 环廊与空中客厅（需 1.15.8）",
+      "sha256": "7e65149716af3d92642793b75b037365fca04d51ce0cd3cb2cfd9ea54e5fe654",
+      "downloadUrl": "https://wxhappylife.top/digital-study/api/game-blueprints/v1/blueprints/800858d3-40c5-4893-9316-988997a65e9b/json?revision=13",
+      "pageUrl": "https://wxhappylife.top/digital-study/index.html#blueprints",
+      "status": "published",
+      "publicDownloadVerified": true,
+      "modVersion": "1.15.8.0"
+    },
+    {
+      "file": "azure-palace-r12-to-r13-additions.json",
+      "blockCount": 15,
+      "byteLength": 1223,
+      "size": {
+        "y": 5,
+        "z": 21,
+        "x": 23
+      },
+      "modDllSha256": "10a380d388f0183aeaf552e2f670f75d146de50745eace29fded765b3006ce00",
+      "id": "2a736b30-b248-48b0-9fd9-a82d49c6e089",
+      "revision": 1,
+      "name": "蔚蓝童话宫殿 · R12 至 R13 空格增量（需 1.15.8）",
+      "sha256": "f2fd1e6ebf14d8f768c5715457c09bed7c483a24c15467051ef971e4f557d188",
+      "downloadUrl": "https://wxhappylife.top/digital-study/api/game-blueprints/v1/blueprints/2a736b30-b248-48b0-9fd9-a82d49c6e089/json?revision=1",
+      "pageUrl": "https://wxhappylife.top/digital-study/index.html#blueprints",
+      "status": "published",
+      "publicDownloadVerified": true,
+      "modVersion": "1.15.8.0"
+    }
+  ]
+}

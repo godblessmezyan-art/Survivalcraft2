@@ -1,5 +1,12 @@
 # 测试结果
 
+## 2026-12-07 · 蔚蓝城堡 R13 环廊与空中客厅
+
+- 根目录 `scripts/Test-Environment.ps1 -GameDir D:/Games/SCNET-x25.01.17` 通过。使用公开荒野探险家 1.15.8 包内 DLL 的真实蓝图导入器校验 R13 10,000 格整合版与 15 格空格增量。
+- 用 `SCIEPort.Blueprints.Tests.exe D:/Games/SCNET-x25.01.17 SCIEPort.dll --blueprint SCIE-Port/blueprints/azure-palace/r13/azure-fairy-palace-r13.json` 验证 24 个施工组合、187 处原生支撑、边界、取消、失败回滚及撤销。原朝向内存施工为单机 108 帧，房主和普通客户端各 319 帧。
+- 核对两塔 13 格横向通路、前后廊到达点、七盏环廊壁灯的实墙挂点、沙发和茶桌操作位。用包内网格校验双入口及坐姿眼位的主窗通视和普通站位的窗帘命中。离线夜景用于检查灯位。Android 观感、点按及真实联机待验证。
+- R12 加 15 格空格增量、15 格腾退及 7 格替换可逐格重建 R13。数字书房整合版修订 13 与独立增量均已核对公共目录、详情和完整下载字节。[发布回执](../blueprints/azure-palace/r13/publication.json)
+
 ## 2026-12-07 · 1.15.8 云天幻境预发布
 
 - 使用 `2f237d8c85fab0c789c75fa4490b2fecbcabdad3` 的源码快照执行 `SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir <产物目录>`。完整环境、Release、原生夹具和包校验通过。统一包 274 个条目，与 1.15.7 相比只有 DLL 和版本元数据的字节变化。
