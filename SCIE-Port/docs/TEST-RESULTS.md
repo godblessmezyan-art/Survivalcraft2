@@ -1,8 +1,14 @@
 # 测试结果
 
+## 2026-12-07 · 1.15.8 云天幻境预发布
+
+- 使用 `2f237d8c85fab0c789c75fa4490b2fecbcabdad3` 的源码快照执行 `SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir <产物目录>`。完整环境、Release、原生夹具和包校验通过。统一包 274 个条目，与 1.15.7 相比只有 DLL 和版本元数据的字节变化。
+- 安装包与版本副本均为 14,139,838 字节，SHA-256 为 `741c22047e7c76ec633ed171a7092fd6a1e3772597a8548852d25f0140c473cd`。云天幻境公开文件通过完整下载和哈希验收。公开 1.15.7 安装包里的游戏更新器在隔离目录发现、下载、校验并替换新版，旧版备份同字节。[公开安装包](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.15.8/netmod)
+- 包内导入器验收 R12 10,000 格整合版和 R11 至 R12 7 格空格增量。两份 JSON 均已发布并验证公开目录、详情和下载字节。Blender 近景和花房剖视中的网格与最终包内网格逐项相等。[发布回执](../blueprints/azure-palace/r12/publication.json)
+
 ## 2026-12-07 · 1.15.8 蔚蓝暖房 R12
 
-- 固定 Windows 目标的 Release 编译和建筑件夹具通过。五件花艺网格为 928–1,572 三角面；验证单格边界、旋转与镜像、原生绕序、遮挡盒和 DATA。完整天工绘卷套件通过 3,940,627 项。
+- 固定 Windows 目标的 Release 编译和建筑件夹具通过。五件花艺网格为 928–1,572 三角面；验证单格边界、旋转与镜像、原生绕序、碰撞盒和 DATA。完整天工绘卷套件通过 3,940,627 项。
 - `SCIEPort.Blueprints.Tests.exe D:/Games/SCNET-x25.01.17 SCIEPort.dll --blueprint SCIE-Port/blueprints/azure-palace/r12/azure-fairy-palace-r12.json` 通过。整合版 10,000 格，24 个朝向与角色组合、195 处原生支撑，取消、失败回滚、撤销和高度边界通过。
 - Blender 5.1.1 检视运行网格近景，离线剖视复核花槽连排、吊篮挂点和室内站位。Android 7723 实机观感、实际通行及真实联机待验证。
 

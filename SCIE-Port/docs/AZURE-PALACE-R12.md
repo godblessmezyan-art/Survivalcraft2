@@ -2,6 +2,8 @@
 
 R12 使用荒野探险家 1.15.8。整合版 10,000 格，外包 41×41×45，沿用正门锚点 `(20,0,-2)`。
 
+[云天幻境 1.15.8 预发布](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.15.8/netmod) · [数字书房 R12 整合版](https://wxhappylife.top/digital-study/api/game-blueprints/v1/blueprints/800858d3-40c5-4893-9316-988997a65e9b/json?revision=12) · [R11 花房空格增量](https://wxhappylife.top/digital-study/api/game-blueprints/v1/blueprints/98f4c2ee-bfb9-43c1-b756-8e50cd92468d/json?revision=1) · [发布回执](../blueprints/azure-palace/r12/publication.json)
+
 ## 花件与花房
 
 五件新网格由 `AzureGreenhouseGeometry.cs` 生成，继续用 875 和原款式编码。盆身有收脚、盆腹、翻唇和落在盆沿以下的盆土。每座盛花槽使用 12 朵叠瓣玫瑰，吊篮有上方汇合的三道吊带与外垂的枝叶。绣球为五组四瓣小花组成的花序，暖房蕨使用拱形枝条和成对小叶。维持原有地面花件碰撞和吊篮通行边界。
