@@ -27,9 +27,18 @@
         "centralPaneSamplesVisible": 43,
         "sampleCount": 132
       },
-      "seated": {
+      "roseSideSeat": {
         "eye": [
-          22.5,
+          21.66,
+          16.54,
+          28.58
+        ],
+        "centralPaneSamplesVisible": 78,
+        "sampleCount": 132
+      },
+      "knowledgeSideSeat": {
+        "eye": [
+          23.34,
           16.54,
           28.58
         ],

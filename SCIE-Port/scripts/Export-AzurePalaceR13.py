@@ -18,9 +18,11 @@ GALLERY_LIGHTS = (
     (20, 13, 21, 0),
     (12, 13, 24, 1), (31, 13, 24, 3),
 )
-SEAT_EYE = (22.5, 16.54, 28.58)
+# HomeSeatRules.Position gives the two mirrored end seats X=21.66 and X=23.34.
+# The eye height is the review camera's seated offset above the .56 seat surface.
 VIEWS = dict(knowledgeEntry=(27.5, 16.62, 29.5), roseEntry=(17.5, 16.62, 29.5),
-             seated=SEAT_EYE, curtainStand=(22.5, 16.62, 29.5))
+             roseSideSeat=(21.66, 16.54, 28.58), knowledgeSideSeat=(23.34, 16.54, 28.58),
+             curtainStand=(22.5, 16.62, 29.5))
 
 
 def detail(key, data):
