@@ -113,9 +113,9 @@ namespace SCIEPort.Features.Tanks
         }
 
         /// <summary>Checks the main-gun trigger, cooldown and immersion gates.</summary>
-        public static bool CanFire(float cooldownRemaining, bool hasHitRay, float immersionFactor)
+        public static bool CanFire(float cooldownRemaining, bool triggerPressed, float immersionFactor)
         {
-            return cooldownRemaining <= 0f && hasHitRay && immersionFactor < 0.8f;
+            return cooldownRemaining <= 0f && triggerPressed && immersionFactor < 0.8f;
         }
 
         /// <summary>Wrap-safe ordering for reliable driver control messages.</summary>
@@ -159,6 +159,16 @@ namespace SCIEPort.Features.Tanks
             if (delta > maximumDelta) return current + maximumDelta;
             if (delta < -maximumDelta) return current - maximumDelta;
             return target;
+        }
+
+        internal static void InterpolateTurret(ref float yaw, ref float pitch, float targetYaw, float targetPitch, float dt)
+        {
+            if (dt <= 0f || (yaw == targetYaw && pitch == targetPitch)) return;
+            float fraction = 1f - (float)System.Math.Exp(-16f * dt);
+            float yawDelta = NormalizeAngle(targetYaw - yaw);
+            float pitchDelta = targetPitch - pitch;
+            yaw = System.Math.Abs(yawDelta) < .0005f ? targetYaw : NormalizeAngle(yaw + yawDelta * fraction);
+            pitch = System.Math.Abs(pitchDelta) < .0005f ? targetPitch : pitch + pitchDelta * fraction;
         }
 
         /// <summary>Returns the first positive exit distance from an axis-aligned box.</summary>

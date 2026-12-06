@@ -15,16 +15,36 @@ namespace SCIEPort.Features.Tanks
         private const float LateralGrip = 7f;
         private const float DiagnosticPeriod = 5f;
 
+        private sealed class TurretUpdate : IUpdateable
+        {
+            private readonly ComponentTankDrive m_drive;
+
+            internal TurretUpdate(ComponentTankDrive drive) => m_drive = drive;
+
+            // View cameras have already read the current rider and hull poses.
+            public UpdateOrder UpdateOrder => UpdateOrder.Views + 1;
+            public void Update(float dt) => m_drive.UpdateTurret(dt);
+        }
+
         private ComponentBody m_body;
         private ComponentMount m_mount;
         private ComponentModel m_model;
         private SubsystemAudio m_audio;
         private SubsystemTankShellBlockBehavior m_shellBehavior;
+        private SubsystemUpdate m_updates;
+        private TurretUpdate m_turretUpdate;
         private readonly object m_shellSource = new object();
         private ModelBone m_turretBone;
         private ModelBone m_gunBone;
         private float m_turretYaw;
         private float m_gunPitch;
+        private float m_displayYaw;
+        private float m_displayPitch;
+        private ComponentPlayer m_localDriver;
+        private bool m_fireRequested;
+        private float m_orbitPitchInput;
+        private OrbitCamera m_orbitCamera;
+        private float m_orbitPitchTarget;
         private float m_diagnosticTime;
         private float m_fireCooldown;
         private float m_networkStateTime;
@@ -52,11 +72,11 @@ namespace SCIEPort.Features.Tanks
             m_gunPitch = MathUtils.Clamp(pitch, TankRules.MinimumGunPitch, TankRules.MaximumGunPitch);
         }
 
-        /// <summary>Applies replicated visual articulation on a non-authoritative peer.</summary>
+        /// <summary>Sets the replicated angles that observers interpolate toward.</summary>
         public void ApplyNetworkTurretState(float yaw, float pitch)
         {
+            if (m_mount.Rider?.Entity.FindComponent<ComponentPlayer>(false)?.PlayerData.IsMainPlayer == true) return;
             SetTurretAngles(yaw, pitch);
-            ApplyArticulation();
         }
 
         /// <summary>Validates and applies one remote-driver request on the server.</summary>
@@ -90,7 +110,6 @@ namespace SCIEPort.Features.Tanks
             m_hasRemoteSequence = true;
             m_remoteSequence = sequence;
             SetTurretAngles(yaw, pitch);
-            ApplyArticulation();
             if (fire && TankRules.CanFire(m_fireCooldown, true, m_body.ImmersionFactor))
             {
                 FireMainGun(player, CalculateGunDirection());
@@ -110,7 +129,11 @@ namespace SCIEPort.Features.Tanks
             m_model = Entity.FindComponent<ComponentModel>(true);
             m_audio = Project.FindSubsystem<SubsystemAudio>(true);
             m_shellBehavior = Project.FindSubsystem<SubsystemTankShellBlockBehavior>(true);
+            m_updates = Project.FindSubsystem<SubsystemUpdate>(true);
+            m_turretUpdate = new TurretUpdate(this);
             SetTurretAngles(valuesDictionary.GetValue("TurretYaw", 0f), valuesDictionary.GetValue("GunPitch", 0f));
+            m_displayYaw = m_turretYaw;
+            m_displayPitch = m_gunPitch;
             m_body.IsGravityEnabled = true;
             m_body.IsGroundDragEnabled = true;
             m_body.IsSmoothRiseEnabled = true;
@@ -127,6 +150,22 @@ namespace SCIEPort.Features.Tanks
             base.Save(valuesDictionary, entityToIdMap);
             if (m_turretYaw != 0f) valuesDictionary.SetValue("TurretYaw", m_turretYaw);
             if (m_gunPitch != 0f) valuesDictionary.SetValue("GunPitch", m_gunPitch);
+        }
+
+        /// <inheritdoc />
+        public override void OnEntityAdded()
+        {
+            base.OnEntityAdded();
+            m_updates.AddUpdateable(m_turretUpdate);
+        }
+
+        /// <inheritdoc />
+        public override void OnEntityRemoved()
+        {
+            m_updates.RemoveUpdateable(m_turretUpdate);
+            m_localDriver = null;
+            ReleaseFireHud();
+            base.OnEntityRemoved();
         }
 
         /// <inheritdoc />
@@ -147,7 +186,9 @@ namespace SCIEPort.Features.Tanks
         {
             float t = MathUtils.Clamp(dt, 0f, .1f);
             m_fireCooldown = MathUtils.Max(0f, m_fireCooldown - MathUtils.Max(dt, 0f));
+            m_localDriver = null;
             ComponentRider rider = m_mount.Rider;
+            if (rider?.Entity.EntityId != m_remoteRiderId) m_hasRemoteSequence = false;
             ComponentPlayer player = rider?.Entity.FindComponent<ComponentPlayer>(false);
             if (player == null || player.ComponentRider != rider || !player.PlayerData.IsMainPlayer)
             {
@@ -155,7 +196,6 @@ namespace SCIEPort.Features.Tanks
                 // interpolation. Do not add a second local ground-drag pass.
                 m_body.IsGroundDragEnabled = rider == null;
                 ReleaseFireHud();
-                ApplyArticulation();
                 return;
             }
 
@@ -163,17 +203,10 @@ namespace SCIEPort.Features.Tanks
             // authorized session the local driver gets the throttled password prompt and
             // neither drive integration nor the main-gun fire path below runs.
             ComponentGui gui = player.ComponentGui;
-            if (rider.m_isAnimating || player.ComponentBody.ParentBody != m_body ||
-                !player.PlayerData.IsReadyForPlaying || player.ComponentHealth.Health <= 0f ||
-                player.ComponentSleep.SleepFactor > 0f || !player.ComponentInput.AllowHandleInput ||
-                player.GameWidget?.ActiveCamera?.IsEntityControlEnabled != true ||
-                gui?.ControlsContainerWidget?.IsVisibleGlobal != true || gui.ModalPanelWidget != null ||
-                gui.m_moreContentsWidget?.IsVisible == true || DialogsManager.HasDialogs(player.GuiWidget) ||
-                !VehicleActivationService.EnsureActivated())
+            if (!CanUseControls(player, rider) || !VehicleActivationService.EnsureActivated())
             {
                 m_body.IsGroundDragEnabled = true;
                 ReleaseFireHud();
-                ApplyArticulation();
                 return;
             }
 
@@ -189,22 +222,15 @@ namespace SCIEPort.Features.Tanks
             Vector3 move = orbit ? input.CameraMove : input.Move;
             float throttle = TankRules.ReadDriveAxis(move.Z);
             float steering = TankRules.ReadDriveAxis(move.X);
-            float orbitPitchInput = SettingsManager.FlipVerticalAxis ? -input.CameraLook.Y : input.CameraLook.Y;
-            bool fireRequested = input.Hit.HasValue;
-            if (player.ComponentInput.IsControlledByTouch)
-            {
-                if (m_fireHud?.Gui != gui)
-                {
-                    ReleaseFireHud();
-                    m_fireHud = new TankFireHud(gui);
-                }
-                fireRequested = m_fireHud.ReadFireRequest(m_fireCooldown, fireRequested);
-            }
-            else ReleaseFireHud();
+            m_localDriver = player;
+            m_orbitPitchInput = SettingsManager.FlipVerticalAxis ? -input.CameraLook.Y : input.CameraLook.Y;
+            m_fireRequested = input.Hit.HasValue;
 
             // A tank is neither a native steed nor a boat. ComponentPlayer otherwise routes
             // these same commands to personal locomotion and to the currently held item.
-            player.ComponentLocomotion.LookOrder += new Vector2(input.Look.X, 0f);
+            // The driver's horizontal aim must hold when native locomotion tries to recenter it.
+            ComponentLocomotion locomotion = player.ComponentLocomotion;
+            locomotion.LookOrder = new Vector2(input.Look.X, locomotion.LookOrder.Y);
             input.Look.X = 0f;
             input.Move = Vector3.Zero;
             input.SneakMove = Vector3.Zero;
@@ -222,28 +248,73 @@ namespace SCIEPort.Features.Tanks
             player.ComponentInput.m_playerInput = input;
 
             UpdateDrive(t, rider, steering, throttle, terrainGrounded, bodyGrounded);
+            if (player.ComponentInput.IsControlledByTouch)
+            {
+                if (m_fireHud?.Gui != gui)
+                {
+                    ReleaseFireHud();
+                    m_fireHud = new TankFireHud(gui);
+                }
+                m_fireRequested |= m_fireHud.ReadFireRequest(m_fireCooldown);
+            }
+            else ReleaseFireHud();
+        }
+
+        private bool CanUseControls(ComponentPlayer player, ComponentRider rider)
+        {
+            ComponentGui gui = player.ComponentGui;
+            return Window.IsActive && !rider.m_isAnimating && player.ComponentBody.ParentBody == m_body &&
+                player.PlayerData.IsReadyForPlaying && player.ComponentHealth.Health > 0f &&
+                player.ComponentSleep.SleepFactor <= 0f && player.ComponentInput.AllowHandleInput &&
+                player.GameWidget?.ActiveCamera?.IsEntityControlEnabled == true &&
+                gui?.ControlsContainerWidget?.IsVisibleGlobal == true && gui.ModalPanelWidget == null &&
+                gui.m_moreContentsWidget?.IsVisible != true && !DialogsManager.HasDialogs(player.GuiWidget);
+        }
+
+        private void UpdateTurret(float dt)
+        {
+            float t = MathUtils.Clamp(dt, 0f, .1f);
+            ComponentPlayer player = m_localDriver;
+            m_localDriver = null;
+            if (player == null || !CanUseControls(player, player.ComponentRider))
+            {
+                m_orbitCamera = null;
+                TankRules.InterpolateTurret(ref m_displayYaw, ref m_displayPitch, m_turretYaw, m_gunPitch, t);
+                ApplyArticulation();
+                return;
+            }
+
+            Camera camera = player.GameWidget.ActiveCamera;
+            var orbit = camera as OrbitCamera;
+            if (orbit != null && orbit != m_orbitCamera) m_orbitPitchTarget = m_gunPitch;
+            m_orbitCamera = orbit;
             Vector3 aim = camera.ViewDirection;
             if (camera is TppCamera)
             {
                 // TppCamera looks from above and behind at the rider's waist.
                 aim = Matrix.CreateFromQuaternion(player.ComponentCreatureModel.EyeRotation).Forward;
             }
-            else if (orbit)
+            else if (orbit != null)
             {
+                // The camera's actual position springs toward this angle and is clipped
+                // by terrain. Use the orbit angle so those offsets do not move the gun.
                 Vector3 up = m_body.Matrix.Up;
+                aim = -Matrix.CreateRotationY(orbit.m_angles.X).Right;
                 Vector3 horizontalAim = aim - up * Vector3.Dot(aim, up);
                 if (horizontalAim.LengthSquared() < .0001f) horizontalAim = m_body.Matrix.Forward;
-                float pitch = MathUtils.Clamp(m_gunPitch + orbitPitchInput * player.ComponentLocomotion.LookSpeed * t,
+                m_orbitPitchTarget = MathUtils.Clamp(m_orbitPitchTarget + m_orbitPitchInput * player.ComponentLocomotion.LookSpeed * t,
                     TankRules.MinimumGunPitch, TankRules.MaximumGunPitch);
-                aim = Vector3.Normalize(horizontalAim) * MathUtils.Cos(pitch) + up * MathUtils.Sin(pitch);
+                aim = Vector3.Normalize(horizontalAim) * MathUtils.Cos(m_orbitPitchTarget) + up * MathUtils.Sin(m_orbitPitchTarget);
             }
             AimTurret(aim, t);
+            m_displayYaw = m_turretYaw;
+            m_displayPitch = m_gunPitch;
             ApplyArticulation();
             Vector3 gunDirection = CalculateGunDirection();
             player.ComponentAimingSights?.ShowAimingSights(CalculateGunPivot(), gunDirection);
             // Fire after the drive integration so the shot-frame recoil cannot be
             // overwritten by the normal throttle/traction pass later in this update.
-            bool wantsFire = TankRules.CanFire(m_fireCooldown, fireRequested, m_body.ImmersionFactor);
+            bool wantsFire = TankRules.CanFire(m_fireCooldown, m_fireRequested, m_body.ImmersionFactor);
             if (wantsFire && CommonLib.WorkType == WorkType.Client)
             {
                 // Clients never create explosive projectiles. Apply immediate local
@@ -259,11 +330,11 @@ namespace SCIEPort.Features.Tanks
             if (CommonLib.WorkType != WorkType.Local)
             {
                 m_networkStateTime += MathUtils.Max(dt, 0f);
-                bool moved = MathUtils.Abs(m_sentYaw - m_turretYaw) > .001f ||
+                bool moved = MathUtils.Abs(TankRules.NormalizeAngle(m_sentYaw - m_turretYaw)) > .001f ||
                     MathUtils.Abs(m_sentPitch - m_gunPitch) > .001f;
                 if (wantsFire || (moved && m_networkStateTime >= .1f) || m_networkStateTime >= 1f)
                 {
-                    QueueTankControl(rider, fire: wantsFire && CommonLib.WorkType == WorkType.Client);
+                    QueueTankControl(player.ComponentRider, fire: wantsFire && CommonLib.WorkType == WorkType.Client);
                     m_networkStateTime = 0f;
                     m_sentYaw = m_turretYaw;
                     m_sentPitch = m_gunPitch;
@@ -348,8 +419,8 @@ namespace SCIEPort.Features.Tanks
             if (m_model.Model == null) return;
             if (m_turretBone == null) m_turretBone = m_model.Model.FindBone("TankTurret", false);
             if (m_gunBone == null) m_gunBone = m_model.Model.FindBone("TankGun", false);
-            if (m_turretBone != null) m_model.SetBoneTransform(m_turretBone.Index, Matrix.CreateRotationY(m_turretYaw));
-            if (m_gunBone != null) m_model.SetBoneTransform(m_gunBone.Index, Matrix.CreateRotationX(m_gunPitch));
+            if (m_turretBone != null) m_model.SetBoneTransform(m_turretBone.Index, Matrix.CreateRotationY(m_displayYaw));
+            if (m_gunBone != null) m_model.SetBoneTransform(m_gunBone.Index, Matrix.CreateRotationX(m_displayPitch));
         }
 
         private Vector3 TurretForward()

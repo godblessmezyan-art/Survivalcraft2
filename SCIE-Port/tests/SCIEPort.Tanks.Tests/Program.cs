@@ -8,6 +8,7 @@ internal static class Program
     {
         CheckAnalogDrive();
         CheckFireButtonLayout();
+        CheckTurretReplication();
         AssertNear(TankRules.GetLongitudinalAcceleration(0f, 1f), TankRules.DriveAcceleration, "forward acceleration");
         AssertNear(TankRules.GetLongitudinalAcceleration(0f, -1f), -TankRules.DriveAcceleration, "reverse acceleration");
         AssertNear(TankRules.GetLongitudinalAcceleration(5f, 0f), -TankRules.CoastDeceleration, "forward coasting");
@@ -28,7 +29,7 @@ internal static class Program
         AssertNear(TankRules.StepHeight, 1.05f, "one-cell smooth rise clearance");
         Assert(TankRules.CanFire(0f, true, 0f), "ready cannon can fire");
         Assert(!TankRules.CanFire(.1f, true, 0f), "cannon cooldown enforced");
-        Assert(!TankRules.CanFire(0f, false, 0f), "cannon requires hit ray");
+        Assert(!TankRules.CanFire(0f, false, 0f), "cannon requires a trigger press");
         Assert(!TankRules.CanFire(0f, true, .8f), "submerged cannon blocked");
         Assert(TankRules.IsNewerSequence(1, 0), "first later control sequence accepted");
         Assert(!TankRules.IsNewerSequence(10, 10), "duplicate control sequence rejected");
@@ -95,7 +96,35 @@ internal static class Program
         var covered = new ArtifactSkillLayout.Rect { X = 0, Y = 0, W = 640, H = 360 };
         var anchor = ArtifactSkillLayout.VehicleLookAnchor(640,360,default,false);
         Assert(!ArtifactSkillLayout.Place(640,360,anchor,new[] { covered },new[] { 76f },false,out _),
-            "a full HUD keeps native tap fallback instead of covering controls");
+            "a full HUD leaves the native controls uncovered");
+    }
+
+    private static void CheckTurretReplication()
+    {
+        const float dt = 1f / 60f;
+        float yaw = 3.1f;
+        float pitch = 0f;
+        TankRules.InterpolateTurret(ref yaw, ref pitch, -3.1f, .3f, 0f);
+        AssertNear(yaw, 3.1f, "paused articulation does not advance");
+        float previousError = TankRules.NormalizeAngle(-3.1f - yaw);
+        for (int frame = 0; frame < 60; frame++)
+        {
+            TankRules.InterpolateTurret(ref yaw, ref pitch, -3.1f, .3f, dt);
+            float error = TankRules.NormalizeAngle(-3.1f - yaw);
+            Assert(error >= 0f && error <= previousError, "replicated yaw takes the short path without overshoot");
+            previousError = error;
+        }
+        AssertNear(yaw, -3.1f, "replicated yaw settles on target");
+        AssertNear(pitch, .3f, "replicated pitch settles on target");
+
+        yaw = pitch = 0f;
+        float coarseYaw = 0f;
+        float coarsePitch = 0f;
+        TankRules.InterpolateTurret(ref coarseYaw, ref coarsePitch, 1f, .4f, .1f);
+        for (int frame = 0; frame < 6; frame++)
+            TankRules.InterpolateTurret(ref yaw, ref pitch, 1f, .4f, dt);
+        AssertNear(yaw, coarseYaw, "yaw smoothing is independent of update frequency");
+        AssertNear(pitch, coarsePitch, "pitch smoothing is independent of update frequency");
     }
 
     private static void CheckMuzzleClearance()

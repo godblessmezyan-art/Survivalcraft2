@@ -1,5 +1,11 @@
 # 测试结果
 
+## 2026-12-06 · T-34 开火与炮塔稳定性
+
+- 根目录及 `SCIE-Port` 两份 `Test-Environment.ps1 -GameDir D:/Games/SCNET-x25.01.17` 通过。目标 `Survivalcraft.exe` SHA-256 为 `3D14B8D698546F13E66FBF49DBCFAC45A2CDDFC97709D738050DF2E1CC74A7AD`。执行 `dotnet build SCIE-Port/src/SCIEPort/SCIEPort.csproj --no-restore -c Release -p:SCNetGameDir=D:/Games/SCNET-x25.01.17 -o SCIE-Port/artifacts/tank-fire-stability/build`，0 警告、0 错误。
+- `Test-TankControls.ps1` 使用固定版窗口组件和 Release DLL，验证独立双指开火、同帧只消费一次、移动或松手不连发、收起时清除未消费输入，以及输入、原生摄像机和炮塔的更新顺序。坦克规则测试验证插值跨越 ±180° 的最短方向、无过冲、帧率一致性、装填与深水门及 216 组炮口净距。`Test-TankModel.ps1` 验证三根原生导入骨骼、三组网格和炮管枢轴。
+- 目标程序集的内存场景验证单人和房主生成炮弹、房主原生包 28 保留驾驶员和炮口、首次命中只排队一次爆炸、普通客户端不创建权威炮弹。Android 7723 真机按键和转炮表现、房主与普通客户端在真实联机中的发射与旁观者同步 **待验证**。
+
 ## 2026-12-06 · 1.15.5 云天幻境模组更新
 
 - 固定 Windows Net_x25.01.17 环境检查、Release 编译、统一包资源和天工绘卷、云天书典等回归通过。使用 `SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir <绝对产物路径>` 构建版本副本。SHA-256 为 `9ECE193C393F6D573234D559F48301007A21532CD9FF5A213855986810A04766`。
