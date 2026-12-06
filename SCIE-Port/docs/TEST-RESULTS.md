@@ -5,6 +5,8 @@
 - Windows 固定 x25.01.17 环境检查和 Release 编译通过。公开 Android APK 和 Windows 客户端均核对了主菜单联机按钮的布局、加载完成入口及原生重启调用，Android 宿主 Newtonsoft.Json 程序集身份与 Windows 一致。
 - Test-UpdateCenter.ps1 -CheckPublicFeeds 通过。通过客户端的发布查询识别 5 个荒野探险家历史包和 1 个新版 APK，离线验证降级、无哈希、错误仓库、错误模组标识及错误 API 会被拒绝，更新成功时旧文件存入备份，其他模组保持原字节。
 - 云天书典独立与目标回归通过 627 和 35,521 项，神器书典、书柜、物品栏、钓鱼和坦克触控规则通过 Windows 离线验证。Android 7723 的触屏入口、更新写盘、自动重启、下载目录和覆盖安装待实测。[功能与发行约定](UPDATE-CENTER.md)
+- 按用户要求执行完整打包 `SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir SCIE-Port/artifacts/update-center-1.15.3`，编译及包内校验通过。补齐家居离线测试的宫殿规则依赖，并从目标 Content.scpak 复核和登记原生熔炉模板。调整宫殿薄饰件倒角和弯曲饰条的截面方向，148 款、1,184 个构件状态及整宫导入回归通过。
+- 主包与版本副本均为 14,133,823 字节、274 条目，SHA-256 为 `C930A5549B01D127F69F9BDB2D040340C82D5EB700EC2C69E1ADB059100ABAF0`。包内只有 `SCIEPort.dll`，与 Release DLL 同字节，SHA-256 为 `EF7A07DD2B241EA169B160BC1F07B8D8F45D29248CF9E32B7CB3D2B34C86FA3F`。包内实查更新中心、云天书典、书柜、钓鱼、坦克的运行类型，并通过更新器对实际安装包的包名、版本和 API 校验。
 
 ## 2026-12-03 · 1.15.2 坦克攻击、模型与驾驶
 

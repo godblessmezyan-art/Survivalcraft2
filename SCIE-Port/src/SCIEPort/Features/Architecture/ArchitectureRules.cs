@@ -4,10 +4,11 @@ namespace SCIEPort.Features.Architecture
     internal static class ArchitectureRules
     {
         internal const int Roof = 1014, Timber = 1015, Window = 1016, Lantern = 1017, Tea = 1018, Garden = 1019, Telescope = 1020;
+        private const string LightingControllerType = "AzureLightingControllerBlock";
         internal static readonly string[] Types = {
             "AncientRoofBlock", "AncientTimberBlock", "AncientWindowBlock", "AncientLanternBlock", "AncientTeaBlock", "AncientGardenBlock", "AncientTelescopeBlock",
             "AzureBedBlock", "AzureRoofBlock", "AzureFinialBlock", "AzureStoneworkBlock", "AzureGlazingBlock", "AzureSalonBlock", "AzureBotanicalBlock",
-            "AzureLightingBlock", "AzureCabinetryBlock", "AzureCanopyBlock", "AzureStairBlock", "AzureLightingControllerBlock"
+            "AzureLightingBlock", "AzureCabinetryBlock", "AzureCanopyBlock", "AzureStairBlock", LightingControllerType
         };
         private static readonly string[][] Names = {
             new[] { "叠瓦坡面", "屋脊", "平檐", "翘檐", "转角檐", "封边坡面" },
@@ -20,7 +21,7 @@ namespace SCIEPort.Features.Architecture
         };
         internal static int Id(string type)
         {
-            if (type == nameof(AzureLightingControllerBlock)) return AzureArchitecture.Controller;
+            if (type == LightingControllerType) return AzureArchitecture.Controller;
             for (int i = 0; i < Types.Length; i++)
                 if (Types[i] == type) return i < Names.Length ? Roof + i : AzureArchitecture.Bed + i - Names.Length;
             return -1;

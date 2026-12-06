@@ -326,8 +326,10 @@ namespace SCIEPort.Features.Architecture
                 {
                     float inset=j==0||j==3?r*.45f:0, y=j==0?lo.Y:j==1?lo.Y+r:j==2?hi.Y-r:hi.Y;
                     float x0=lo.X+inset,x1=hi.X-inset,z0=lo.Z+inset,z1=hi.Z-inset;
-                    rings[j]=new[]{P(x0+r,y,z0),P(x1-r,y,z0),P(x1,y,z0+r),P(x1,y,z1-r),
-                        P(x1-r,y,z1),P(x0+r,y,z1),P(x0,y,z1-r),P(x0,y,z0+r)};
+                    // The inset rings must leave space between opposite corner cuts on thin trim.
+                    float corner=r-inset;
+                    rings[j]=new[]{P(x0+corner,y,z0),P(x1-corner,y,z0),P(x1,y,z0+corner),P(x1,y,z1-corner),
+                        P(x1-corner,y,z1),P(x0+corner,y,z1),P(x0,y,z1-corner),P(x0,y,z0+corner)};
                 }
                 Vector3 center=(lo+hi)*.5f;
                 for(int i=0;i<8;i++)
@@ -368,10 +370,15 @@ namespace SCIEPort.Features.Architecture
             {
                 // Low-sided continuous sweep: shared joins, no stacked capped cylinders.
                 var rings=new Vector3[points.Length][];
+                Vector3 u = Vector3.Zero;
                 for(int i=0;i<points.Length;i++)
                 {
                     Vector3 axis=points[Math.Min(i+1,points.Length-1)]-points[Math.Max(0,i-1)]; axis/=axis.Length();
-                    Vector3 u=Vector3.Cross(axis,Math.Abs(axis.Y)>.9f?Vector3.UnitX:Vector3.UnitY); u/=u.Length();
+                    // Carry the ring axis along the curve so successive rings retain their vertex order.
+                    u -= axis * Vector3.Dot(u, axis);
+                    if (u.LengthSquared() < .000001f)
+                        u = Vector3.Cross(axis, Math.Abs(axis.Y) > .9f ? Vector3.UnitX : Vector3.UnitY);
+                    u /= u.Length();
                     Vector3 v=Vector3.Cross(axis,u); rings[i]=new Vector3[6];
                     for(int j=0;j<6;j++) rings[i][j]=points[i]+radius*(u*(float)Math.Cos(j*MathUtils.PI/3)+v*(float)Math.Sin(j*MathUtils.PI/3));
                 }
