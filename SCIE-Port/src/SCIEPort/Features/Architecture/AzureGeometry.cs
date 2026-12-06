@@ -511,38 +511,31 @@ namespace SCIEPort.Features.Architecture
 
         private static void AzurePlant(Builder b, int v)
         {
-            bool hanging = v == 2 || v == 3;
-            float soil = v < 2 ? .32f : v == 2 ? .48f : v == 3 ? .92f : .29f;
-            if (v < 2)
+            if (v == 0 || v == 1 || v == 2 || v == 4 || v == 6)
             {
-                b.Box(.04f,0,.20f,.96f,soil,.80f,Ivory);
-                b.Box(.02f,soil-.065f,.17f,.98f,soil,.83f,Gold,false);
-                b.Box(.11f,soil-.01f,.28f,.89f,soil+.022f,.72f,Walnut,false);
+                b.GreenhousePlant(v);
+                return;
             }
-            else if (v != 3 && v != 5)
+            bool vine = v == 3;
+            float soil = vine ? .92f : .29f;
+            if (vine)
+                b.Beam(P(.48f,.988f,.68f),P(.50f,.16f,.50f),.026f,Foliage,false);
+            if (v == 7)
             {
-                b.Cylinder(P(.5f,v == 2 ? .22f : .015f,.5f),P(.5f,soil,.5f),.17f,.28f,Ivory,!hanging);
+                b.Cylinder(P(.5f,.015f,.5f),P(.5f,soil,.5f),.17f,.28f,Ivory);
                 b.Cylinder(P(.5f,soil-.052f,.5f),P(.5f,soil+.008f,.5f),.29f,.29f,Gold,false);
             }
-            if (v == 2)
-            {
-                b.Cylinder(P(.5f,.88f,.5f),P(.5f,1,.5f),.065f,.103f,Gold,false);
-                for (int s = -1; s <= 1; s += 2)
-                    b.Beam(P(.5f+s*.24f,.46f,.5f),P(.5f,.91f,.5f),.023f,ShadowGold,false);
-            }
-            if (v == 3)
-                b.Beam(P(.48f,.988f,.68f),P(.50f,.16f,.50f),.026f,Foliage,false);
             for (int i = 0; i < 7; i++)
             {
                 float x = .19f + (i * 13 % 59) / 100f, z = .29f + (i * 19 % 39) / 100f;
-                float y = v == 3 ? .16f + i * .09f : soil + .15f + (i % 3) * .055f;
+                float y = vine ? .16f + i * .09f : soil + .15f + (i % 3) * .055f;
                 b.Beam(P(.5f,soil,.54f),P(x,y,z),.021f,Foliage,false);
                 b.Box(x-.087f,y-.047f,z-.056f,x+.081f,y+.005f,z+.060f,Foliage,false);
-                if (v < 2 || v == 3)
+                if (vine)
                     RoseCluster(b,x,y,z);
-                else if (v != 6)
+                else
                 {
-                    Color petal = i % 3 == 0 ? Ivory : v == 1 || v == 5 ? Rose : Raspberry;
+                    Color petal = i % 3 == 0 ? Ivory : v == 5 ? Rose : Raspberry;
                     b.Box(x-.049f,y,z-.047f,x+.049f,y+.075f,z+.047f,petal,false);
                     b.Box(x-.075f,y+.019f,z-.023f,x+.075f,y+.063f,z+.023f,Rose,false);
                     b.Box(x-.018f,y+.071f,z-.018f,x+.018f,y+.088f,z+.018f,BrightGold,false);

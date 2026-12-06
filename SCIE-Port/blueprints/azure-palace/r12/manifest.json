@@ -1,0 +1,316 @@
+{
+  "baseline": "R11",
+  "baselineSha256": "f8204888f8a6c124b124924bd97477686e3e455f76ea86f014f809d2bcc0fa4d",
+  "requires": "荒野探险家 1.15.8",
+  "placementAnchor": [
+    20,
+    0,
+    -2
+  ],
+  "clearObstructions": false,
+  "whole": {
+    "file": "azure-fairy-palace-r12.json",
+    "origin": [
+      0,
+      0,
+      0
+    ],
+    "size": [
+      41,
+      45,
+      41
+    ],
+    "cells": 10000,
+    "sha256": "4405d1481390026ea9fc95098cd0c94e27d91b0758f682dd0acdf2021db8d31e"
+  },
+  "additions": {
+    "file": "azure-palace-r11-to-r12-additions.json",
+    "origin": [
+      5,
+      4,
+      32
+    ],
+    "size": [
+      6,
+      1,
+      5
+    ],
+    "cells": 7,
+    "sha256": "f88231817e6375528da18df1aaa939042ee0af83f4bc006eb10ecd2735c4751a"
+  },
+  "operations": [
+    {
+      "xyz": [
+        6,
+        4,
+        37
+      ],
+      "purpose": "挪入连续花床",
+      "old": {
+        "key": "AzureBotanicalBlock",
+        "f": "detail",
+        "d": 8
+      },
+      "new": null
+    },
+    {
+      "xyz": [
+        5,
+        4,
+        35
+      ],
+      "purpose": "沿花床长边接入成簇花槽",
+      "old": null,
+      "new": {
+        "key": "AzureBotanicalBlock",
+        "f": "detail",
+        "d": 9
+      }
+    },
+    {
+      "xyz": [
+        10,
+        4,
+        37
+      ],
+      "purpose": "挪入连续花床",
+      "old": {
+        "key": "AzureBotanicalBlock",
+        "f": "detail",
+        "d": 8
+      },
+      "new": null
+    },
+    {
+      "xyz": [
+        10,
+        4,
+        35
+      ],
+      "purpose": "沿花床长边接入成簇花槽",
+      "old": null,
+      "new": {
+        "key": "AzureBotanicalBlock",
+        "f": "detail",
+        "d": 1
+      }
+    },
+    {
+      "xyz": [
+        12,
+        4,
+        37
+      ],
+      "purpose": "挪入连续花床",
+      "old": {
+        "key": "AzureBotanicalBlock",
+        "f": "detail",
+        "d": 0
+      },
+      "new": null
+    },
+    {
+      "xyz": [
+        10,
+        4,
+        36
+      ],
+      "purpose": "沿花床长边接入成簇花槽",
+      "old": null,
+      "new": {
+        "key": "AzureBotanicalBlock",
+        "f": "detail",
+        "d": 9
+      }
+    },
+    {
+      "xyz": [
+        6,
+        4,
+        35
+      ],
+      "purpose": "左花床蓝紫绣球",
+      "old": {
+        "key": "AzureBotanicalBlock",
+        "f": "detail",
+        "d": 48
+      },
+      "new": {
+        "key": "AzureBotanicalBlock",
+        "f": "detail",
+        "d": 32
+      }
+    },
+    {
+      "xyz": [
+        11,
+        4,
+        34
+      ],
+      "purpose": "把绣球移到右侧花床入口",
+      "old": {
+        "key": "AzureBotanicalBlock",
+        "f": "detail",
+        "d": 48
+      },
+      "new": null
+    },
+    {
+      "xyz": [
+        10,
+        4,
+        33
+      ],
+      "purpose": "右花床入口蓝紫绣球",
+      "old": null,
+      "new": {
+        "key": "AzureBotanicalBlock",
+        "f": "detail",
+        "d": 32
+      }
+    },
+    {
+      "xyz": [
+        3,
+        6,
+        36
+      ],
+      "purpose": "清出墙面浮雕",
+      "old": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 88
+      },
+      "new": null
+    },
+    {
+      "xyz": [
+        5,
+        6,
+        37
+      ],
+      "purpose": "清出墙面浮雕",
+      "old": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 88
+      },
+      "new": null
+    },
+    {
+      "xyz": [
+        11,
+        6,
+        37
+      ],
+      "purpose": "清出墙面浮雕",
+      "old": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 88
+      },
+      "new": null
+    },
+    {
+      "xyz": [
+        5,
+        4,
+        32
+      ],
+      "purpose": "向楼梯前延长连排花槽",
+      "old": null,
+      "new": {
+        "key": "AzureBotanicalBlock",
+        "f": "detail",
+        "d": 9
+      }
+    },
+    {
+      "xyz": [
+        5,
+        4,
+        33
+      ],
+      "purpose": "向楼梯前延长连排花槽",
+      "old": null,
+      "new": {
+        "key": "AzureBotanicalBlock",
+        "f": "detail",
+        "d": 1
+      }
+    },
+    {
+      "xyz": [
+        10,
+        4,
+        32
+      ],
+      "purpose": "向楼梯前延长连排花槽",
+      "old": null,
+      "new": {
+        "key": "AzureBotanicalBlock",
+        "f": "detail",
+        "d": 1
+      }
+    },
+    {
+      "xyz": [
+        8,
+        4,
+        37
+      ],
+      "purpose": "窗下奶油玫瑰",
+      "old": {
+        "key": "AzureBotanicalBlock",
+        "f": "detail",
+        "d": 0
+      },
+      "new": {
+        "key": "AzureBotanicalBlock",
+        "f": "detail",
+        "d": 8
+      }
+    },
+    {
+      "xyz": [
+        5,
+        4,
+        36
+      ],
+      "purpose": "花槽长轴与花床对齐",
+      "old": {
+        "key": "AzureBotanicalBlock",
+        "f": "detail",
+        "d": 0
+      },
+      "new": {
+        "key": "AzureBotanicalBlock",
+        "f": "detail",
+        "d": 1
+      }
+    },
+    {
+      "xyz": [
+        10,
+        4,
+        34
+      ],
+      "purpose": "花槽长轴与花床对齐",
+      "old": {
+        "key": "AzureBotanicalBlock",
+        "f": "detail",
+        "d": 8
+      },
+      "new": {
+        "key": "AzureBotanicalBlock",
+        "f": "detail",
+        "d": 9
+      }
+    }
+  ],
+  "checks": {
+    "walkingGoals": 99,
+    "reachedSurfaces": 2014,
+    "doorRoots": 14
+  }
+}
