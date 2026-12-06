@@ -1,0 +1,51 @@
+{
+  "status": "published_and_download_verified",
+  "verifiedDate": "2026-12-07",
+  "buildCommit": "ef0838b937a7ee5532c8c7b8cbbcaa895e7e2e51",
+  "modRequirement": "荒野探险家 1.15.7",
+  "validator": "SCIEPort.BlueprintImportService + material capability catalog",
+  "android7723": "待验证",
+  "liveMultiplayer": "待验证",
+  "items": [
+    {
+      "file": "azure-fairy-palace-r10.json",
+      "blockCount": 9996,
+      "byteLength": 562477,
+      "size": {
+        "y": 45,
+        "z": 41,
+        "x": 41
+      },
+      "modDllSha256": "639319a36ee76a16d969002244984dbbde089136fda5414768118613633dfadf",
+      "id": "800858d3-40c5-4893-9316-988997a65e9b",
+      "revision": 10,
+      "name": "蔚蓝童话宫殿 · R10 开合窗帘（需 1.15.7）",
+      "sha256": "3dbe82df146552120828590d5085f5578fb70a5af5d88527250347a43cc359d1",
+      "downloadUrl": "https://wxhappylife.top/digital-study/api/game-blueprints/v1/blueprints/800858d3-40c5-4893-9316-988997a65e9b/json?revision=10",
+      "pageUrl": "https://wxhappylife.top/digital-study/index.html#blueprints",
+      "status": "published",
+      "publicDownloadVerified": true,
+      "modVersion": "1.15.7.0"
+    },
+    {
+      "file": "azure-palace-r9-to-r10-additions.json",
+      "blockCount": 43,
+      "byteLength": 2995,
+      "size": {
+        "y": 24,
+        "z": 28,
+        "x": 27
+      },
+      "modDllSha256": "639319a36ee76a16d969002244984dbbde089136fda5414768118613633dfadf",
+      "id": "ce20beba-be99-427f-b5e9-7a2b212eb67d",
+      "revision": 1,
+      "name": "蔚蓝童话宫殿 · R9 至 R10 空格增量（需 1.15.7）",
+      "sha256": "d62539b2cf4c0a939094245862c8e297e70b262ec28f9acee7b1b1df76554aee",
+      "downloadUrl": "https://wxhappylife.top/digital-study/api/game-blueprints/v1/blueprints/ce20beba-be99-427f-b5e9-7a2b212eb67d/json?revision=1",
+      "pageUrl": "https://wxhappylife.top/digital-study/index.html#blueprints",
+      "status": "published",
+      "publicDownloadVerified": true,
+      "modVersion": "1.15.7.0"
+    }
+  ]
+}

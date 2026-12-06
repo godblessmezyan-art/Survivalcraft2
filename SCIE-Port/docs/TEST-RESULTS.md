@@ -1,5 +1,11 @@
 # 测试结果
 
+## 2026-12-07 · 1.15.7 预发布
+
+- 使用 `ef0838b937a7ee5532c8c7b8cbbcaa895e7e2e51` 的源码快照执行 `SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir <产物目录>`。完整 Release、环境、原生夹具及包内容回归通过。统一包 274 个条目，与 1.15.6 相比只有 DLL、版本元数据及蔚蓝方块 CSV 的字节变化。
+- 统一包及版本副本均为 14,137,702 字节，SHA-256 为 `b80dd26e7d8b9862dcf1c71106d3ff18b39a58d1759c5138a7384c6e22b78ccd`。云天幻境目录标为预发布，公开文件完成下载和 SHA-256 回读。用公开 1.15.6 中的真实更新器在隔离目录发现、下载和替换 1.15.7，旧包备份与原件同字节。[公开安装包](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.15.7/netmod)
+- 使用包内 DLL 的真实导入器与材料表复核 9,996 格整合版、43 格增量。数字书房整合版原条目修订到 10，增量为独立条目。两份公开目录、详情、修订及下载字节与验证文件一致。R9 加空格增量与 3 格手动替换可逐格重建 R10。[发布回执](../blueprints/azure-palace/r10/publication.json)
+
 ## 2026-12-06 · 1.15.7 蔚蓝宫殿开合窗帘
 
 - `scripts/Test-Environment.ps1 -GameDir D:/Games/SCNET-x25.01.17` 通过，固定目标 Windows 程序集哈希匹配。Release 程序集和天工绘卷目标夹具编译通过。

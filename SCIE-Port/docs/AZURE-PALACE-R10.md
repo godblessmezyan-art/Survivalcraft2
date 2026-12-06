@@ -28,6 +28,8 @@ R10 对应荒野探险家 1.15.7，固定目标 `Net_x25.01.17`。整合版 **9,
 
 [坐标与指纹](../blueprints/azure-palace/r10/manifest.json) · [可复现生成器](../scripts/Export-AzurePalaceR10.py)
 
+[云天幻境 1.15.7 预发布](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.15.7/netmod) · [数字书房 R10 整合版](https://wxhappylife.top/digital-study/api/game-blueprints/v1/blueprints/800858d3-40c5-4893-9316-988997a65e9b/json?revision=10) · [R9 至 R10 空格增量](https://wxhappylife.top/digital-study/api/game-blueprints/v1/blueprints/ce20beba-be99-427f-b5e9-7a2b212eb67d/json?revision=1) · [发布回执](../blueprints/azure-palace/r10/publication.json)
+
 ## 验证
 
 原生目标下的 DATA、闭合网格、触点与联机包往返，以及 R10 的导入、24 个施工组合、187 处原生支撑和取消、回滚、撤销夹具通过。Android 上的实际点按、进出世界后保留状态、屏幕观感和真实房间同步待验证。[测试记录](TEST-RESULTS.md)
