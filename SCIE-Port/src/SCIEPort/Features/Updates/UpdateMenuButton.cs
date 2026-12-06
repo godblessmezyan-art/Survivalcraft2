@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Engine;
@@ -57,7 +56,7 @@ namespace SCIEPort.Features.Updates
             if (explorer == null)
                 Notice("找不到已安装的荒野探险家包");
             else
-                CheckMod(explorer, ReleaseUpdates.ExplorerRepo);
+                CheckMod(explorer);
         }
 
         private static void SelectOtherMod()
@@ -71,7 +70,13 @@ namespace SCIEPort.Features.Updates
             }
             ShowList("其他模组", installed, mod => (mod.modInfo.Name ?? mod.modInfo.PackageName) +
                 "  " + mod.modInfo.Version, mod =>
-                    EnterRepository(ReleaseUpdates.Repository(mod.modInfo.Link), source => CheckMod(mod, source)));
+                Select("发布源", new[] { ReleaseUpdates.CloudRealmName, "其他发布源" }, source =>
+                {
+                    if (source == ReleaseUpdates.CloudRealmName)
+                        CheckMod(mod);
+                    else
+                        EnterRepository(ReleaseUpdates.Repository(mod.modInfo.Link), repository => CheckMod(mod, repository));
+                }));
         }
 
         private static List<ModEntity> InstalledMods()
@@ -87,11 +92,11 @@ namespace SCIEPort.Features.Updates
             return result;
         }
 
-        private static async void CheckMod(ModEntity mod, string repository)
+        private static async void CheckMod(ModEntity mod, string repository = null)
         {
             string package = mod.modInfo.PackageName ?? "";
             Version version = ReleaseUpdates.ReadVersion(mod.modInfo.Version);
-            if (!Regex.IsMatch(package, @"\A[A-Za-z0-9][A-Za-z0-9._-]{0,127}\z") || version == null)
+            if (!ReleaseUpdates.IsPackageName(package) || version == null)
             {
                 Notice("无法识别已安装模组的标识或版本");
                 return;
@@ -104,17 +109,20 @@ namespace SCIEPort.Features.Updates
                 return;
             }
 
+            string source = repository ?? ReleaseUpdates.CloudRealmName;
             await Run("检查更新…", TimeSpan.FromSeconds(30),
-                token => ReleaseUpdates.CheckAsync(repository, version, false, explorer, token),
+                token => repository == null
+                    ? ReleaseUpdates.CheckCloudAsync(package, version, ModsManager.APIVersion, ModsManager.SCVersion, token)
+                    : ReleaseUpdates.CheckAsync(repository, version, false, false, token),
                 assets =>
                 {
                     if (assets.Count == 0)
                         Notice("未找到可用的新版本");
                     else if (explorer)
-                        ConfirmMod(mod, repository, package, version, assets[0]);
+                        ConfirmMod(mod, source, package, version, assets[0]);
                     else
                         ShowList("选择更新包", assets, asset => asset.ToString(),
-                            asset => ConfirmMod(mod, repository, package, version, asset));
+                            asset => ConfirmMod(mod, source, package, version, asset));
                 });
         }
 
@@ -207,7 +215,7 @@ namespace SCIEPort.Features.Updates
                     try { installer.OpenDownloads(); }
                     catch (Exception error)
                     {
-                        Log.Warning("[SCIEPort] Could not open system downloads: " + error.GetBaseException().Message);
+                        Log.Warning("[SCIEPort] Could not open system downloads: " + Innermost(error).Message);
                         Notice("请在文件管理器的 Download 目录打开\n" + file);
                     }
                 }));
@@ -264,9 +272,16 @@ namespace SCIEPort.Features.Updates
             running = false;
         }
 
+        private static Exception Innermost(Exception error)
+        {
+            while (error.InnerException != null)
+                error = error.InnerException;
+            return error;
+        }
+
         private static void PresentError(Exception error)
         {
-            Exception cause = error.GetBaseException();
+            Exception cause = Innermost(error);
             // HTTP exceptions may contain private CDN URL query parameters.
             if (cause is OperationCanceledException)
                 Notice("更新请求超时");

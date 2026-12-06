@@ -23,15 +23,21 @@ namespace SCIEPort.Features.Updates
         internal long Size;
         internal Uri Download;
         internal bool Preview;
+        internal bool FromCloudRealm;
         public override string ToString() => Name + (Preview ? "（预发布）" : "");
     }
 
     internal static class ReleaseUpdates
     {
-        internal const string ExplorerRepo = "godblessmezyan-art/Survivalcraft2";
         internal const string GameRepo = "survivalcraft-net/survivalcraft-net";
+        internal const string CloudRealmName = "云天幻境";
+        private const string CloudRealmHost = "wxhappylife.top";
+        private const string CloudRealmPath = "/digital-study/api/game-mods/v1/releases";
+        private const long CloudModLimit = 24L * 1024 * 1024;
         internal const long ModLimit = 256L * 1024 * 1024;
         internal const long GameLimit = 512L * 1024 * 1024;
+        private static readonly Regex GameTag = new Regex(@"\A[xX]([0-9]+(?:\.[0-9]+){2,3})\z");
+        private static readonly Regex ModTag = new Regex(@"(?:\A|[-_])[vV]?([0-9]+(?:\.[0-9]+){1,3})\z");
 
         internal static string Repository(string input)
         {
@@ -84,6 +90,63 @@ namespace SCIEPort.Features.Updates
             }
         }
 
+        internal static bool IsPackageName(string name) =>
+            Regex.IsMatch(name ?? "", @"\A[A-Za-z0-9][A-Za-z0-9._-]{0,127}\z");
+
+        internal static async Task<List<ReleaseAsset>> CheckCloudAsync(string package, Version installed,
+            string apiVersion, string scVersion, CancellationToken token)
+        {
+            if (!IsPackageName(package)) throw new InvalidDataException("模组标识无效");
+            var endpoint = new Uri("https://" + CloudRealmHost + CloudRealmPath + "?packageName=" + Uri.EscapeDataString(package));
+            using (var client = CreateClient())
+            using (HttpResponseMessage response = await GetCloudAsync(client, endpoint, token).ConfigureAwait(false))
+            using (Stream input = await response.Content.ReadAsStreamAsync().ConfigureAwait(false))
+            using (var bytes = new MemoryStream())
+            {
+                await CopyAsync(input, bytes, 2 * 1024 * 1024, token).ConfigureAwait(false);
+                using (var reader = new JsonTextReader(new StringReader(Encoding.UTF8.GetString(bytes.ToArray()))))
+                {
+                    reader.MaxDepth = 12;
+                    var feed = JObject.Load(reader, new JsonLoadSettings
+                    {
+                        DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error
+                    });
+                    return FindCloudAssets(feed, package, installed, apiVersion, scVersion);
+                }
+            }
+        }
+
+        internal static List<ReleaseAsset> FindCloudAssets(JObject feed, string package, Version installed,
+            string apiVersion, string scVersion)
+        {
+            if (!IsPackageName(package) || !(feed["releases"] is JArray releases))
+                throw new InvalidDataException("云天幻境版本清单无效");
+            var result = new List<ReleaseAsset>();
+            var seen = new HashSet<Version>();
+            foreach (JToken token in releases)
+            {
+                if (!(token is JObject release) || (string)release["packageName"] != package ||
+                    (string)release["apiVersion"] != apiVersion || (string)release["scVersion"] != scVersion)
+                    continue;
+                string rawVersion = (string)release["version"] ?? "";
+                Version version = ReadVersion(rawVersion);
+                string name = (string)release["filename"] ?? "";
+                string digest = (string)release["sha256"] ?? "";
+                long size = (long?)release["size"] ?? 0;
+                if (version == null || version <= installed ||
+                    !Regex.IsMatch(rawVersion, @"\A[0-9]+(?:\.[0-9]+){1,3}\z") ||
+                    !name.EndsWith(".netmod", StringComparison.OrdinalIgnoreCase) || name.Length > 180 ||
+                    !Regex.IsMatch(digest, @"\A[a-fA-F0-9]{64}\z") || size <= 0 || size >= CloudModLimit ||
+                    !seen.Add(version))
+                    continue;
+                var url = new Uri("https://" + CloudRealmHost + CloudRealmPath + "/" + package + "/" + rawVersion + "/netmod");
+                result.Add(new ReleaseAsset { Version = version, Name = name, Digest = digest, Size = size,
+                    Download = url, Preview = (bool?)release["preview"] == true, FromCloudRealm = true });
+            }
+            result.Sort((a, b) => b.Version.CompareTo(a.Version));
+            return result;
+        }
+
         internal static List<ReleaseAsset> FindAssets(JArray releases, string repository, Version installed,
             bool game, bool explorer)
         {
@@ -95,9 +158,7 @@ namespace SCIEPort.Features.Updates
                 string tag = (string)release["tag_name"] ?? "";
                 if (explorer && !tag.StartsWith("wilderness-explorer-v", StringComparison.OrdinalIgnoreCase))
                     continue;
-                Match match = Regex.Match(tag, game
-                    ? @"\A[xX]([0-9]+(?:\.[0-9]+){2,3})\z"
-                    : @"(?:\A|[-_])[vV]?([0-9]+(?:\.[0-9]+){1,3})\z");
+                Match match = (game ? GameTag : ModTag).Match(tag);
                 Version version = match.Success ? ReadVersion(match.Groups[1].Value) : null;
                 if (version == null || version <= installed || !(release["assets"] is JArray assets))
                     continue;
@@ -142,21 +203,21 @@ namespace SCIEPort.Features.Updates
         internal static async Task DownloadAsync(ReleaseAsset asset, string path, CancellationToken token)
         {
             using (var client = CreateClient())
-            using (HttpResponseMessage response = await GetAsync(client, asset.Download, true, token).ConfigureAwait(false))
+            using (HttpResponseMessage response = await (asset.FromCloudRealm
+                ? GetCloudAsync(client, asset.Download, token)
+                : GetAsync(client, asset.Download, true, token)).ConfigureAwait(false))
             using (Stream input = await response.Content.ReadAsStreamAsync().ConfigureAwait(false))
             using (var output = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            {
-                long count = await CopyAsync(input, output, asset.Size, token).ConfigureAwait(false);
-                if (count != asset.Size)
-                    throw new InvalidDataException("下载文件大小不符");
-                output.Flush();
-            }
-            using (FileStream input = File.OpenRead(path))
             using (SHA256 sha = SHA256.Create())
             {
-                string hash = BitConverter.ToString(sha.ComputeHash(input)).Replace("-", "");
+                long count = await CopyAsync(input, output, asset.Size, token, sha).ConfigureAwait(false);
+                if (count != asset.Size)
+                    throw new InvalidDataException("下载文件大小不符");
+                sha.TransformFinalBlock(new byte[0], 0, 0);
+                string hash = BitConverter.ToString(sha.Hash).Replace("-", "");
                 if (!string.Equals(hash, asset.Digest, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidDataException("下载文件校验失败");
+                output.Flush();
             }
         }
 
@@ -165,6 +226,20 @@ namespace SCIEPort.Features.Updates
             var client = new HttpClient(HttpHandlerPolicy.Create());
             client.DefaultRequestHeaders.Add("User-Agent", "SCIEPort-UpdateCenter");
             return client;
+        }
+
+        private static async Task<HttpResponseMessage> GetCloudAsync(HttpClient client, Uri url, CancellationToken token)
+        {
+            if (!TrustedHttps(url, CloudRealmHost) ||
+                !(url.AbsolutePath == CloudRealmPath || url.AbsolutePath.StartsWith(CloudRealmPath + "/", StringComparison.Ordinal)))
+                throw new InvalidDataException("云天幻境发布源地址无效");
+            HttpResponseMessage response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, token)
+                .ConfigureAwait(false);
+            if (response.IsSuccessStatusCode)
+                return response;
+            int status = (int)response.StatusCode;
+            response.Dispose();
+            throw new HttpRequestException("云天幻境请求失败（HTTP " + status.ToString(CultureInfo.InvariantCulture) + "）");
         }
 
         private static async Task<HttpResponseMessage> GetAsync(HttpClient client, Uri url, bool download,
@@ -197,7 +272,8 @@ namespace SCIEPort.Features.Updates
             url.IsDefaultPort && url.UserInfo.Length == 0 && url.Fragment.Length == 0 &&
             string.Equals(url.Host, host, StringComparison.OrdinalIgnoreCase);
 
-        private static async Task<long> CopyAsync(Stream input, Stream output, long limit, CancellationToken token)
+        private static async Task<long> CopyAsync(Stream input, Stream output, long limit, CancellationToken token,
+            HashAlgorithm hash = null)
         {
             var buffer = new byte[64 * 1024];
             long total = 0;
@@ -207,6 +283,7 @@ namespace SCIEPort.Features.Updates
                 total += count;
                 if (total > limit)
                     throw new InvalidDataException("文件超过下载限制");
+                hash?.TransformBlock(buffer, 0, count, buffer, 0);
                 await output.WriteAsync(buffer, 0, count, token).ConfigureAwait(false);
             }
             return total;

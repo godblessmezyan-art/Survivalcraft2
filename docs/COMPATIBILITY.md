@@ -1,5 +1,9 @@
 # 兼容性矩阵
 
+## 荒野探险家 1.15.5 · 云天幻境更新源
+
+固定目标 Net_x25.01.17。安装包检查、同域版本筛选、SHA-256 与备份的 Windows 验证 **已确认**。Android 7723 游戏内下载和重启 **待验证**。[更新中心](../SCIE-Port/docs/UPDATE-CENTER.md)
+
 ## 荒野探险家 1.15.4 · 天工绘卷施工提速
 
 固定目标 Net_x25.01.17。Windows Release、原生重算状态下的施工与撤销、包 7 联机同步夹具 **已确认**。Android 7723 和真实联机 **待验证**。[测试记录](../SCIE-Port/docs/TEST-RESULTS.md)

@@ -56,6 +56,44 @@ try {
     $missing = [Newtonsoft.Json.Linq.JArray]::Parse(($json -replace ('sha256:' + ('a' * 64)), ''))
     Verify ($find.Invoke($null, @($missing, 'owner/repo', $current, $false, $true))).Count 0 'require SHA-256'
 
+    $cloudFind = $release.GetMethod('FindCloudAssets', $flags)
+    $cloudPackage = @{ packageName='SCIEPort'; version='1.15.5'; filename='WildernessExplorer-1.15.5.netmod'
+        size=100; sha256=('a' * 64); apiVersion='1.42'; scVersion='2.4.10.6'; preview=$true
+        url='https://other.example/unsafe.netmod' }
+    $cloudFeed = [Newtonsoft.Json.Linq.JObject]::Parse((@{ releases=@(
+        $cloudPackage
+        $cloudPackage
+        @{ packageName='OtherMod'; version='2.0'; filename='Other.netmod'; size=100; sha256=('b' * 64); apiVersion='1.42'; scVersion='2.4.10.6' }
+    ) } | ConvertTo-Json -Depth 5))
+    $cloud = $cloudFind.Invoke($null, @($cloudFeed, 'SCIEPort', $current, '1.42', '2.4.10.6'))
+    Verify $cloud.Count 1 'cloud deduplicates and binds package identity'
+    $assetFlags = [Reflection.BindingFlags]'Instance,NonPublic'
+    $cloudAsset = $cloud[0]
+    $download = $cloudAsset.GetType().GetField('Download', $assetFlags).GetValue($cloudAsset)
+    Verify $download.AbsoluteUri 'https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.15.5/netmod' 'cloud download route'
+    Verify ($cloudAsset.GetType().GetField('Preview', $assetFlags).GetValue($cloudAsset)) $true 'cloud prerelease label'
+    Verify ($cloudFind.Invoke($null, @($cloudFeed, 'SCIEPort', [version]'1.15.5.0', '1.42', '2.4.10.6'))).Count 0 'cloud no downgrade'
+    Verify ($cloudFind.Invoke($null, @($cloudFeed, 'SCIEPort', $current, '1.43', '2.4.10.6'))).Count 0 'cloud filters game API'
+    $cloudPackage.sha256 = ''
+    $cloudMissing = [Newtonsoft.Json.Linq.JObject]::Parse((@{ releases=@($cloudPackage) } | ConvertTo-Json -Depth 5))
+    Verify ($cloudFind.Invoke($null, @($cloudMissing, 'SCIEPort', $current, '1.42', '2.4.10.6'))).Count 0 'cloud requires SHA-256'
+
+    $payload = New-Object byte[] 131079
+    ([Random]::new(24)).NextBytes($payload)
+    $inputStream = [IO.MemoryStream]::new($payload)
+    $outputStream = [IO.MemoryStream]::new()
+    $hasher = [Security.Cryptography.SHA256]::Create()
+    $expectedHasher = [Security.Cryptography.SHA256]::Create()
+    try {
+        $copy = $release.GetMethod('CopyAsync', $flags)
+        $count = $copy.Invoke($null, @($inputStream, $outputStream, [long]$payload.Length, [Threading.CancellationToken]::None, $hasher)).GetAwaiter().GetResult()
+        $null = $hasher.TransformFinalBlock([byte[]]@(), 0, 0)
+        Verify $count $payload.Length 'download byte count'
+        Verify ([Convert]::ToBase64String($hasher.Hash)) ([Convert]::ToBase64String($expectedHasher.ComputeHash($payload))) 'streaming download SHA-256'
+        Verify ([Convert]::ToBase64String($outputStream.ToArray())) ([Convert]::ToBase64String($payload)) 'download retains package bytes'
+    }
+    finally { $inputStream.Dispose(); $outputStream.Dispose(); $hasher.Dispose(); $expectedHasher.Dispose() }
+
     $mods = Join-Path $root 'NetMods'
     $null = New-Item -ItemType Directory -Path $mods
     $local = Join-Path $mods 'Explorer.netmod'

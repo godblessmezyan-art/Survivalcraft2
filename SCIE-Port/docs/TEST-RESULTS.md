@@ -1,5 +1,11 @@
 # 测试结果
 
+## 2026-12-06 · 1.15.5 云天幻境模组更新
+
+- 固定 Windows Net_x25.01.17 环境检查、Release 编译、统一包资源和天工绘卷、云天书典等回归通过。使用 `SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir <绝对产物路径>` 构建版本副本。SHA-256 为 `9ECE193C393F6D573234D559F48301007A21532CD9FF5A213855986810A04766`。
+- `Test-UpdateCenter.ps1` 验证云天目录版本及 API 筛选、固定域名下载、分段 SHA-256、原文件备份和替换。公开 Android BCL 快照内 265 处更新器引用通过检查，Windows 专用且禁止内联的文件替换方法单独由 Windows 测试。Android 7723 的实际下载和重启待验证。
+- 云天幻境本地 Nest 验证使用真实安装包检查发布权限、版本重复、公开下载和 SHA-256。Edge 以 412×915 访客和 1440×900 管理员验证「生存战争助手 → 模组更新」导航及角色界面。
+
 ## 2026-12-06 · 1.15.4 天工绘卷施工提速
 
 - Windows 固定目标 `Net_x25.01.17` 的根目录和 SCIE-Port 环境检查通过。执行 `dotnet build SCIE-Port/tests/SCIEPort.Blueprints.Tests/SCIEPort.Blueprints.Tests.csproj -c Release -p:SCNetGameDir=D:/Games/SCNET-x25.01.17 --nologo -v:minimal`，编译 net472 模组及夹具，0 警告、0 错误。`Test-BlueprintAndroidBcl.ps1` 对公开 Android 客户端的 BCL 检查 515 处引用，缺失 0 处。更新中心和云天书典回归通过。
