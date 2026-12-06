@@ -1,3 +1,5 @@
+using Game;
+
 namespace SCIEPort.Features.Architecture
 {
     /// <summary>Independent bed sections usable by the native sleep check.</summary>
@@ -46,8 +48,15 @@ namespace SCIEPort.Features.Architecture
             ArchitectureRules.Normalize(Index, Game.Terrain.ExtractData(value)) < 8 ? 1f : 0f;
     }
     /// <summary>Canopy bed sections and drapery.</summary>
-    public sealed class AzureCanopyBlock : ArchitectureBlock { /// <summary>Content index.</summary>
-        public const int Index = AzureArchitecture.Canopy; }
+    public sealed class AzureCanopyBlock : ArchitectureBlock
+    {
+        /// <summary>Content index.</summary>
+        public const int Index = AzureArchitecture.Canopy;
+
+        /// <inheritdoc/>
+        public override bool IsInteractive(SubsystemTerrain terrain, int value) =>
+            AzureCurtain.IsCurtain(Terrain.ExtractData(value));
+    }
     /// <summary>Two-tread stairs and landing elements.</summary>
     public sealed class AzureStairBlock : ArchitectureBlock { /// <summary>Content index.</summary>
         public const int Index = AzureArchitecture.Stair; }

@@ -1,0 +1,105 @@
+{
+  "baseline": "R9",
+  "baselineSha256": "33f76d0f8df542831ea00839e321a30664872f812e99df30ed13e4781ce0a198",
+  "requires": "荒野探险家 1.15.7",
+  "placementAnchor": [
+    20,
+    0,
+    -2
+  ],
+  "clearObstructions": false,
+  "whole": {
+    "file": "azure-fairy-palace-r10.json",
+    "origin": [
+      0,
+      0,
+      0
+    ],
+    "size": [
+      41,
+      45,
+      41
+    ],
+    "cells": 9996,
+    "sha256": "3dbe82df146552120828590d5085f5578fb70a5af5d88527250347a43cc359d1"
+  },
+  "additions": {
+    "file": "azure-palace-r9-to-r10-additions.json",
+    "origin": [
+      8,
+      4,
+      10
+    ],
+    "size": [
+      27,
+      24,
+      28
+    ],
+    "cells": 43,
+    "sha256": "d62539b2cf4c0a939094245862c8e297e70b262ec28f9acee7b1b1df76554aee"
+  },
+  "manualReplacements": [
+    {
+      "xyz": [
+        18,
+        17,
+        27
+      ],
+      "room": "B",
+      "purpose": "窗帘上段",
+      "old": {
+        "key": "AzureLightingBlock",
+        "f": "detail",
+        "d": 35
+      },
+      "new": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 46
+      }
+    },
+    {
+      "xyz": [
+        26,
+        17,
+        27
+      ],
+      "room": "B",
+      "purpose": "窗帘上段",
+      "old": {
+        "key": "AzureLightingBlock",
+        "f": "detail",
+        "d": 33
+      },
+      "new": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 42
+      }
+    },
+    {
+      "xyz": [
+        8,
+        13,
+        25
+      ],
+      "room": "R2",
+      "purpose": "窗帘上段",
+      "old": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 89
+      },
+      "new": {
+        "key": "AzureCanopyBlock",
+        "f": "detail",
+        "d": 58
+      }
+    }
+  ],
+  "checks": {
+    "walkingGoals": 100,
+    "reachedSurfaces": 2018,
+    "doorRoots": 14
+  }
+}

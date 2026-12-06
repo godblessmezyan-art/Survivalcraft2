@@ -270,12 +270,14 @@ namespace SCIEPort.Features.Architecture
             private readonly int id;
             private readonly bool lightOff;
             internal bool StateBit { get; }
+            internal bool CurtainClosed { get; }
             private readonly float paneShade;
             private Vector3 min = new Vector3(float.MaxValue), max = new Vector3(float.MinValue);
             internal Builder(int id, int data)
             {
                 this.id = id;
                 StateBit = (data & ArchitectureRules.LightOff) != 0;
+                CurtainClosed = id == AzureArchitecture.Canopy && AzureCurtain.IsClosed(data);
                 lightOff = (id == AzureArchitecture.Lighting || id == AzureArchitecture.Storage) && StateBit;
                 int rotation = data & 3;
                 paneShade = rotation == 0 ? 1f : rotation == 2 ? .92f : .83f;

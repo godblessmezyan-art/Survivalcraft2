@@ -27,7 +27,7 @@ namespace SCIEPort.Features.Home
             HomeRules.Fireplace, HomeRules.Dining, HomeRules.Bed, HomeRules.Nightstand, HomeRules.WallArt, HomeRules.DiningPart, HomeRules.BedPart,
             HomeRules.Bookshelf, HomeRules.BookshelfTall, HomeRules.Bookcase, HomeRules.BookPile, HomeRules.BookcasePart,
             AzureArchitecture.Salon, AzureArchitecture.Lighting, AzureArchitecture.Storage,
-            AzureArchitecture.WardrobeUpper, AzureArchitecture.Stove, AzureArchitecture.Controller };
+            AzureArchitecture.WardrobeUpper, AzureArchitecture.Stove, AzureArchitecture.Controller, AzureArchitecture.Canopy };
         /// <inheritdoc/>
         public UpdateOrder UpdateOrder => UpdateOrder.Default;
         internal bool MayPlace => !placementHalted && added.Count < 128;
@@ -253,6 +253,7 @@ namespace SCIEPort.Features.Home
             var eye = player.ComponentCreatureModel;
             Vector3 aim = AzureArchitecture.IsNightstand(id, data) && request.Action == 0
                 ? HomeSeatRules.Transform(p, data, new Vector3(.5f,.84f,.277f)) : new Vector3(p.X + .5f, p.Y + .5f, p.Z + .5f);
+            if (id == AzureArchitecture.Canopy) aim = AzureCurtain.InteractionTarget(p, data);
             Vector3 direction = aim - eye.EyePosition;
             if (direction.LengthSquared() < .001f) return;
             var ray = new Ray3(eye.EyePosition, Vector3.Normalize(direction));
@@ -277,6 +278,7 @@ namespace SCIEPort.Features.Home
             }
             if (id == HomeRules.Bed) { TrySleep(player, p, data, request.Reply); return; }
             if (id == AzureArchitecture.Controller) { ToggleAzureChandelier(p, data, player); return; }
+            if (id == AzureArchitecture.Canopy) { ToggleAzureCurtain(p, data, player); return; }
             if (id == HomeRules.Fridge && !HomeRules.IsOpen(data))
             {
                 Point3 forward = new[] { new Point3(0, 0, -1), new Point3(-1, 0, 0), new Point3(0, 0, 1), new Point3(1, 0, 0) }[HomeRules.Rotation(data)];

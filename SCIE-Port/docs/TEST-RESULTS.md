@@ -1,5 +1,12 @@
 # 测试结果
 
+## 2026-12-06 · 1.15.7 蔚蓝宫殿开合窗帘
+
+- `scripts/Test-Environment.ps1 -GameDir D:/Games/SCNET-x25.01.17` 通过，固定目标 Windows 程序集哈希匹配。Release 程序集和天工绘卷目标夹具编译通过。
+- 实际建筑件的 48 个窗帘款式与朝向状态核对了收拢宽度、闭合宽度、触点、碰撞、掉落与 7 号包往返。两色帘在四朝向下都可从各段找齐两侧并在窗间石柱停止。完整蓝图套件通过 3,559,283 项检查。
+- `SCIEPort.Blueprints.Tests.exe D:/Games/SCNET-x25.01.17 SCIEPort.dll --blueprint SCIE-Port/blueprints/azure-palace/r10/azure-fairy-palace-r10.json` 通过。整合版 9,996 格，24 个朝向与角色组合、187 处原生支撑；原朝向内存施工单机 108 个更新帧，房主和普通客户端各 319 帧。取消、失败回滚、撤销、原物保护、高度边界通过。
+- Android 7723 实机触屏、外观、存读档及真实房间同步待验证。
+
 ## 2026-12-06 · 1.15.6 云天幻境发行
 
 - 使用 `4f9456c2d03ad920216c31590cdd625b4ebe87d3` 的源码快照执行 `SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir <产物目录>`。环境、Release 编译、离线回归、XDB 和完整包校验通过。用 Release DLL 复测坦克触控与更新顺序。包内继续包含云天书典、书柜、钓鱼和独立物品分类。

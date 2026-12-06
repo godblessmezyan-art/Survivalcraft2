@@ -30,9 +30,16 @@ namespace SCIEPort.Features.Architecture
         private static string[] Forms(int id) => AzureArchitecture.Owns(id) ? AzureArchitecture.Forms(id) : Names[id - Roof];
         internal static int Variant(int data) => data >> 3;
         internal const int LightOff = 64;
-        internal static int Form(int id, int data) => Variant(AzureArchitecture.HasStateBit(id) ? data & ~LightOff : data);
-        internal static bool Valid(int id, int data) => data >= 0 && data < 128 && Form(id, data) < Variants(id)
-            && (id != AzureArchitecture.Storage || (data & LightOff) == 0 || AzureArchitecture.IsNightstand(id, data));
+        internal static int AlternateStateBit(int id) =>
+            id == AzureArchitecture.Canopy ? AzureArchitecture.CurtainClosed : AzureArchitecture.HasStateBit(id) ? LightOff : 0;
+        internal static int Form(int id, int data) => Variant(data & ~AlternateStateBit(id));
+        internal static bool Valid(int id, int data)
+        {
+            int form = Form(id, data);
+            if (data < 0 || data >= (id == AzureArchitecture.Canopy ? 256 : 128) || form >= Variants(id)) return false;
+            if (id == AzureArchitecture.Canopy && (data & AzureArchitecture.CurtainClosed) != 0) return AzureArchitecture.IsCurtainForm(form);
+            return id != AzureArchitecture.Storage || (data & LightOff) == 0 || AzureArchitecture.IsNightstand(id, data);
+        }
         internal static int Normalize(int id, int data) => Valid(id, data) ? data : 0;
         internal static string Name(int id, int data) => Forms(id)[Form(id, Normalize(id, data))];
         internal static int Light(int id, int data)

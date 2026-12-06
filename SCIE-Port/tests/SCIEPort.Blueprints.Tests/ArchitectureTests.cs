@@ -4,6 +4,7 @@ using System.IO;
 using Engine;
 using Game;
 using Game.NetWork;
+using Game.NetWork.Packages;
 using SCIEPort.Features.Architecture;
 using SCIEPort.Features.Blueprints;
 using SCIEPort.Features.Blueprints.Core;
@@ -35,7 +36,7 @@ internal static partial class BlueprintTests
                 int variants = formsSeen.Count;
                 Check(variants == ArchitectureRules.Variants(id), "all architectural forms visible");
                 Check(block.GetEmittedLightAmount(Terrain.MakeBlockValue(id)) == ArchitectureRules.Light(id, 0), "native architecture light");
-                for (int data = -1; data <= 80; data++)
+                for (int data = -1; data <= 255; data++)
                 {
                     VanillaBlockCapability cap; Check(VanillaBlockCapabilities.TryGetByTypeName(type, out cap), "owned authoring catalog");
                     Check(cap.IsValidData(data) == ArchitectureRules.Valid(id, data), "type-qualified DATA rejects unused variants");
@@ -99,6 +100,7 @@ internal static partial class BlueprintTests
             }
             CheckPalaceDetails();
             CheckPalaceGlazing();
+            CheckAzureCurtains();
             VanillaBlockRegistry.Reset();
             var palette = new VanillaBlockPalette();
             var bp = SCIEPort.Features.Blueprints.Core.Blueprints.Blueprint.Normalize("古建细节套件", 3, cells);
@@ -166,6 +168,82 @@ internal static partial class BlueprintTests
             Console.WriteLine("Architecture: " + forms + " forms / " + meshes + " states; max " + maxTriangles + " triangles; codec, geometry, copy, Local/Server/Client and undo passed.");
         }
         finally { foreach (var pair in previous) BlocksManager.Blocks[pair.Key] = pair.Value; VanillaBlockRegistry.Reset(); }
+    }
+
+    private static void CheckAzureCurtains()
+    {
+        const int id = AzureArchitecture.Canopy;
+        const int closed = AzureArchitecture.CurtainClosed;
+        var block = (AzureCanopyBlock)BlocksManager.Blocks[id];
+        foreach (int form in new[] { 5, 6, 7, 8, 11, 12 })
+        for (int pose = 0; pose < 8; pose++)
+        {
+            int openData = form * 8 | pose, closedData = openData | closed;
+            Check(ArchitectureRules.Form(id, closedData) == form && ArchitectureRules.Valid(id, closedData),
+                "curtain state keeps the legacy form and pose");
+            foreach (int data in new[] { openData, closedData })
+            {
+                var shape = ArchitectureGeometry.Build(id, data);
+                var aim = AzureCurtain.InteractionTarget(new Point3(0, 0, 0), data);
+                Check(shape.Collision.Length == 0 && shape.Interaction[0].Contains(aim),
+                    "both curtain states are non-solid and have a valid touch target");
+                Vector3 size = shape.Bounds.Max - shape.Bounds.Min;
+                float width = (pose & 1) == 0 ? size.X : size.Z;
+                Check(AzureCurtain.IsClosed(data) ? width > .99f : width < .38f,
+                    "closed cloth spans the pane and open cloth gathers at the edge");
+            }
+            int value = Terrain.MakeBlockValue(id, 0, closedData);
+            Check(block.IsInteractive(null, value) && Terrain.ExtractData(value) == closedData, "native curtain DATA and interaction");
+            using (var writer = new PackageStreamWriter())
+            {
+                new SubsystemTerrainPackage(8, 64, 8, value).WriteData(writer);
+                using (var reader = new PackageStreamReader(writer.Data()))
+                {
+                    var packet = new SubsystemTerrainPackage();
+                    packet.ReadData(reader);
+                    using (var roundTrip = new PackageStreamWriter())
+                    {
+                        packet.WriteData(roundTrip);
+                        Check(System.Linq.Enumerable.SequenceEqual(writer.Data(), roundTrip.Data()), "curtain state survives the native wire format");
+                    }
+                }
+            }
+            var drops = new List<BlockDropValue>();
+            block.GetDropValues(null, value, 0, 0, drops, out _);
+            Check(drops.Count == 1 && Terrain.ExtractData(drops[0].Value) == (openData & ~3), "curtain item resets state and keeps mirror");
+        }
+        foreach (int form in new[] { 0, 1, 2, 3, 4, 9, 10 })
+        {
+            Check(!block.IsInteractive(null, Terrain.MakeBlockValue(id, 0, form * 8)) &&
+                !ArchitectureRules.Valid(id, form * 8 | closed), "bed canopies and valances stay decorative");
+        }
+
+        var backs = new[] { new Point3(0, 0, 1), new Point3(1, 0, 0), new Point3(0, 0, -1), new Point3(-1, 0, 0) };
+        foreach (int form in new[] { 5, 7 })
+        for (int rotation = 0; rotation < backs.Length; rotation++)
+        {
+            Point3 back = backs[rotation], right = new Point3(back.Z, 0, -back.X);
+            var top = new Point3(8, 64, 8);
+            var terrain = new Dictionary<Point3, int>();
+            var expected = new HashSet<Point3>();
+            for (int column = 0; column <= 3; column++)
+            {
+                if (column == 2) continue; // Different aperture on the far side of the pier.
+                Point3 columnTop = new Point3(top.X + column * right.X, top.Y, top.Z + column * right.Z);
+                terrain[columnTop + back] = Terrain.MakeBlockValue(AzureArchitecture.Glass);
+                for (int down = 0; down <= 2; down++)
+                {
+                    Point3 part = new Point3(columnTop.X, columnTop.Y - down, columnTop.Z);
+                    int variant = down == 0 ? form : down == 2 ? form + 1 : form == 5 ? 11 : 12;
+                    int pose = rotation | (column == 1 ? 4 : 0);
+                    terrain[part] = Terrain.MakeBlockValue(id, 0, variant * 8 | pose | (column == 0 ? 0 : closed));
+                    if (column < 2) expected.Add(part);
+                }
+            }
+            foreach (Point3 part in expected)
+                Check(expected.SetEquals(AzureCurtain.Group(part, Terrain.ExtractData(terrain[part]),
+                    point => terrain.TryGetValue(point, out int value) ? value : 0)), "all touchable parts find both panels and stop at the pier");
+        }
     }
 
     private static void CheckPalaceDetails()

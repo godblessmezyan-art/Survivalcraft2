@@ -27,8 +27,9 @@ namespace SCIEPort.Features.Architecture
             for (int state = 0; state < 8; state++)
             {
                 shapes[(v << 3) | state] = ArchitectureGeometry.Build(BlockIndex, (v << 3) | state);
-                int alternate = (v << 3) | state | ArchitectureRules.LightOff;
-                if (AzureArchitecture.HasStateBit(BlockIndex) && ArchitectureRules.Valid(BlockIndex, alternate))
+                int stateBit = ArchitectureRules.AlternateStateBit(BlockIndex);
+                int alternate = (v << 3) | state | stateBit;
+                if (stateBit != 0 && ArchitectureRules.Valid(BlockIndex, alternate))
                     shapes[alternate] = ArchitectureGeometry.Build(BlockIndex, alternate);
             }
             base.Initialize();
@@ -101,7 +102,8 @@ namespace SCIEPort.Features.Architecture
         {
             debris = true;
             int data = ArchitectureRules.Normalize(BlockIndex, Terrain.ExtractData(oldValue)) & ~3;
-            if (BlockIndex == AzureArchitecture.Storage || BlockIndex == AzureArchitecture.Stove) data &= ~ArchitectureRules.LightOff;
+            if (BlockIndex == AzureArchitecture.Storage || BlockIndex == AzureArchitecture.Stove || BlockIndex == AzureArchitecture.Canopy)
+                data &= ~ArchitectureRules.AlternateStateBit(BlockIndex);
             drops.Add(new BlockDropValue { Value = Terrain.MakeBlockValue(BlockIndex, 0, data), Count = 1 });
         }
     }

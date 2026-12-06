@@ -301,6 +301,12 @@ namespace SCIEPort.Features.Architecture
                 }
                 return;
             }
+            if (b.CurtainClosed)
+            {
+                // Each occupied column fills its pane. Adjacent sections share the same fold profile.
+                b.Fabric(0, 1, 0, 1, .925f, fabric, false, fullWidth: true);
+                return;
+            }
             bool upper=form==5 || form==7;
             // A/B share the same attachment plane and continuous seam at the cell boundary.
             b.Fabric(.025f,.35f,0,1,.925f,fabric,false,upper,form>=11);
@@ -391,13 +397,13 @@ namespace SCIEPort.Features.Architecture
                 }
             }
 
-            internal void Fabric(float x0,float x1,float y0,float y1,float z,Color color,bool swag,bool tied=false,bool straight=false)
+            internal void Fabric(float x0,float x1,float y0,float y1,float z,Color color,bool swag,bool tied=false,bool straight=false,bool fullWidth=false)
             {
                 const int strips=12, rows=4;
                 Vector3 ClothPoint(int i,int j,bool back)
                 {
                     float t=i/(float)strips,h=j/(float)rows;
-                    float width=swag?1:straight?.60f:tied?.60f+.40f*h:1-.40f*h;
+                    float width=swag||fullWidth?1:straight?.60f:tied?.60f+.40f*h:1-.40f*h;
                     float y=y0+(y1-y0)*h-(swag?(1-h)*.12f*(float)Math.Sin(t*MathUtils.PI):0);
                     return P(x0+(x1-x0)*t*width,y,z+(i%2==0?-.035f:.005f)+(back?.012f:0));
                 }

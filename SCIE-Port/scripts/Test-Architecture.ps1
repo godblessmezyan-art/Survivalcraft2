@@ -19,7 +19,7 @@ foreach($type in [Game.Block].Assembly.GetTypes()){
 foreach($row in $rows){
     $id=[int]$row.DisplayOrder
     if(($id -notin (865..879) -and $id -notin (1014..1020)) -or $ids.ContainsKey($id)){throw "Architectural ID $id conflicts with target native blocks"}
-    $behavior=if($id -in @(865,866,867,868,874,876)){'SCIEPortHomeFurniture'}else{''}
+    $behavior=if($id -in @(865,866,867,868,874,876,878)){'SCIEPortHomeFurniture'}else{''}
     $placeable=if($id -eq 866){'FALSE'}else{'TRUE'}
     if($row.DefaultCategory -ne 'SCIEPort.Structures' -or [string]$row.Behaviors -ne $behavior -or $row.DefaultCreativeData -ne '0' -or $row.IsPlaceable -ne $placeable){throw "Invalid architectural registration $id"}
 }

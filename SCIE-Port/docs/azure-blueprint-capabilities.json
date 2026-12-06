@@ -13,7 +13,7 @@
     { "key": "AzureBotanicalBlock", "id": 875, "variants": [0, 1, 2, 3, 4, 5, 6, 7], "dataRange": [0, 63] },
     { "key": "AzureLightingBlock", "id": 876, "variants": [0, 1, 2, 3, 4, 5, 6, 7], "dataRange": [0, 127], "stateBit": 64, "state": "bit 6 关闭灯光，未设置时点亮；款式 3 为无光吊链" },
     {"key": "AzureCabinetryBlock", "id": 877, "variants": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "dataRange": [0, 127]},
-    {"key": "AzureCanopyBlock", "id": 878, "variants": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "dataRange": [0, 103]},
+    {"key": "AzureCanopyBlock", "id": 878, "variants": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "dataRanges": [[0, 103], [168, 199], [216, 231]], "state": "窗帘款式 5–8、11–12 的 bit 7 表示闭合，需荒野探险家 1.15.7；低 3 位保持朝向和镜像。"},
     { "key": "AzureStairBlock", "id": 879, "variants": [0, 1, 2, 3, 4, 5, 6], "dataRange": [0, 55] },
     { "key": "AzureLightingControllerBlock", "id": 868, "variants": [0], "dataRange": [0, 7], "note": "需要对应的六灯几何；见室内构件交接。" }
   ],

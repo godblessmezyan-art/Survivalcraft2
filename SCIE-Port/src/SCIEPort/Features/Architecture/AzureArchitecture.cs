@@ -29,6 +29,8 @@ namespace SCIEPort.Features.Architecture
         internal static bool Owns(int id) => id >= Storage && id <= Stair;
         internal static string[] Forms(int id) => id < Bed ? InteriorNames[id - Storage] : Names[id - Bed];
         internal static bool HasStateBit(int id) => id == Lighting || id == Storage || id == Stove;
+        internal const int CurtainClosed = 128;
+        internal static bool IsCurtainForm(int form) => form >= 5 && form <= 8 || form == 11 || form == 12;
         internal static bool IsNightstand(int id, int data)
             => id == Storage && (ArchitectureRules.Form(id, data) == 2 || ArchitectureRules.Form(id, data) == 3);
         internal static bool IsWardrobe(int id, int data) => id == Storage && ArchitectureRules.Form(id, data) == 1;

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Engine;
 using Game;
 using Game.NetWork;
@@ -11,9 +12,11 @@ namespace SCIEPort.Features.Home
     {
         private bool chandelierUsedThisFrame;
         private bool chandelierHalted;
+        private bool curtainHalted;
 
         private static bool IsAzureSwitch(int id, int data) => ArchitectureRules.Valid(id, data) &&
-            (id == AzureArchitecture.Controller || AzureArchitecture.IsNightstand(id, data) ||
+            (id == AzureArchitecture.Controller || id == AzureArchitecture.Canopy && AzureCurtain.IsCurtain(data) ||
+             AzureArchitecture.IsNightstand(id, data) ||
              (id == AzureArchitecture.Lighting && ArchitectureRules.Form(id, data) != 3));
 
         private static Point3 Above(Point3 p) => new Point3(p.X, p.Y + 1, p.Z);
@@ -122,27 +125,54 @@ namespace SCIEPort.Features.Home
                 anyLit |= (lampData & ArchitectureRules.LightOff) == 0;
             }
 
-            ComponentMiner miner = player.ComponentMiner;
             for (int i = 0; i < cells.Length; i++)
             {
                 int updated = Terrain.ExtractData(before[i]) & ~ArchitectureRules.LightOff;
                 if (anyLit) updated |= ArchitectureRules.LightOff;
                 after[i] = Terrain.ReplaceData(before[i], updated);
+            }
+            ApplyAzureGroup(cells, before, after, player.ComponentMiner, "Chandelier", ref chandelierHalted);
+        }
+
+        private void ToggleAzureCurtain(Point3 hit, int data, ComponentPlayer player)
+        {
+            if (curtainHalted) return;
+            var cells = AzureCurtain.Group(hit, data, p => p.Y > 0 && p.Y < 255 ? Signature(p) : 0);
+            var before = new int[cells.Count];
+            var after = new int[cells.Count];
+            bool close = !AzureCurtain.IsClosed(data);
+            for (int i = 0; i < cells.Count; i++)
+            {
+                Point3 p = cells[i];
+                if (!Ready(p) || !SeatPermission(player, p)) return;
+                before[i] = Signature(p);
+                int nextData = Terrain.ExtractData(before[i]) & ~AzureArchitecture.CurtainClosed;
+                if (close) nextData |= AzureArchitecture.CurtainClosed;
+                after[i] = Terrain.ReplaceData(before[i], nextData);
+            }
+            ApplyAzureGroup(cells, before, after, player.ComponentMiner, "Curtain", ref curtainHalted);
+        }
+
+        private void ApplyAzureGroup(IReadOnlyList<Point3> cells, int[] before, int[] after,
+            ComponentMiner miner, string feature, ref bool halted)
+        {
+            for (int i = 0; i < cells.Count; i++)
+            {
                 if (after[i] == before[i]) continue;
                 Point3 p = cells[i];
                 var result = HomeCellTransaction.Apply(() => Signature(p), v => Change(p, v, miner), before[i], after[i], out Exception error);
                 if (result == HomeCellTransaction.Result.Applied) continue;
 
-                if (result == HomeCellTransaction.Result.RollbackFailed) chandelierHalted = true;
+                if (result == HomeCellTransaction.Result.RollbackFailed) halted = true;
                 for (int j = i - 1; j >= 0; j--)
                 {
                     Point3 prior = cells[j];
                     if (after[j] == before[j] || Signature(prior) != after[j]) continue;
                     var undo = HomeCellTransaction.Apply(() => Signature(prior), v => Change(prior, v, miner), after[j], before[j], out Exception undoError);
-                    if (undo != HomeCellTransaction.Result.Applied) { chandelierHalted = true; error = undoError ?? error; }
+                    if (undo != HomeCellTransaction.Result.Applied) { halted = true; error = undoError ?? error; }
                 }
-                if (chandelierHalted || error != null)
-                    Log.Error("[SCIEPort:Azure] Chandelier write interrupted at " + p + ": " + result + " " + error);
+                if (halted || error != null)
+                    Log.Error("[SCIEPort:Azure] " + feature + " write interrupted at " + p + ": " + result + " " + error);
                 return;
             }
         }
