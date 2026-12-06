@@ -164,7 +164,7 @@ namespace SCIEPort.Features.CelestialCodex.Mod
             catch(Exception error){Log.Warning("[CelestialCodex] Picker temporary file: "+error.Message);}
         }
 
-        private sealed class Jni
+        internal sealed class Jni
         {
             private readonly Type api,values,ownership;
             private readonly Dictionary<string,MethodInfo> methods=new Dictionary<string,MethodInfo>();
@@ -200,10 +200,10 @@ namespace SCIEPort.Features.CelestialCodex.Mod
                 return method;
             }
             private object Invoke(string name,Type[] signature,params object[] args) => Method(name,signature).Invoke(null,args);
-            private Array Args(IntPtr[] handles)
+            private Array Args(object[] arguments)
             {
-                Array array=Array.CreateInstance(values,handles.Length);
-                for(int i=0;i<handles.Length;i++) array.SetValue(Activator.CreateInstance(values,new object[]{handles[i]}),i);
+                Array array=Array.CreateInstance(values,arguments.Length);
+                for(int i=0;i<arguments.Length;i++) array.SetValue(Activator.CreateInstance(values,new[]{arguments[i]}),i);
                 return array;
             }
             private static IntPtr Required(IntPtr value)
@@ -221,6 +221,12 @@ namespace SCIEPort.Features.CelestialCodex.Mod
             internal IntPtr StaticMethod(IntPtr type,string name,string signature) => Required((IntPtr)Invoke("GetStaticMethodID",new[]{typeof(IntPtr),typeof(string),typeof(string)},Required(type),name,signature));
             private IntPtr Member(IntPtr type,string name,string signature) => Required((IntPtr)Invoke("GetMethodID",new[]{typeof(IntPtr),typeof(string),typeof(string)},Required(type),name,signature));
             private object Call(string name,IntPtr target,IntPtr method,IntPtr[] args)
+            {
+                var parameters = new object[args.Length];
+                for (int i = 0; i < args.Length; i++) parameters[i] = args[i];
+                return CallValues(name,target,method,parameters);
+            }
+            private object CallValues(string name, IntPtr target, IntPtr method, object[] args)
                 => Invoke(name,new[]{typeof(IntPtr),typeof(IntPtr),values.MakeArrayType()},Required(target),Required(method),Args(args));
             internal IntPtr New(IntPtr type,string signature,params IntPtr[] args) => Required((IntPtr)Call("NewObject",type,Member(type,"<init>",signature),args));
             internal IntPtr Object(IntPtr target,string name,string signature,params IntPtr[] args)
@@ -230,12 +236,40 @@ namespace SCIEPort.Features.CelestialCodex.Mod
             }
             internal void StaticVoid(IntPtr type,string name,string signature,params IntPtr[] args) => Call("CallStaticVoidMethod",type,StaticMethod(type,name,signature),args);
             internal int StaticInt(IntPtr type,string name) => (int)Call("CallStaticIntMethod",type,StaticMethod(type,name,"()I"),new IntPtr[0]);
-            private string String(IntPtr value)
+            internal string String(IntPtr value)
             {
                 try{return value==IntPtr.Zero?null:(string)Invoke("GetString",new[]{typeof(IntPtr),ownership},value,Enum.ToObject(ownership,0));}
                 finally{DeleteLocal(value);}
             }
             internal string StaticText(IntPtr type,string name) => String((IntPtr)Call("CallStaticObjectMethod",type,StaticMethod(type,name,"()Ljava/lang/String;"),new IntPtr[0]));
+            internal IntPtr StaticObject(IntPtr type,string name,string signature,params IntPtr[] args)
+                => (IntPtr)Call("CallStaticObjectMethod",type,StaticMethod(type,name,signature),args);
+            internal IntPtr ObjectWithInt(IntPtr target,string name,string signature,IntPtr text,int flags)
+                => (IntPtr)CallMember("CallObjectMethod",target,name,signature,text,flags);
+            internal void Void(IntPtr target,string name,string signature,IntPtr argument)
+                => CallMember("CallVoidMethod",target,name,signature,argument);
+            private object CallMember(string call,IntPtr target,string name,string signature,params object[] args)
+            {
+                IntPtr type=Required((IntPtr)Invoke("GetObjectClass",new[]{typeof(IntPtr)},Required(target)));
+                try { return CallValues(call,target,Member(type,name,signature),args); }
+                finally { DeleteLocal(type); }
+            }
+            private object Field(string getter,IntPtr target,string name,string signature)
+            {
+                IntPtr type=Required((IntPtr)Invoke("GetObjectClass",new[]{typeof(IntPtr)},Required(target)));
+                try
+                {
+                    IntPtr field=(IntPtr)Invoke("GetFieldID",new[]{typeof(IntPtr),typeof(string),typeof(string)},type,name,signature);
+                    return Invoke(getter,new[]{typeof(IntPtr),typeof(IntPtr)},target,Required(field));
+                }
+                finally { DeleteLocal(type); }
+            }
+            internal IntPtr ObjectField(IntPtr target,string name,string signature)
+                => (IntPtr)Field("GetObjectField",target,name,signature);
+            internal int IntField(IntPtr target,string name) => (int)Field("GetIntField",target,name,"I");
+            internal int ArrayLength(IntPtr array) => (int)Invoke("GetArrayLength",new[]{typeof(IntPtr)},Required(array));
+            internal IntPtr ArrayItem(IntPtr array,int index)
+                => (IntPtr)Invoke("GetObjectArrayElement",new[]{typeof(IntPtr),typeof(int)},Required(array),index);
             internal string Path(IntPtr activity,string name)
             {
                 IntPtr file=Object(activity,name,"()Ljava/io/File;");

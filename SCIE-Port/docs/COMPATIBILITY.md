@@ -1,5 +1,9 @@
 # SCIE-Port 兼容性记录
 
+## 1.15.3 · 游戏内更新
+
+固定目标 Net_x25.01.17、API 1.42。通过原生 OnLoadingFinished、MainMenuScreen 和 ModsManager.ModsPath 接入，复用宿主 Newtonsoft.Json 和 SCNET ZIP 读取入口。Windows 编译、发布列表和单包替换 **已确认**。公开 Android APK 已静态核对 Activity、JNI、原生重启及更新安装限制，7723 行为 **待验证**。[更新中心](UPDATE-CENTER.md)
+
 ## 1.15.2 · T-34 坦克
 
 固定目标为 `Net_x25.01.17`。载具及炮弹继续使用 924/926，旧存档的实体模板、座位、炮塔角度字段及包 241 的载荷兼容。普通客户端驾驶使用原生父车体同步，授权后的开火请求由房主执行。Android 单人、房主、普通玩家与旁观者待验证。[坦克记录](TANK-V0.2-AUDIT.md)

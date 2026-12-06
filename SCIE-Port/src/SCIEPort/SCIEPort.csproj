@@ -3,9 +3,9 @@
     <TargetFramework>net472</TargetFramework>
     <AssemblyName>SCIEPort</AssemblyName>
     <RootNamespace>SCIEPort</RootNamespace>
-    <Version>1.15.2</Version>
-    <AssemblyVersion>1.15.2.0</AssemblyVersion>
-    <FileVersion>1.15.2.0</FileVersion>
+    <Version>1.15.3</Version>
+    <AssemblyVersion>1.15.3.0</AssemblyVersion>
+    <FileVersion>1.15.3.0</FileVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <SCNetGameDir Condition="'$(SCNetGameDir)' == '' and '$(SCNET_GAME_DIR)' != ''">$(SCNET_GAME_DIR)</SCNetGameDir>
@@ -17,11 +17,16 @@
     <Error Condition="!Exists('$(SCNetGameDir)\Engine.dll')" Text="Missing SCNET Engine.dll in $(SCNetGameDir)." />
     <Error Condition="!Exists('$(SCNetGameDir)\EntitySystem.dll')" Text="Missing SCNET EntitySystem.dll in $(SCNetGameDir)." />
     <Error Condition="!Exists('$(SCNetGameDir)\LiteNetLib.dll')" Text="Missing native SCNET LiteNetLib.dll in $(SCNetGameDir)." />
+    <Error Condition="!Exists('$(SCNetGameDir)\Newtonsoft.Json.dll')" Text="Missing native SCNET Newtonsoft.Json.dll in $(SCNetGameDir)." />
   </Target>
 
   <ItemGroup>
     <Reference Include="System.Net.Http" />
     <Reference Include="System.Xml" />
+    <Reference Include="Newtonsoft.Json">
+      <HintPath>$(SCNetGameDir)\Newtonsoft.Json.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="LiteNetLib">
       <HintPath>$(SCNetGameDir)\LiteNetLib.dll</HintPath>
       <Private>false</Private>

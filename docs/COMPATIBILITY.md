@@ -1,5 +1,9 @@
 # 兼容性矩阵
 
+## 荒野探险家 1.15.3 · 游戏内更新
+
+固定目标为 Net_x25.01.17。用原生 OnLoadingFinished 将「更新」加入主菜单，复用 NetMods 扫描及 GameRestarter。Windows 环境、Release 和模组替换离线验证 **已确认**。Android 7723 触屏、下载、重启及系统 APK 覆盖安装 **待验证**。[更新中心](../SCIE-Port/docs/UPDATE-CENTER.md)
+
 ## 荒野探险家 1.15.2 · T-34 坦克
 
 固定目标为 `Net_x25.01.17`。驾驶沿用原生骑手车体同步，主炮通过坦克控制包 241 请求，并由房主通过原生投射物包 28 发送炮口和驾驶员。7723 触控、游戏内画面及真实联机待验证。[坦克记录](../SCIE-Port/docs/TANK-V0.2-AUDIT.md)

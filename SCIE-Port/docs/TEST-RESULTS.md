@@ -1,5 +1,11 @@
 # 测试结果
 
+## 2026-12-06 · 1.15.3 游戏内更新
+
+- Windows 固定 x25.01.17 环境检查和 Release 编译通过。公开 Android APK 和 Windows 客户端均核对了主菜单联机按钮的布局、加载完成入口及原生重启调用，Android 宿主 Newtonsoft.Json 程序集身份与 Windows 一致。
+- Test-UpdateCenter.ps1 -CheckPublicFeeds 通过。通过客户端的发布查询识别 5 个荒野探险家历史包和 1 个新版 APK，离线验证降级、无哈希、错误仓库、错误模组标识及错误 API 会被拒绝，更新成功时旧文件存入备份，其他模组保持原字节。
+- 云天书典独立与目标回归通过 627 和 35,521 项，神器书典、书柜、物品栏、钓鱼和坦克触控规则通过 Windows 离线验证。Android 7723 的触屏入口、更新写盘、自动重启、下载目录和覆盖安装待实测。[功能与发行约定](UPDATE-CENTER.md)
+
 ## 2026-12-03 · 1.15.2 坦克攻击、模型与驾驶
 
 - Windows `Net_x25.01.17` 的根目录与 SCIE-Port 两份 `Test-Environment.ps1 -GameDir D:/Games/SCNET-x25.01.17` 均通过。目标游戏程序集 SHA-256 为 `3D14B8D698546F13E66FBF49DBCFAC45A2CDDFC97709D738050DF2E1CC74A7AD`。SDK 9.0.300 执行 `dotnet build SCIE-Port/src/SCIEPort/SCIEPort.csproj --no-restore -c Release -p:SCNetGameDir=D:/Games/SCNET-x25.01.17 -o SCIE-Port/artifacts/tank-controls/build`，0 警告、0 错误。

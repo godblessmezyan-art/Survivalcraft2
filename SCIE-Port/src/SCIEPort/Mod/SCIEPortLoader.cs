@@ -24,6 +24,9 @@ using SCIEPort.Features.Flashlight;
 using SCIEPort.Features.TidePalace;
 using SCIEPort.Features.Pyramid;
 using SCIEPort.Features.MountainShelter;
+using SCIEPort.Features.Updates;
+using System;
+using System.Collections.Generic;
 using System.Xml.Linq;
 
 namespace SCIEPort.Mod
@@ -32,6 +35,9 @@ namespace SCIEPort.Mod
     public sealed class SCIEPortLoader : ModLoader
     {
         private static bool s_networkPackageRegistered;
+
+        /// <inheritdoc />
+        public override void OnLoadingFinished(List<Action> actions) => actions.Add(UpdateMenuButton.AddToMainMenu);
 
         /// <inheritdoc />
         public override int GetMaxInstancesCount() => ComponentWildArthropodModel.MaxBones;
