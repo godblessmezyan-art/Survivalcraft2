@@ -1,12 +1,16 @@
 # 统一.netmod发布
 
-自荒野探险家 1.15.5 起，统一安装包在[云天幻境「模组更新」](https://wxhappylife.top/digital-study/index.html#mod-updates)发布。用 `SCIE-Port/scripts/Build-NetMod.ps1` 完整校验安装包，再以网站管理员身份上传版本副本，填写更新说明。Android 待验证的版本勾选「预发布」。
+自荒野探险家 1.15.5 起，统一安装包通过云天幻境「生存战争助手 → 模组更新」发布。每次面向玩家的功能或修复完成后，按以下流程交付。[云天幻境模组更新](https://wxhappylife.top/digital-study/index.html#mod-updates)
+
+1. 核对线上最新版本和共同主线，递增 `SCIEPort.csproj`、`modinfo.json` 的统一版本，在 README 和测试记录写明改动。确认构建对应的源码提交。
+2. 运行 `SCIE-Port/scripts/Build-NetMod.ps1`，通过环境检查、Release 编译、回归与安装包校验。使用网站管理员身份上传 `荒野探险家-<版本>.netmod`。Android 待验证的版本勾选「预发布」。
+3. 回读公开目录及完整下载文件，核对版本、大小和 SHA-256，并确认从前一版能发现该版本。把构建提交、验证结果和下载信息写入仓库的测试记录，按用户授权同步到 GitHub。
 
 PowerShell 7 可用 `scripts/Publish-WildernessExplorerRelease.ps1 -Package <安装包> -Notes <更新说明>` 发布。脚本使用网站登录，核对公开目录以及实际下载文件的 SHA-256。若当前电脑的系统代理中断连接，支持用 `-Direct` 让本次命令直连站点。
 
 ## GitHub 发行历史
 
-目标仓库为git origin对应的godblessmezyan-art/Survivalcraft2，主线main。当前荒野探险家0.83.0包含家居、天工绘卷、云天书典及现有优化，只有SCIEPort.dll和一个modinfo。
+源码与发行记录使用 `godblessmezyan-art/Survivalcraft2` 的 `main`。以下是转到云天幻境前的 GitHub Release 历史流程。
 
 原 GitHub 工作流使用统一 Build-NetMod 入口。旧 Fast 构建脚本名称只保留转发兼容。书典与荒野探险家共用安装包。
 

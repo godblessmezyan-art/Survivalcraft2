@@ -1,12 +1,12 @@
 ﻿# `.netmod` 品牌与打包契约
 
-2026-12-06 / 1.15.5：新安装包由云天幻境「生存战争助手 → 模组更新」发布，取代下文的 GitHub Release 流程。统一包命名、预发布状态、源码权限和验证要求继续适用。[发布说明](../../docs/NETMOD-RELEASE.md)
+2026-12-06 / 1.15.6：每次面向玩家的功能或修复均递增统一版本，走完整构建、云天幻境发布与公开下载复核。仓库记录对应源码提交和发行校验，GitHub Release 条款作为历史记录保留。[发布说明](../../docs/NETMOD-RELEASE.md)
 
 2026-11-15 / 0.89.0：新增Assets/Blocks/Architecture.csv和同一SCIEPort.dll内古建类型；没有第二份DLL/XDB或新协议。Test-Architecture检查ID、分类、原主线类型与CSV包字节；仍输出荒野探险家.netmod与同字节版本副本。
 
 2026-11-12 / 0.83.0：所有入口统一构建SCIEPort，书典源码/资源在本工程内；Fast旧名称仅作转发，发布仍执行环境/回归/包校验。取消绘卷237包/注册，客户端直用原生ID7，不改变238/239及240–254协议。用户本次已授权合并并正常push main；已有Release核对提交和资产哈希后复用，不覆盖不同版本/资产。
 
-> **2026-11-08 最新发布覆盖规则：**用户要求自动 Release 不运行测试或包校验，改用 `scripts/Build-WildernessExplorerFast.ps1` 和 `scripts/Publish-WildernessExplorerRelease.ps1`。下文的完整打包验证只用于历史/手动的 `Build-NetMod.ps1`，不阻塞快速发布。快建可能跳过历史资源转换，且不证明 Android/联机兼容。详见根 `docs/NETMOD-RELEASE.md`。
+> **2026-11-08 历史规则：**早期 GitHub Release 曾使用 Fast 构建入口。现行云天幻境发布用 `Build-NetMod.ps1` 执行完整验证。[发布流程](../../docs/NETMOD-RELEASE.md)
 
 > **最新统一发布目标（2026-11-08）**：「荒野探险家」与「云天书典」未来合为**一个 .netmod**，保持原 SCIEPort 稳定内部身份、兼容性与物品映射。以下历史约束仍适用于当前荒野探险家现有包；**目前尚未实际整合书典源码、资源及注册**，旧单包规则不等于已经满足新统一产品要求。正式整合时，须验证 956/DATA0、CSV/XDB/GUID、模组加载和 Android/SCNET；统一发布规则见仓库 `docs/UNIFIED-MOD-POLICY.md`。
 
@@ -58,7 +58,7 @@
 
 2026-11-08用户将整合设为长期规则：荒野探险家与云天书典后续全部直接在本地main开发、验证和提交，共用SCIEPort工程、加载器、modinfo及一个版本号；不得再拆分开发/发布独立书典包。常规任务不新建功能分支/worktree，用户当次明确指定时除外。根书典脚本仅转发统一构建，交付始终只有本契约规定的荒野探险家主包及版本副本；此规则不合并Builder Assistant等独立项目。
 
-2026-11-08用户要求开发完成的`.netmod`默认上传到对应GitHub Release：先通过构建和内容校验，核验版本、目标仓库、可访问的准确源码提交及已有资产，再上传并校验下载文件哈希。源码推送仍由用户执行；若GitHub尚无对应提交，保留包并报告等待用户推送，不将其错误关联至其他提交。
+云天幻境安装包与 GitHub 仓库中的发行记录对应同一构建提交。公开目录和完整下载文件均通过版本、大小和 SHA-256 核对后，才将该版本记为已发布。
 
 0.77.0内置云天书典：只打包一个SCIEPort.dll及现有modinfo；必须存在`Assets/Blocks/CelestialCodex.csv`、`Assets/Database/CelestialCodex.xdb`、`Assets/Textures/CelestialCodex/Book.png`，禁止另带CelestialCodex.dll或独立modinfo。956/DATA0与原书典三GUID保留，Class改为本程序集中的命名空间。独立CelestialCodex包与整合版同时安装不支持，存在ID/GUID重复；安装要求见[云天书典](CELESTIAL-CODEX.md)。
 
