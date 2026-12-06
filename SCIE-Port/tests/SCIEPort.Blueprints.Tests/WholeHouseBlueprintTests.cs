@@ -9,6 +9,7 @@ using SCIEPort.Features.Blueprints;
 using SCIEPort.Features.Blueprints.Core;
 using SCIEPort.Features.Blueprints.Core.Blueprints;
 using SCIEPort.Features.Blueprints.Core.BuildEngine;
+using SCIEPort.Features.Blueprints.Core.Safety;
 using SCIEPort.Features.Blueprints.Core.Workbench;
 
 internal static partial class BlueprintTests
@@ -17,6 +18,7 @@ internal static partial class BlueprintTests
     {
         var oldMode=CommonLib.WorkType;var oldNet=CommonLib.Net;var oldTerritories=SubsystemBedrockBlockBehavior.Territories;
         var oldBlocks=(Block[])BlocksManager.Blocks.Clone();int builds=0,maxWrites=0,supports=0;
+        int localFrames = 0, serverFrames = 0, clientFrames = 0;
         try
         {
             SubsystemBedrockBlockBehavior.Territories=new Dictionary<Guid,Territoriy>();
@@ -52,9 +54,17 @@ internal static partial class BlueprintTests
                     {
                         CommonLib.WorkType=role;var player=f.Player(1);
                         Check(f.Start(player,reload.Blueprint),"whole-house plan and start in "+role);f.Drain();
+                        if (rotation == 0 && !mirror)
+                        {
+                            if (role == WorkType.Local) localFrames = f.Frames;
+                            else if (role == WorkType.Server) serverFrames = f.Frames;
+                            else clientFrames = f.Frames;
+                        }
                         Check(f.Terrain.Occupied==bp.CellCount,"whole-house cell count matches final JSON");
                         maxWrites=Math.Max(maxWrites,f.Terrain.MaxFrameWrites);
-                        Check(f.Terrain.MaxFrameWrites<=32,"whole-house per-frame construction budget");
+                        Check(f.Terrain.MaxFrameWrites <= (role == WorkType.Local
+                            ? BuildSafetyLimits.MaxBlocksPerBatch : BuildSafetyLimits.MaxNetworkBlocksPerBatch),
+                            "whole-house per-frame construction budget");
                         f.Host.UndoDirect(player);f.Drain();Check(f.Terrain.Occupied==0,"whole-house undo restores empty terrain");builds++;
                     }
                 }
@@ -75,6 +85,8 @@ internal static partial class BlueprintTests
             Check(BlueprintJson.Serialize(cycled)==original,"four rotations return exact serialized structure");
             Check(BlueprintJson.Serialize(bp.Reorient(0,true).Reorient(0,true))==original,"double mirror returns exact serialized structure");
             Console.WriteLine("Whole-house actual importer/planner/transactions PASS: cells="+bp.CellCount+"; size="+bp.SizeX+"x"+bp.SizeY+"x"+bp.SizeZ+"; oriented builds="+builds+"; native supports="+supports+"; max writes/frame="+maxWrites+"; cancellation/failure/no-overwrite/clear undo/height bounds passed. In-memory terrain, no Android/live room.");
+            Console.WriteLine("Whole-house build frames, original orientation: local " + localFrames +
+                ", host " + serverFrames + ", client " + clientFrames + ".");
         }
         finally
         {

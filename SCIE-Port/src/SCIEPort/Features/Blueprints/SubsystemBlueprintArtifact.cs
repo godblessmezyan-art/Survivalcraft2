@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using Engine;
 using Game;
 using Game.NetWork;
@@ -30,6 +31,7 @@ namespace SCIEPort.Features.Blueprints
         private TransactionHistory undoing;
         private bool cancelRequested, disposed;
         private double nextErrorLog;
+        private int lastConstructionFrame = -1;
         internal bool Busy { get { return task != null || undoing != null; } }
         /// <inheritdoc/>
         public override int[] HandledBlocks { get { return new[] { BlueprintToolBlock.Index }; } }
@@ -110,7 +112,13 @@ namespace SCIEPort.Features.Blueprints
             try
             {
                 if(!task.IsFinished&&(cancelRequested||!CanOperate(actor))){task.Cancel(activeTerrain);cancelRequested=false;}
-                else if(!task.IsFinished)task.Advance(activeTerrain,BuildSafetyLimits.MaxBlocksPerBatch);
+                else if(!task.IsFinished)
+                {
+                    int limit = CommonLib.WorkType == WorkType.Local
+                        ? BuildSafetyLimits.MaxBlocksPerBatch : BuildSafetyLimits.MaxNetworkBlocksPerBatch;
+                    // Aim for a 2.5 ms slice, even when the block count budget has room.
+                    task.Advance(activeTerrain, limit, Stopwatch.GetTimestamp() + Stopwatch.Frequency / 400);
+                }
                 else if(task.PendingRollbackCount>0)task.RetryRollback(activeTerrain);
                 if(!task.IsFinished||task.PendingRollbackCount>0)return;
                 if(task.State==BuildTaskState.Completed)
@@ -130,7 +138,11 @@ namespace SCIEPort.Features.Blueprints
         public void Update(float dt)
         {
             if(clock.GameTimeDelta<=0)return;
-            Advance();
+            if (Busy && lastConstructionFrame != Time.FrameIndex)
+            {
+                lastConstructionFrame = Time.FrameIndex;
+                Advance();
+            }
             retired.Clear();foreach(var pair in views)if(!players.ComponentPlayers.Contains(pair.Key))retired.Add(pair.Key);
             foreach(var p in retired){views[p].Dispose();views.Remove(p);}
             foreach(var pair in walk)pair.Key.ComponentLocomotion.WalkSpeed-=pair.Value;walk.Clear();

@@ -1,5 +1,9 @@
 # 兼容性矩阵
 
+## 荒野探险家 1.15.4 · 天工绘卷施工提速
+
+固定目标 Net_x25.01.17。Windows Release、原生重算状态下的施工与撤销、包 7 联机同步夹具 **已确认**。Android 7723 和真实联机 **待验证**。[测试记录](../SCIE-Port/docs/TEST-RESULTS.md)
+
 ## 荒野探险家 1.15.3 · 游戏内更新
 
 固定目标为 Net_x25.01.17。用原生 OnLoadingFinished 将「更新」加入主菜单，复用 NetMods 扫描及 GameRestarter。Windows 环境、Release 和模组替换离线验证 **已确认**。Android 7723 触屏、下载、重启及系统 APK 覆盖安装 **待验证**。[更新中心](../SCIE-Port/docs/UPDATE-CENTER.md)

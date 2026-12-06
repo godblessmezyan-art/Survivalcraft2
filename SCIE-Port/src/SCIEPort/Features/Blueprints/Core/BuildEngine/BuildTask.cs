@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using SCIEPort.Features.Blueprints.Core.Blueprints;
 using SCIEPort.Features.Blueprints.Core.Safety;
 using SCIEPort.Features.Blueprints.Core.Transactions;
@@ -63,6 +64,7 @@ namespace SCIEPort.Features.Blueprints.Core.BuildEngine
         }
 
         private readonly List<PlannedChange> _changes;
+        private readonly List<PlannedChange> _attachments = new List<PlannedChange>();
         private readonly List<BlockUndoRecord> _applied = new List<BlockUndoRecord>();
         private readonly List<BlockUndoRecord> _pendingRollback = new List<BlockUndoRecord>();
         private readonly List<BlockUndoRecord> _pendingUndo = new List<BlockUndoRecord>();
@@ -72,9 +74,10 @@ namespace SCIEPort.Features.Blueprints.Core.BuildEngine
         private int _idleAdvanceCalls;
         private string _stallReason;
         private int _cursor;
-        private bool _awaitingVerification;
         private int _verificationCursor;
         private int _writesThisAdvance;
+        private int _advanceLimit;
+        private long _advanceDeadline;
         private readonly HashSet<CellPos> _doorPositions = new HashSet<CellPos>();
         public int LastRestoreCount { get; private set; }
 
@@ -100,7 +103,11 @@ namespace SCIEPort.Features.Blueprints.Core.BuildEngine
             Name = name;
             Origin = origin;
             _changes = changes;
-            foreach (PlannedChange c in changes) if (c.Family == BlockFamily.Door) _doorPositions.Add(c.Absolute);
+            foreach (PlannedChange change in changes)
+            {
+                if (change.Family == BlockFamily.Door) _doorPositions.Add(change.Absolute);
+                if (change.HasSupport) _attachments.Add(change);
+            }
             _allowOverride = allowOverride;
             _clearSoftObstructions = clearSoftObstructions;
             State = BuildTaskState.Pending;
@@ -110,7 +117,7 @@ namespace SCIEPort.Features.Blueprints.Core.BuildEngine
         public void SetPreWriteGuard(Func<CellPos, int, bool> guard) { _preWriteGuard = guard; }
 
         /// <summary>Apply up to maxBatch cells. Returns how many were applied.</summary>
-        public int Advance(ITerrainGateway gateway, int maxBatch)
+        public int Advance(ITerrainGateway gateway, int maxBatch, long deadline = long.MaxValue)
         {
             if (State == BuildTaskState.Failed || State == BuildTaskState.Cancelled ||
                 State == BuildTaskState.Completed || State == BuildTaskState.Undone)
@@ -121,41 +128,41 @@ namespace SCIEPort.Features.Blueprints.Core.BuildEngine
             State = BuildTaskState.Running;
             _writesThisAdvance = 0;
             int appliedThisCall = 0;
-            maxBatch = Math.Min(maxBatch, BuildSafetyLimits.MaxBlocksPerBatch);
+            _advanceLimit = maxBatch = Math.Min(maxBatch, BuildSafetyLimits.MaxBlocksPerBatch);
+            _advanceDeadline = deadline;
             var semantics = gateway as IConstructionTerrainGateway;
-            if (_awaitingVerification)
+            if (_cursor == _changes.Count)
             {
                 int checkedThisCall = 0;
-                while (_verificationCursor < _changes.Count && checkedThisCall < maxBatch)
+                while (_verificationCursor < _attachments.Count && checkedThisCall < maxBatch &&
+                    (checkedThisCall == 0 || HasTime(deadline)))
                 {
-                    PlannedChange placed = _changes[_verificationCursor];
-                    if (placed.HasSupport)
-                    {
-                        CellEditability ready = gateway.InspectCell(placed.Absolute);
-                        if (!ready.IsEditable)
-                            return ready.IsRecoverableByWaiting ? OnRecoverableStall(gateway, 0, ready) : Fail(gateway, "施工后状态无法复核");
-                        int actual, supportValue, face;
-                        CellPos support;
-                        if (!AttachmentRules.TryGetSupport(placed.Absolute, placed.Family, placed.Data, out support, out face))
-                            return Fail(gateway, "施工后支撑规则无效");
-                        CellEditability supportReady = gateway.InspectCell(support);
-                        if (!supportReady.IsEditable)
-                            return supportReady.IsRecoverableByWaiting ? OnRecoverableStall(gateway, 0, supportReady) : Fail(gateway, "施工后支撑格不可编辑");
-                        if (!gateway.TryGetCellValue(placed.Absolute, out actual) ||
-                            !(semantics != null ? semantics.ValuesEquivalent(actual, placed.Value) : actual == placed.Value) ||
-                            !gateway.TryGetCellValue(support, out supportValue) || semantics == null ||
-                            !semantics.SupportsAttachment(supportValue, placed.Family, face))
-                            return Fail(gateway, "施工后依附方块状态不一致: " + placed.Absolute);
-                    }
+                    PlannedChange placed = _attachments[_verificationCursor];
+                    CellEditability ready = gateway.InspectCell(placed.Absolute);
+                    if (!ready.IsEditable)
+                        return ready.IsRecoverableByWaiting ? OnRecoverableStall(gateway, 0, ready) : Fail(gateway, "施工后状态无法复核");
+                    int actual, supportValue, face;
+                    CellPos support;
+                    if (!AttachmentRules.TryGetSupport(placed.Absolute, placed.Family, placed.Data, out support, out face))
+                        return Fail(gateway, "施工后支撑规则无效");
+                    CellEditability supportReady = gateway.InspectCell(support);
+                    if (!supportReady.IsEditable)
+                        return supportReady.IsRecoverableByWaiting ? OnRecoverableStall(gateway, 0, supportReady) : Fail(gateway, "施工后支撑格不可编辑");
+                    if (!gateway.TryGetCellValue(placed.Absolute, out actual) ||
+                        !(semantics != null ? semantics.ValuesEquivalent(actual, placed.Value) : actual == placed.Value) ||
+                        !gateway.TryGetCellValue(support, out supportValue) || semantics == null ||
+                        !semantics.SupportsAttachment(supportValue, placed.Family, face))
+                        return Fail(gateway, "施工后依附方块状态不一致: " + placed.Absolute);
                     _verificationCursor++;
                     checkedThisCall++;
                     _idleAdvanceCalls = 0;
                 }
-                if (_verificationCursor >= _changes.Count) State = BuildTaskState.Completed;
+                if (_verificationCursor >= _attachments.Count) State = BuildTaskState.Completed;
                 return 0;
             }
 
-            while (_cursor < _changes.Count && appliedThisCall < maxBatch)
+            while (_cursor < _changes.Count && appliedThisCall < maxBatch &&
+                (appliedThisCall == 0 || HasTime(deadline)))
             {
                 PlannedChange change = _changes[_cursor];
                 // Door addition can synchronously generate its upper cell: both consume the frame budget.
@@ -219,10 +226,8 @@ namespace SCIEPort.Features.Blueprints.Core.BuildEngine
                 _writesThisAdvance += writeCost;
                 if (semantics != null)
                 {
-                    List<BlockUndoRecord> journal;
                     string error;
-                    bool success = semantics.ApplyWithJournal(change.Absolute, change.Value, out journal, out error);
-                    _applied.AddRange(journal); // includes partial mutations on a failing callback
+                    bool success = semantics.ApplyWithJournal(change.Absolute, change.Value, _applied, out error);
                     if (!success) return Fail(gateway, "写入失败: " + change.Absolute + " " + error);
                 }
                 else
@@ -246,16 +251,14 @@ namespace SCIEPort.Features.Blueprints.Core.BuildEngine
                 _stallReason = null;
             }
 
-            if (_cursor >= _changes.Count)
-            {
-                bool hasAttachments = false;
-                foreach (PlannedChange c in _changes) if (c.HasSupport) { hasAttachments = true; break; }
-                if (hasAttachments) _awaitingVerification = true;
-                else State = BuildTaskState.Completed;
-            }
+            if (_cursor >= _changes.Count && _attachments.Count == 0)
+                State = BuildTaskState.Completed;
 
             return appliedThisCall;
         }
+
+        private static bool HasTime(long deadline) =>
+            deadline == long.MaxValue || Stopwatch.GetTimestamp() < deadline;
 
         /// <summary>
         /// Handles hitting a still-streaming / transiently re-meshed chunk mid-build. We
@@ -293,7 +296,9 @@ namespace SCIEPort.Features.Blueprints.Core.BuildEngine
         {
             if (_cursor < _changes.Count) reason = _changes[_cursor].Context + reason;
             FailureReason = reason;
-            int pending = RollbackApplied(gateway, Math.Max(0, BuildSafetyLimits.MaxBlocksPerBatch - _writesThisAdvance));
+            int remaining = Math.Min(BuildSafetyLimits.MaxRestoreBlocksPerBatch,
+                Math.Max(0, _advanceLimit - _writesThisAdvance));
+            int pending = RollbackApplied(gateway, remaining, _advanceDeadline);
             if (pending > 0)
             {
                 FailureReason = reason + "（另有 " + pending +
@@ -319,17 +324,18 @@ namespace SCIEPort.Features.Blueprints.Core.BuildEngine
         }
 
         /// <summary>Restore every already-applied cell; returns how many could not yet be restored.</summary>
-        private int RollbackApplied(ITerrainGateway gateway, int budget = BuildSafetyLimits.MaxBlocksPerBatch)
+        private int RollbackApplied(ITerrainGateway gateway, int budget = BuildSafetyLimits.MaxRestoreBlocksPerBatch,
+            long deadline = long.MaxValue)
         {
             _pendingRollback.Clear();
             for (int i = _applied.Count - 1; i >= 0; i--) _pendingRollback.Add(_applied[i]);
-            DrainRestore(gateway, _pendingRollback, budget);
+            DrainRestore(gateway, _pendingRollback, budget, deadline);
             return _pendingRollback.Count;
         }
 
         public int RetryRollback(ITerrainGateway gateway)
         {
-            DrainRestore(gateway, _pendingRollback, BuildSafetyLimits.MaxBlocksPerBatch);
+            DrainRestore(gateway, _pendingRollback, BuildSafetyLimits.MaxRestoreBlocksPerBatch);
             return _pendingRollback.Count;
         }
 
@@ -341,25 +347,26 @@ namespace SCIEPort.Features.Blueprints.Core.BuildEngine
                 _pendingUndo.Clear();
                 for (int i = _applied.Count - 1; i >= 0; i--) _pendingUndo.Add(_applied[i]);
             }
-            DrainRestore(gateway, _pendingUndo, BuildSafetyLimits.MaxBlocksPerBatch);
+            DrainRestore(gateway, _pendingUndo, BuildSafetyLimits.MaxRestoreBlocksPerBatch);
             State = BuildTaskState.Undone;
             return LastRestoreCount;
         }
 
         public int RetryUndo(ITerrainGateway gateway)
         {
-            DrainRestore(gateway, _pendingUndo, BuildSafetyLimits.MaxBlocksPerBatch);
+            DrainRestore(gateway, _pendingUndo, BuildSafetyLimits.MaxRestoreBlocksPerBatch);
             State = BuildTaskState.Undone;
             return _pendingUndo.Count;
         }
 
         // Pending records are always stored in reverse construction/dependency order.
         // Stop at a failure so a support cannot disappear beneath an unrestored attachment.
-        private void DrainRestore(ITerrainGateway gateway, List<BlockUndoRecord> pending, int budget)
+        private void DrainRestore(ITerrainGateway gateway, List<BlockUndoRecord> pending, int budget,
+            long deadline = long.MaxValue)
         {
             LastRestoreCount = 0;
             int consumed = 0, processed = 0;
-            while (processed < pending.Count && consumed < budget)
+            while (processed < pending.Count && consumed < budget && HasTime(deadline))
             {
                 BlockUndoRecord record = pending[processed];
                 // Removing a door can remove its companion synchronously. Reserve both cells.

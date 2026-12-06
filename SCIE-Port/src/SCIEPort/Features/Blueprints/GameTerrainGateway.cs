@@ -66,13 +66,11 @@ namespace SCIEPort.Features.Blueprints
             int chunkX = chunk.Coords.X;
             int chunkZ = chunk.Coords.Y;
 
-            // v0.6.2: the engine's readiness signal is the chunk State pipeline, which
-            // only reaches Valid after contents + light + geometry are generated, and an
-            // allocated Cells array. TerrainChunk.IsLoaded is a separate disk/stream flag
-            // that stays false for chunks the player is standing on and raycasting into,
-            // so it is recorded for the log but NEVER gates editability — requiring it is
-            // what made an on-screen, perfectly editable build site abort as "未加载".
-            bool stateValid = chunk.State == TerrainChunkState.Valid;
+            // Native ChangeCellNet downgrades the neighborhood to InvalidLight.
+            // Once block behaviors are initialized, relighting and remeshing do
+            // not invalidate its block contents. Freshly generating chunks still wait.
+            bool stateValid = chunk.State == TerrainChunkState.Valid ||
+                (chunk.State >= TerrainChunkState.InvalidLight && chunk.AreBehaviorsNotified);
             bool contentsReady = chunk.Cells != null;
 
             if (!stateValid)
@@ -171,13 +169,9 @@ namespace SCIEPort.Features.Blueprints
 
         public bool TryGetCellValue(CellPos cell, out int value)
         {
-            value = 0;
-            if (!IsCellEditable(cell))
-            {
-                return false;
-            }
-            value = _terrain.GetCellValue(cell.X, cell.Y, cell.Z);
-            return true;
+            bool editable = IsCellEditable(cell);
+            value = editable ? _terrain.GetCellValueFast(cell.X, cell.Y, cell.Z) : 0;
+            return editable;
         }
 
         public bool SetCellValue(CellPos cell, int value)
@@ -226,56 +220,41 @@ namespace SCIEPort.Features.Blueprints
             return Terrain.ReplaceLight(current, 0) == Terrain.ReplaceLight(expected, 0);
         }
 
-        public bool ApplyWithJournal(CellPos cell, int value, out List<BlockUndoRecord> journal, out string error)
+        public bool ApplyWithJournal(CellPos cell, int value, List<BlockUndoRecord> journal, out string error)
         {
-            journal = new List<BlockUndoRecord>();
             error = null;
             int old;
             if (!TryGetCellValue(cell, out old)) { error = "无法读取原值"; return false; }
-            var before = new Dictionary<CellPos, int> { { cell, old } };
-            // Native door addition/removal synchronously edits a companion. Capture it BEFORE ChangeCell.
             Block next = BlockById(Terrain.ExtractContents(value));
             Block previous = BlockById(Terrain.ExtractContents(old));
-            if (next is DoorBlock && Terrain.ExtractContents(old) != 0)
+            bool placingDoor = next is DoorBlock;
+            if (placingDoor && Terrain.ExtractContents(old) != 0)
             { error = "门事务目前只允许空气落点，以保证关联半格可完整回滚"; return false; }
             if (previous is DoorBlock && Terrain.ExtractContents(value) != 0)
             { error = "覆盖已有门需要跨电路事务，目前不支持"; return false; }
-            if (next is DoorBlock)
+            CellPos upper = cell.Add(new CellPos(0, 1, 0));
+            int oldUpper = 0;
+            if (placingDoor)
             {
-                for (int dy = -1; dy <= 1; dy += 2)
-                {
-                    CellPos adjacent = cell.Add(new CellPos(0, dy, 0));
-                    int adjacentValue;
-                    if (!TryGetCellValue(adjacent, out adjacentValue)) { error = "门关联格未就绪"; return false; }
-                    if (dy == -1)
-                    {
-                        Block support = BlockById(Terrain.ExtractContents(adjacentValue));
-                        if (!VanillaSupportRules.Supports(support, _subsystemTerrain, adjacentValue, BlockFamily.Door, 4))
-                        { error = "门下方需要不透明的非门支撑"; return false; }
-                    }
-                    if (BlockById(Terrain.ExtractContents(adjacentValue)) is DoorBlock || (next is DoorBlock && dy == 1))
-                    {
-                        if (next is DoorBlock && dy == 1 && Terrain.ExtractContents(adjacentValue) != 0)
-                        { error = "门上半格已被占用"; return false; }
-                        before[adjacent] = adjacentValue;
-                    }
-                }
+                int supportValue;
+                if (!TryGetCellValue(cell.Add(new CellPos(0, -1, 0)), out supportValue) ||
+                    !TryGetCellValue(upper, out oldUpper))
+                { error = "门关联格未就绪"; return false; }
+                Block support = BlockById(Terrain.ExtractContents(supportValue));
+                if (!VanillaSupportRules.Supports(support, _subsystemTerrain, supportValue, BlockFamily.Door, 4))
+                { error = "门下方需要不透明的非门支撑"; return false; }
+                if (Terrain.ExtractContents(oldUpper) != 0)
+                { error = "门上半格已被占用"; return false; }
             }
             bool success = false;
             try { success = SetCellValue(cell, value); }
             catch (Exception ex) { error = "ChangeCell 异常: " + ex.Message; }
             finally
             {
-                // ChangeCell invalidates chunk meshing. Raw reads here are synchronous, bounded,
-                // main-thread reads from the same already-validated allocated chunk, not a new write gate.
-                foreach (KeyValuePair<CellPos, int> snapshot in before)
-                {
-                    int actual = _terrain.GetCellValue(snapshot.Key.X, snapshot.Key.Y, snapshot.Key.Z);
-                    if (!ValuesEquivalent(actual, snapshot.Value))
-                        journal.Add(new BlockUndoRecord(snapshot.Key, snapshot.Value, actual));
-                }
+                RecordMutation(cell, old, journal);
+                if (placingDoor) RecordMutation(upper, oldUpper, journal);
             }
-            if (success && next is DoorBlock &&
+            if (success && placingDoor &&
                 !ValuesEquivalent(_terrain.GetCellValue(cell.X, cell.Y + 1, cell.Z), value))
             {
                 error = "门上半格未生成或与下半格不一致";
@@ -283,6 +262,14 @@ namespace SCIEPort.Features.Blueprints
             }
             if (!success && error == null) error = "写入被保护或状态复核失败";
             return success;
+        }
+
+        private void RecordMutation(CellPos cell, int original, List<BlockUndoRecord> journal)
+        {
+            // The native write and its immediate callbacks have already run on this thread.
+            int actual = _terrain.GetCellValue(cell.X, cell.Y, cell.Z);
+            if (!ValuesEquivalent(actual, original))
+                journal.Add(new BlockUndoRecord(cell, original, actual));
         }
 
         /// <summary>

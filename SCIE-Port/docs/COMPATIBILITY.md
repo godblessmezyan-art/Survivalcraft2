@@ -1,5 +1,9 @@
 # SCIE-Port 兼容性记录
 
+## 1.15.4 · 天工绘卷施工提速
+
+固定目标 Net_x25.01.17、API 1.42。原生 TerrainChunk 的区块初始化标志和 InvalidLight 阶段用于区分施工后光照重算及未完成的区块。Windows Release 和原生区块、包 7 同步、取消、撤销夹具 **已确认**。Android 7723 真机帧耗时与真实联机 **待验证**。[测试记录](TEST-RESULTS.md)
+
 ## 1.15.3 · 游戏内更新
 
 固定目标 Net_x25.01.17、API 1.42。通过原生 OnLoadingFinished、MainMenuScreen 和 ModsManager.ModsPath 接入，复用宿主 Newtonsoft.Json 和 SCNET ZIP 读取入口。Windows 编译、发布列表和单包替换 **已确认**。公开 Android APK 已静态核对 Activity、JNI、原生重启及更新安装限制，7723 行为 **待验证**。[更新中心](UPDATE-CENTER.md)

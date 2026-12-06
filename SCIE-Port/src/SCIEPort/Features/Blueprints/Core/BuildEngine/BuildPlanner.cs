@@ -303,16 +303,13 @@ namespace SCIEPort.Features.Blueprints.Core.BuildEngine
             for (int z = minZ; z <= maxZ; z++)
             {
                 CellPos absolute = origin.Add(new CellPos(x, y, z));
+                if (WorldBounds.IsYValid(absolute.Y) && gateway.IsCellAir(absolute)) continue;
                 CellEditability eco = WorldBounds.IsYValid(absolute.Y)
                     ? gateway.InspectCell(absolute)
                     : new CellEditability(absolute, CellEditabilityStatus.InvalidY);
                 if (!eco.IsEditable)
                 {
                     editabilityFailures.Add(eco);
-                    continue;
-                }
-                if (gateway.IsCellAir(absolute))
-                {
                     continue;
                 }
                 if (clearChanges.Count >= BuildSafetyLimits.MaxBlocksPerOperation)

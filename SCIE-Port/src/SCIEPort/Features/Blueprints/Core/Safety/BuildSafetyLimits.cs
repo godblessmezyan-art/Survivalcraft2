@@ -11,14 +11,18 @@ namespace SCIEPort.Features.Blueprints.Core.Safety
         /// Raised 1024 -&gt; 2756 (2026-10-20, to fit the giant treehouse in 1-2 phases),
         /// then 2756 -&gt; 10000 (2026-10-20), then 10000 -&gt; 32768 (2026-11-13, per the
         /// project-owner request that the blueprint artifact stay as unrestricted as possible).
-        /// This is only an aggregate per-transaction ceiling; the actual per-frame write cost is
-        /// STILL governed by MaxBlocksPerBatch (32) so a large build streams in small batches
-        /// rather than stalling a single frame.
+        /// This is only an aggregate per-transaction ceiling. The scheduler separately caps each frame.
         /// </summary>
         public const int MaxBlocksPerOperation = 32768;
 
-        /// <summary>Maximum number of cells applied by one future update batch.</summary>
-        public const int MaxBlocksPerBatch = 32;
+        /// <summary>Maximum placement and clearance cells per single-player frame.</summary>
+        public const int MaxBlocksPerBatch = 96;
+
+        /// <summary>Maximum placement and clearance cells per multiplayer frame.</summary>
+        public const int MaxNetworkBlocksPerBatch = 32;
+
+        /// <summary>Maximum undo or rollback cells per frame.</summary>
+        public const int MaxRestoreBlocksPerBatch = 32;
 
         /// <summary>Maximum length of any axis in a future selection (raised 64 -&gt; 128 on 2026-11-13).</summary>
         public const int MaxSelectionAxisLength = 128;

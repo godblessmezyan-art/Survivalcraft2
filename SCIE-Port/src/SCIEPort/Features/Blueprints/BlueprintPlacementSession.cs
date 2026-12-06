@@ -150,11 +150,6 @@ namespace SCIEPort.Features.Blueprints
         private void Confirm()
         {
             if(!ValidateSnapshot())return;
-            Start();
-        }
-        private void Start()
-        {
-            if(!ValidateSnapshot())return;
             BuildPlan plan=BuildPlanner.Plan(selected,origin,runtime.Palette,gateway,clear,false);
             if(!plan.Success) { Prepare();Message("重新校验失败："+plan.FailureReason);return; }
             var expected=preview.Snapshot;var g=gateway;var cleared=plan.ClearedCells;

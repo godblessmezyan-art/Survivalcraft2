@@ -1,5 +1,11 @@
 # 测试结果
 
+## 2026-12-06 · 1.15.4 天工绘卷施工提速
+
+- Windows 固定目标 `Net_x25.01.17` 的根目录和 SCIE-Port 环境检查通过。执行 `dotnet build SCIE-Port/tests/SCIEPort.Blueprints.Tests/SCIEPort.Blueprints.Tests.csproj -c Release -p:SCNetGameDir=D:/Games/SCNET-x25.01.17 --nologo -v:minimal`，编译 net472 模组及夹具，0 警告、0 错误。`Test-BlueprintAndroidBcl.ps1` 对公开 Android 客户端的 BCL 检查 515 处引用，缺失 0 处。更新中心和云天书典回归通过。
+- 目标游戏程序集夹具通过 3,552,194 项检查。原生地形降级到 `InvalidLight` 时，已经过方块行为初始化的区块可继续写入，仍在初始化的区块等待。覆盖取消、故障回滚、撤销、非空气保护、世界高度边界、同一渲染帧的重复更新、联机原生 7 号包传播，以及单机每帧 96 格、联机和还原每帧 32 格的上限。施工循环在单次操作之间检查约 2.5 毫秒的时间预算。
+- 用 `SCIEPort.Blueprints.Tests.exe D:/Games/SCNET-x25.01.17 SCIE-Port/src/SCIEPort/bin/Release/net472/SCIEPort.dll --blueprint SCIE-Port/blueprints/azure-palace/royal-interiors/azure-fairy-palace-r9.json` 运行实际导入与分批施工逻辑。R9 共 9,953 格，验证了 24 个朝向和网络角色组合、175 个原生支撑检查。原朝向的内存地形测试用时为单机 107 个施工更新帧，房主、普通客户端各 318 帧，包含完工支撑复核。Android 7723 实机耗时、帧率及实际联机房间表现待验证。
+
 ## 2026-12-06 · 1.15.3 游戏内更新
 
 - Windows 固定 x25.01.17 环境检查和 Release 编译通过。公开 Android APK 和 Windows 客户端均核对了主菜单联机按钮的布局、加载完成入口及原生重启调用，Android 宿主 Newtonsoft.Json 程序集身份与 Windows 一致。

@@ -47,7 +47,7 @@ namespace SCIEPort.Features.Blueprints.Core.Workbench
         private void Read(CellPos pos, ITerrainGateway terrain, bool writeTarget)
         {
             int value = 0;
-            bool readable = terrain.InspectCell(pos).IsEditable && terrain.TryGetCellValue(pos, out value);
+            bool readable = terrain.TryGetCellValue(pos, out value);
             if (!readable) { UnreadableCount++; Mark(pos); return; }
             Snapshot[pos] = value;
             if (!terrain.IsCellAir(pos))
@@ -64,7 +64,7 @@ namespace SCIEPort.Features.Blueprints.Core.Workbench
             foreach (var pair in Snapshot)
             {
                 int now;
-                if (!terrain.InspectCell(pair.Key).IsEditable || !terrain.TryGetCellValue(pair.Key, out now) ||
+                if (!terrain.TryGetCellValue(pair.Key, out now) ||
                     !equivalent(pair.Value, now)) return false;
             }
             return true;

@@ -49,7 +49,7 @@ namespace SCIEPort.Features.Blueprints
             Session.Reset(); copyMode = true; hasCorner = false; Message("选择起点。");
         }
         internal string QuickImport(string json, string source)
-        { var r = BlueprintImportService.FromString(json, Palette.IsResolvableKey); return r.Success ? QuickAdopt(r.Blueprint, source) : r.Detail; }
+        { var r = BlueprintImportService.FromString(json, null); return r.Success ? QuickAdopt(r.Blueprint, source) : r.Detail; }
         internal string QuickAdopt(Blueprint blueprint, string source)
         { string error = QuickValidate(blueprint); if (error != null) return error; ClipboardBlueprint = blueprint; QuickBlueprintSource = source; return null; }
         internal string QuickValidate(Blueprint blueprint)

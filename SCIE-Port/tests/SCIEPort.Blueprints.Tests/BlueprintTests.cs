@@ -13,6 +13,7 @@ using SCIEPort.Features.Blueprints;
 using SCIEPort.Features.Blueprints.Core;
 using SCIEPort.Features.Blueprints.Core.Blueprints;
 using SCIEPort.Features.Blueprints.Core.BuildEngine;
+using SCIEPort.Features.Blueprints.Core.Safety;
 using SCIEPort.Features.Blueprints.Core.Transactions;
 using SCIEPort.Features.Codex;
 
@@ -45,8 +46,8 @@ internal static partial class BlueprintTests
         { if(!IsCellEditable(p))return false;Writes++;FrameWrites++;MaxFrameWrites=Math.Max(MaxFrameWrites,FrameWrites);Cells[p]=value;return Writes!=FailAt; }
         public bool SupportsAttachment(int value,BlockFamily family,int face) { return value!=0; }
         public bool ValuesEquivalent(int a,int b) { return Terrain.ReplaceLight(a,0)==Terrain.ReplaceLight(b,0); }
-        public bool ApplyWithJournal(CellPos p,int value,out List<BlockUndoRecord> journal,out string error)
-        { int old;TryGetCellValue(p,out old);journal=new List<BlockUndoRecord>{new BlockUndoRecord(p,old,value)};error=null;return SetCellValue(p,value); }
+        public bool ApplyWithJournal(CellPos p,int value,List<BlockUndoRecord> journal,out string error)
+        { int old;TryGetCellValue(p,out old);journal.Add(new BlockUndoRecord(p,old,value));error=null;return SetCellValue(p,value); }
         internal int Occupied { get { return Cells.Count(x=>Terrain.ExtractContents(x.Value)!=0); } }
     }
     private sealed class Fixture : IDisposable
@@ -81,7 +82,23 @@ internal static partial class BlueprintTests
             data.PlayerGUID=client.GUID;CommonLib.Net.Clients[id]=client;Players.m_componentPlayers.Add(player);Players.m_playersData.Add(data);
             Codex.Records[player.PlayerGuid]=511;return player;
         }
-        internal void Tick() { Terrain.FrameWrites=0;Clock.m_gameTime+=.05;Host.Update(.05f);Check(Terrain.FrameWrites<=32,"world frame write budget"); }
+        private static readonly MethodInfo SetFrameIndex = typeof(Time).GetProperty("FrameIndex").GetSetMethod(true);
+        internal int Frames;
+        internal void Tick()
+        {
+            Terrain.FrameWrites=0;
+            Clock.m_gameTime+=.05;
+            SetFrameIndex.Invoke(null,new object[]{Time.FrameIndex+1});
+            Frames++;
+            Host.Update(.05f);
+            int firstUpdate = Terrain.FrameWrites;
+            // The game can run multiple simulation updates in a single rendered frame.
+            Host.Update(.05f);
+            Check(Terrain.FrameWrites==firstUpdate,"second simulation update adds no writes this frame");
+            int limit = CommonLib.WorkType==WorkType.Local
+                ? BuildSafetyLimits.MaxBlocksPerBatch : BuildSafetyLimits.MaxNetworkBlocksPerBatch;
+            Check(Terrain.FrameWrites<=limit,"world frame write budget");
+        }
         internal bool Start(ComponentPlayer p,Blueprint bp,int x=0,bool clear=false)
         {
             var origin=new CellPos(x,64,0);var plan=BuildPlanner.Plan(bp,origin,Host.Palette,Terrain,clear,false);
@@ -206,7 +223,7 @@ internal static partial class BlueprintTests
         {
             SubsystemBedrockBlockBehavior.Territories=new Dictionary<Guid,Territoriy>();
             BlocksManager.Blocks[0]=new AirBlock{BlockIndex=0};BlocksManager.Blocks[3]=new GraniteBlock{BlockIndex=3};BlocksManager.Blocks[21]=new PlanksBlock{BlockIndex=21};
-            SCIEPort.Blueprints.Tests.BlueprintHttpTests.Run().GetAwaiter().GetResult();Engine.Log.AddLogSink(new Sink());TransferTests();IdentityAndCodecTests();ArchitectureTests();HomeBlueprintTests();DirectTests();ClearModeTests();NativeDirectTests();LibraryAndCopyTests();TestCloudBlueprints().GetAwaiter().GetResult();
+            SCIEPort.Blueprints.Tests.BlueprintHttpTests.Run().GetAwaiter().GetResult();Engine.Log.AddLogSink(new Sink());TransferTests();IdentityAndCodecTests();ArchitectureTests();HomeBlueprintTests();DirectTests();ClearModeTests();NativeDirectTests();NativeBatchReadinessTests();LibraryAndCopyTests();TestCloudBlueprints().GetAwaiter().GetResult();
             Console.WriteLine("Blueprint direct Local/Server/Client, API/codec and terrain: "+checks+" checks passed. No actual game room or Android device.");
         }
         finally { CommonLib.WorkType=oldMode;CommonLib.Net=oldNet;SubsystemBedrockBlockBehavior.Territories=oldTerritories; }

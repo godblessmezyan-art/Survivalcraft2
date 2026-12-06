@@ -1,8 +1,8 @@
 {
   "Name": "荒野探险家",
-  "Version": "1.15.3",
+  "Version": "1.15.4",
   "ApiVersion": "1.42",
-  "Description": "荒野探险家 / Wilderness Explorer。更新 T-34 坦克主炮、履带车身及触屏驾驶。包含蔚蓝童话宫殿、苔背巨龟、云翼巨鳐、沙蝎、招潮蟹、手电筒、日阶神殿、云瀑峰林、地形图鉴、浮空岛、山地庇护帐、海底宫殿、家居、神器、载具、钓鱼与生态扩展，内置云天书典。",
+  "Description": "荒野探险家 / Wilderness Explorer。优化天工绘卷导入与分批施工。包含 T-34 坦克、蔚蓝童话宫殿、苔背巨龟、云翼巨鳐、沙蝎、招潮蟹、手电筒、日阶神殿、云瀑峰林、地形图鉴、浮空岛、山地庇护帐、海底宫殿、家居、神器、载具、钓鱼与生态扩展，内置云天书典及更新中心。",
   "ScVersion": "2.4.10.6",
   "Link": "https://github.com/godblessmezyan-art/Survivalcraft2/tree/main/SCIE-Port",
   "Author": "zyan",

@@ -44,17 +44,28 @@ namespace SCIEPort.Features.Blueprints
                 return;
             }
 
+            var vanillaBlocks = new Dictionary<string, Block>(StringComparer.Ordinal);
+            var portBlocks = new Dictionary<string, Block>(StringComparer.Ordinal);
+            var vanillaAssembly = typeof(Block).Assembly;
+            var portAssembly = typeof(SCIEPort.Features.Architecture.ArchitectureBlock).Assembly;
+            foreach (Block candidate in BlocksManager.Blocks)
+            {
+                if (candidate == null) continue;
+                Type type = candidate.GetType();
+                var registered = type.Assembly == vanillaAssembly ? vanillaBlocks :
+                    type.Assembly == portAssembly ? portBlocks : null;
+                if (registered != null && !registered.ContainsKey(type.FullName))
+                    registered.Add(type.FullName, candidate);
+            }
+
             var active = new Dictionary<string, Entry>(StringComparer.Ordinal);
             foreach (VanillaBlockCapability capability in VanillaBlockCapabilities.All)
             {
-                Block block=null;
                 bool detail = capability.Family == BlockFamily.Detail;
                 bool home = capability.Family == BlockFamily.Home;
-                System.Reflection.Assembly owner = detail || home ? typeof(SCIEPort.Features.Architecture.ArchitectureBlock).Assembly : typeof(Block).Assembly;
                 string fullName = (detail ? "SCIEPort.Features.Architecture." : home ? "SCIEPort.Features.Home." : "Game.") + capability.TypeName;
-                foreach(var candidate in BlocksManager.Blocks)
-                    if(candidate!=null && candidate.GetType().Assembly==owner && candidate.GetType().FullName==fullName) { block=candidate;break; }
-                if (block != null &&
+                Block block;
+                if ((detail || home ? portBlocks : vanillaBlocks).TryGetValue(fullName, out block) &&
                     string.Equals(block.GetType().Name, capability.TypeName, StringComparison.Ordinal) &&
                     MatchesRuntimeFamily(block, capability.Family) &&
                     (capability.Family != BlockFamily.Cube || capability.SupportsPaint == (block is PaintedCubeBlock)))
