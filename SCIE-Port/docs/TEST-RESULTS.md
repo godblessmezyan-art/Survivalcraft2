@@ -1,5 +1,11 @@
 # 测试结果
 
+## 2026-12-06 · 1.15.6 云天幻境发行
+
+- 使用 `4f9456c2d03ad920216c31590cdd625b4ebe87d3` 的源码快照执行 `SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir <产物目录>`。环境、Release 编译、离线回归、XDB 和完整包校验通过。用 Release DLL 复测坦克触控与更新顺序。包内继续包含云天书典、书柜、钓鱼和独立物品分类。
+- `荒野探险家.netmod` 与 `荒野探险家-1.15.6.netmod` 字节一致，均为 14,136,453 字节、274 个条目。SHA-256 为 `9cfa7973fe070b09a6147890ce68c14ff25e960115d0c0a6c184e2ff9986f828`，程序集版本为 `1.15.6.0`。与公开 1.15.5 对比，资源条目完整，九份文本资源只有换行符变化。
+- 云天幻境在 2026-12-06 20:41（UTC+8）公开了 1.15.6 预发布。已核对公开目录版本、大小、SHA-256 及完整下载字节。用公开 1.15.5 包里的更新器在 Windows 隔离目录验证了新版发现、下载、校验、替换和旧包备份，备份与原包同字节。Android 7723 真机重启、坦克操作和真实联机待验证。[公开下载](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.15.6/netmod)
+
 ## 2026-12-06 · T-34 开火与炮塔稳定性
 
 - 根目录及 `SCIE-Port` 两份 `Test-Environment.ps1 -GameDir D:/Games/SCNET-x25.01.17` 通过。目标 `Survivalcraft.exe` SHA-256 为 `3D14B8D698546F13E66FBF49DBCFAC45A2CDDFC97709D738050DF2E1CC74A7AD`。执行 `dotnet build SCIE-Port/src/SCIEPort/SCIEPort.csproj --no-restore -c Release -p:SCNetGameDir=D:/Games/SCNET-x25.01.17 -o SCIE-Port/artifacts/tank-fire-stability/build`，0 警告、0 错误。
