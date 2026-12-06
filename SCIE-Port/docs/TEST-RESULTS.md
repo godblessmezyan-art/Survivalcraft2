@@ -1,5 +1,11 @@
 # 测试结果
 
+## 2026-12-07 · 蔚蓝童话宫殿 R11
+
+- `scripts/Test-Environment.ps1 -GameDir D:/Games/SCNET-x25.01.17` 通过。用已发布的荒野探险家 1.15.7 安装包内 DLL 复核两份 JSON，并检查两个书架类别、五个网格款式和 35 个最终书架构件的实际书脊面、DATA 朝向及架前站位。
+- 用 `SCIEPort.Blueprints.Tests.exe D:/Games/SCNET-x25.01.17 SCIEPort.dll --blueprint SCIE-Port/blueprints/azure-palace/r11/azure-fairy-palace-r11.json` 核对 10,000 格，24 个施工组合、195 处原生支撑，取消、回滚及撤销通过。原朝向内存施工单人 109 个更新帧，房主与普通客户端各 320 帧。
+- 22 格空格增量和 18 格旧件处置可精确重建 R11。数字书房整合版修订 11 及独立增量均完成公开详情、目录和完整下载字节核对。Android 界面、通行及真实联机待验证。[发布回执](../blueprints/azure-palace/r11/publication.json)
+
 ## 2026-12-07 · 1.15.7 预发布
 
 - 使用 `ef0838b937a7ee5532c8c7b8cbbcaa895e7e2e51` 的源码快照执行 `SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir <产物目录>`。完整 Release、环境、原生夹具及包内容回归通过。统一包 274 个条目，与 1.15.6 相比只有 DLL、版本元数据及蔚蓝方块 CSV 的字节变化。

@@ -1,0 +1,90 @@
+{
+  "status": "published_and_download_verified",
+  "verifiedDate": "2026-12-07",
+  "modRequirement": "荒野探险家 1.15.7",
+  "android7723": "待验证",
+  "liveMultiplayer": "待验证",
+  "shelfMeshReview": {
+    "modDllSha256": "639319a36ee76a16d969002244984dbbde089136fda5414768118613633dfadf",
+    "method": "orthogonal depth and RGB over the central face of actual package meshes",
+    "samples": [
+      {
+        "id": 877,
+        "defaultData": 64,
+        "front": "-Z",
+        "frontVisibleColors": 6,
+        "backVisibleColors": 1
+      },
+      {
+        "id": 877,
+        "defaultData": 72,
+        "front": "-Z",
+        "frontVisibleColors": 6,
+        "backVisibleColors": 1
+      },
+      {
+        "id": 973,
+        "defaultData": 0,
+        "front": "-Z",
+        "frontVisibleColors": 12,
+        "backVisibleColors": 1
+      },
+      {
+        "id": 973,
+        "defaultData": 8,
+        "front": "-Z",
+        "frontVisibleColors": 11,
+        "backVisibleColors": 1
+      },
+      {
+        "id": 973,
+        "defaultData": 16,
+        "front": "-Z",
+        "frontVisibleColors": 12,
+        "backVisibleColors": 1
+      }
+    ]
+  },
+  "items": [
+    {
+      "file": "azure-fairy-palace-r11.json",
+      "blockCount": 10000,
+      "byteLength": 562700,
+      "size": {
+        "y": 45,
+        "z": 41,
+        "x": 41
+      },
+      "modDllSha256": "639319a36ee76a16d969002244984dbbde089136fda5414768118613633dfadf",
+      "id": "800858d3-40c5-4893-9316-988997a65e9b",
+      "revision": 11,
+      "name": "蔚蓝童话宫殿 · R11 藏书室与花房（需 1.15.7）",
+      "sha256": "f8204888f8a6c124b124924bd97477686e3e455f76ea86f014f809d2bcc0fa4d",
+      "downloadUrl": "https://wxhappylife.top/digital-study/api/game-blueprints/v1/blueprints/800858d3-40c5-4893-9316-988997a65e9b/json?revision=11",
+      "pageUrl": "https://wxhappylife.top/digital-study/index.html#blueprints",
+      "status": "published",
+      "publicDownloadVerified": true,
+      "modVersion": "1.15.7.0"
+    },
+    {
+      "file": "azure-palace-r10-to-r11-additions.json",
+      "blockCount": 22,
+      "byteLength": 1632,
+      "size": {
+        "y": 22,
+        "z": 8,
+        "x": 34
+      },
+      "modDllSha256": "639319a36ee76a16d969002244984dbbde089136fda5414768118613633dfadf",
+      "id": "c6d82b7a-ac82-4ff2-a53c-ddc6299deb30",
+      "revision": 1,
+      "name": "蔚蓝童话宫殿 · R10 至 R11 空格增量（需 1.15.7）",
+      "sha256": "a7fc5f62a5dbf65f95b66181f2e585fb149aaf46d9a3db145a32f4bfa47c74ff",
+      "downloadUrl": "https://wxhappylife.top/digital-study/api/game-blueprints/v1/blueprints/c6d82b7a-ac82-4ff2-a53c-ddc6299deb30/json?revision=1",
+      "pageUrl": "https://wxhappylife.top/digital-study/index.html#blueprints",
+      "status": "published",
+      "publicDownloadVerified": true,
+      "modVersion": "1.15.7.0"
+    }
+  ]
+}

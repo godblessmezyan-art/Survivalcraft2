@@ -1,0 +1,1280 @@
+{
+  "baseline": "R10",
+  "baselineSha256": "3dbe82df146552120828590d5085f5578fb70a5af5d88527250347a43cc359d1",
+  "requires": "荒野探险家 1.15.7",
+  "placementAnchor": [
+    20,
+    0,
+    -2
+  ],
+  "clearObstructions": false,
+  "whole": {
+    "file": "azure-fairy-palace-r11.json",
+    "origin": [
+      0,
+      0,
+      0
+    ],
+    "size": [
+      41,
+      45,
+      41
+    ],
+    "cells": 10000,
+    "sha256": "f8204888f8a6c124b124924bd97477686e3e455f76ea86f014f809d2bcc0fa4d"
+  },
+  "additions": {
+    "file": "azure-palace-r10-to-r11-additions.json",
+    "origin": [
+      2,
+      4,
+      29
+    ],
+    "size": [
+      34,
+      22,
+      8
+    ],
+    "cells": 22,
+    "sha256": "a7fc5f62a5dbf65f95b66181f2e585fb149aaf46d9a3db145a32f4bfa47c74ff"
+  },
+  "operations": [
+    {
+      "xyz": [
+        30,
+        4,
+        34
+      ],
+      "room": "K1",
+      "purpose": "矮书架移到同侧实墙",
+      "old": {
+        "key": "BookshelfBlock",
+        "f": "home",
+        "d": 3
+      },
+      "new": null
+    },
+    {
+      "xyz": [
+        29,
+        4,
+        33
+      ],
+      "room": "K1",
+      "purpose": "矮书架移到同侧实墙",
+      "old": null,
+      "new": {
+        "key": "BookshelfBlock",
+        "f": "home",
+        "d": 3
+      }
+    },
+    {
+      "xyz": [
+        33,
+        11,
+        35
+      ],
+      "room": "K2",
+      "purpose": "阅读席蓝金毯",
+      "old": null,
+      "new": {
+        "key": "CarpetBlock",
+        "f": "carpet",
+        "d": 3
+      }
+    },
+    {
+      "xyz": [
+        33,
+        11,
+        36
+      ],
+      "room": "K2",
+      "purpose": "阅读席蓝金毯",
+      "old": null,
+      "new": {
+        "key": "CarpetBlock",
+        "f": "carpet",
+        "d": 5
+      }
+    },
+    {
+      "xyz": [
+        35,
+        11,
+        35
+      ],
+      "room": "K2",
+      "purpose": "阅读席蓝金毯",
+      "old": null,
+      "new": {
+        "key": "CarpetBlock",
+        "f": "carpet",
+        "d": 3
+      }
+    },
+    {
+      "xyz": [
+        35,
+        11,
+        36
+      ],
+      "room": "K2",
+      "purpose": "阅读席蓝金毯",
+      "old": null,
+      "new": {
+        "key": "CarpetBlock",
+        "f": "carpet",
+        "d": 5
+      }
+    },
+    {
+      "xyz": [
+        34,
+        25,
+        34
+      ],
+      "room": "K4",
+      "purpose": "望远镜前的蓝金定位毯",
+      "old": null,
+      "new": {
+        "key": "CarpetBlock",
+        "f": "carpet",
+        "d": 5
+      }
+    },
+    {
+      "xyz": [
+        33,
+        25,
+        35
+      ],
+      "room": "K4",
+      "purpose": "望远镜前的蓝金定位毯",
+      "old": null,
+      "new": {
+        "key": "CarpetBlock",
+        "f": "carpet",
+        "d": 5
+      }
+    },
+    {
+      "xyz": [
+        34,
+        25,
+        35
+      ],
+      "room": "K4",
+      "purpose": "望远镜前的蓝金定位毯",
+      "old": null,
+      "new": {
+        "key": "CarpetBlock",
+        "f": "carpet",
+        "d": 3
+      }
+    },
+    {
+      "xyz": [
+        35,
+        25,
+        35
+      ],
+      "room": "K4",
+      "purpose": "望远镜前的蓝金定位毯",
+      "old": null,
+      "new": {
+        "key": "CarpetBlock",
+        "f": "carpet",
+        "d": 5
+      }
+    },
+    {
+      "xyz": [
+        3,
+        4,
+        33
+      ],
+      "room": "R1",
+      "purpose": "沿中间通道重组花钵与花槽",
+      "old": {
+        "key": "AzureBotanicalBlock",
+        "f": "detail",
+        "d": 32
+      },
+      "new": null
+    },
+    {
+      "xyz": [
+        5,
+        4,
+        34
+      ],
+      "room": "R1",
+      "purpose": "沿中间通道重组花钵与花槽",
+      "old": null,
+      "new": {
+        "key": "AzureBotanicalBlock",
+        "f": "detail",
+        "d": 32
+      }
+    },
+    {
+      "xyz": [
+        3,
+        4,
+        34
+      ],
+      "room": "R1",
+      "purpose": "沿中间通道重组花钵与花槽",
+      "old": {
+        "key": "AzureBotanicalBlock",
+        "f": "detail",
+        "d": 0
+      },
+      "new": null
+    },
+    {
+      "xyz": [
+        6,
+        4,
+        34
+      ],
+      "room": "R1",
+      "purpose": "沿中间通道重组花钵与花槽",
+      "old": null,
+      "new": {
+        "key": "AzureBotanicalBlock",
+        "f": "detail",
+        "d": 0
+      }
+    },
+    {
+      "xyz": [
+        4,
+        4,
+        35
+      ],
+      "room": "R1",
+      "purpose": "沿中间通道重组花钵与花槽",
+      "old": {
+        "key": "AzureBotanicalBlock",
+        "f": "detail",
+        "d": 32
+      },
+      "new": null
+    },
+    {
+      "xyz": [
+        6,
+        4,
+        35
+      ],
+      "room": "R1",
+      "purpose": "沿中间通道重组花钵与花槽",
+      "old": null,
+      "new": {
+        "key": "AzureBotanicalBlock",
+        "f": "detail",
+        "d": 48
+      }
+    },
+    {
+      "xyz": [
+        13,
+        4,
+        33
+      ],
+      "room": "R1",
+      "purpose": "沿中间通道重组花钵与花槽",
+      "old": {
+        "key": "AzureBotanicalBlock",
+        "f": "detail",
+        "d": 32
+      },
+      "new": null
+    },
+    {
+      "xyz": [
+        10,
+        4,
+        34
+      ],
+      "room": "R1",
+      "purpose": "沿中间通道重组花钵与花槽",
+      "old": null,
+      "new": {
+        "key": "AzureBotanicalBlock",
+        "f": "detail",
+        "d": 8
+      }
+    },
+    {
+      "xyz": [
+        13,
+        4,
+        34
+      ],
+      "room": "R1",
+      "purpose": "沿中间通道重组花钵与花槽",
+      "old": {
+        "key": "AzureBotanicalBlock",
+        "f": "detail",
+        "d": 48
+      },
+      "new": null
+    },
+    {
+      "xyz": [
+        11,
+        4,
+        34
+      ],
+      "room": "R1",
+      "purpose": "沿中间通道重组花钵与花槽",
+      "old": null,
+      "new": {
+        "key": "AzureBotanicalBlock",
+        "f": "detail",
+        "d": 48
+      }
+    },
+    {
+      "xyz": [
+        12,
+        4,
+        35
+      ],
+      "room": "R1",
+      "purpose": "沿中间通道重组花钵与花槽",
+      "old": {
+        "key": "AzureBotanicalBlock",
+        "f": "detail",
+        "d": 32
+      },
+      "new": null
+    },
+    {
+      "xyz": [
+        11,
+        4,
+        35
+      ],
+      "room": "R1",
+      "purpose": "沿中间通道重组花钵与花槽",
+      "old": null,
+      "new": {
+        "key": "AzureBotanicalBlock",
+        "f": "detail",
+        "d": 32
+      }
+    },
+    {
+      "xyz": [
+        4,
+        7,
+        35
+      ],
+      "room": "R1",
+      "purpose": "吊篮移至花槽上方",
+      "old": {
+        "key": "AzureBotanicalBlock",
+        "f": "detail",
+        "d": 16
+      },
+      "new": null
+    },
+    {
+      "xyz": [
+        6,
+        7,
+        34
+      ],
+      "room": "R1",
+      "purpose": "吊篮移至花槽上方",
+      "old": null,
+      "new": {
+        "key": "AzureBotanicalBlock",
+        "f": "detail",
+        "d": 16
+      }
+    },
+    {
+      "xyz": [
+        4,
+        8,
+        35
+      ],
+      "room": "R1",
+      "purpose": "沿顶板重接两节吊链",
+      "old": {
+        "key": "AzureLightingBlock",
+        "f": "detail",
+        "d": 24
+      },
+      "new": null
+    },
+    {
+      "xyz": [
+        6,
+        8,
+        34
+      ],
+      "room": "R1",
+      "purpose": "沿顶板重接两节吊链",
+      "old": null,
+      "new": {
+        "key": "AzureLightingBlock",
+        "f": "detail",
+        "d": 24
+      }
+    },
+    {
+      "xyz": [
+        4,
+        9,
+        35
+      ],
+      "room": "R1",
+      "purpose": "沿顶板重接两节吊链",
+      "old": {
+        "key": "AzureLightingBlock",
+        "f": "detail",
+        "d": 24
+      },
+      "new": null
+    },
+    {
+      "xyz": [
+        6,
+        9,
+        34
+      ],
+      "room": "R1",
+      "purpose": "沿顶板重接两节吊链",
+      "old": null,
+      "new": {
+        "key": "AzureLightingBlock",
+        "f": "detail",
+        "d": 24
+      }
+    },
+    {
+      "xyz": [
+        12,
+        7,
+        35
+      ],
+      "room": "R1",
+      "purpose": "吊篮移至花槽上方",
+      "old": {
+        "key": "AzureBotanicalBlock",
+        "f": "detail",
+        "d": 16
+      },
+      "new": null
+    },
+    {
+      "xyz": [
+        10,
+        7,
+        34
+      ],
+      "room": "R1",
+      "purpose": "吊篮移至花槽上方",
+      "old": null,
+      "new": {
+        "key": "AzureBotanicalBlock",
+        "f": "detail",
+        "d": 16
+      }
+    },
+    {
+      "xyz": [
+        12,
+        8,
+        35
+      ],
+      "room": "R1",
+      "purpose": "沿顶板重接两节吊链",
+      "old": {
+        "key": "AzureLightingBlock",
+        "f": "detail",
+        "d": 24
+      },
+      "new": null
+    },
+    {
+      "xyz": [
+        10,
+        8,
+        34
+      ],
+      "room": "R1",
+      "purpose": "沿顶板重接两节吊链",
+      "old": null,
+      "new": {
+        "key": "AzureLightingBlock",
+        "f": "detail",
+        "d": 24
+      }
+    },
+    {
+      "xyz": [
+        12,
+        9,
+        35
+      ],
+      "room": "R1",
+      "purpose": "沿顶板重接两节吊链",
+      "old": {
+        "key": "AzureLightingBlock",
+        "f": "detail",
+        "d": 24
+      },
+      "new": null
+    },
+    {
+      "xyz": [
+        10,
+        9,
+        34
+      ],
+      "room": "R1",
+      "purpose": "沿顶板重接两节吊链",
+      "old": null,
+      "new": {
+        "key": "AzureLightingBlock",
+        "f": "detail",
+        "d": 24
+      }
+    },
+    {
+      "xyz": [
+        2,
+        4,
+        29
+      ],
+      "room": "R1",
+      "purpose": "水槽与花艺台旁的暖房蕨",
+      "old": null,
+      "new": {
+        "key": "AzureBotanicalBlock",
+        "f": "detail",
+        "d": 48
+      }
+    },
+    {
+      "xyz": [
+        8,
+        6,
+        25
+      ],
+      "room": "R1",
+      "purpose": "腾退入口与两侧重复护墙浮雕",
+      "old": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 89
+      },
+      "new": null
+    },
+    {
+      "xyz": [
+        13,
+        6,
+        26
+      ],
+      "room": "R1",
+      "purpose": "腾退入口与两侧重复护墙浮雕",
+      "old": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 89
+      },
+      "new": null
+    },
+    {
+      "xyz": [
+        1,
+        6,
+        29
+      ],
+      "room": "R1",
+      "purpose": "腾退入口与两侧重复护墙浮雕",
+      "old": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 91
+      },
+      "new": null
+    },
+    {
+      "xyz": [
+        1,
+        6,
+        32
+      ],
+      "room": "R1",
+      "purpose": "腾退入口与两侧重复护墙浮雕",
+      "old": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 91
+      },
+      "new": null
+    },
+    {
+      "xyz": [
+        15,
+        6,
+        33
+      ],
+      "room": "R1",
+      "purpose": "腾退入口与两侧重复护墙浮雕",
+      "old": {
+        "key": "AzureCabinetryBlock",
+        "f": "detail",
+        "d": 89
+      },
+      "new": null
+    }
+  ],
+  "shelves": [
+    {
+      "xyz": [
+        1,
+        11,
+        32
+      ],
+      "key": "AzureCabinetryBlock",
+      "data": 67,
+      "frontXZ": [
+        1,
+        0
+      ],
+      "aisleFloor": [
+        2,
+        10,
+        32
+      ]
+    },
+    {
+      "xyz": [
+        1,
+        12,
+        32
+      ],
+      "key": "AzureCabinetryBlock",
+      "data": 75,
+      "frontXZ": [
+        1,
+        0
+      ],
+      "aisleFloor": [
+        2,
+        10,
+        32
+      ]
+    },
+    {
+      "xyz": [
+        29,
+        4,
+        33
+      ],
+      "key": "BookshelfBlock",
+      "data": 3,
+      "frontXZ": [
+        1,
+        0
+      ],
+      "aisleFloor": [
+        30,
+        3,
+        33
+      ]
+    },
+    {
+      "xyz": [
+        29,
+        4,
+        34
+      ],
+      "key": "AzureCabinetryBlock",
+      "data": 67,
+      "frontXZ": [
+        1,
+        0
+      ],
+      "aisleFloor": [
+        30,
+        3,
+        34
+      ]
+    },
+    {
+      "xyz": [
+        29,
+        5,
+        34
+      ],
+      "key": "AzureCabinetryBlock",
+      "data": 75,
+      "frontXZ": [
+        1,
+        0
+      ],
+      "aisleFloor": [
+        30,
+        3,
+        34
+      ]
+    },
+    {
+      "xyz": [
+        29,
+        11,
+        27
+      ],
+      "key": "AzureCabinetryBlock",
+      "data": 67,
+      "frontXZ": [
+        1,
+        0
+      ],
+      "aisleFloor": [
+        30,
+        10,
+        27
+      ]
+    },
+    {
+      "xyz": [
+        29,
+        11,
+        28
+      ],
+      "key": "AzureCabinetryBlock",
+      "data": 67,
+      "frontXZ": [
+        1,
+        0
+      ],
+      "aisleFloor": [
+        30,
+        10,
+        28
+      ]
+    },
+    {
+      "xyz": [
+        29,
+        12,
+        27
+      ],
+      "key": "AzureCabinetryBlock",
+      "data": 75,
+      "frontXZ": [
+        1,
+        0
+      ],
+      "aisleFloor": [
+        30,
+        10,
+        27
+      ]
+    },
+    {
+      "xyz": [
+        29,
+        12,
+        28
+      ],
+      "key": "AzureCabinetryBlock",
+      "data": 75,
+      "frontXZ": [
+        1,
+        0
+      ],
+      "aisleFloor": [
+        30,
+        10,
+        28
+      ]
+    },
+    {
+      "xyz": [
+        29,
+        25,
+        33
+      ],
+      "key": "AzureCabinetryBlock",
+      "data": 67,
+      "frontXZ": [
+        1,
+        0
+      ],
+      "aisleFloor": [
+        30,
+        24,
+        33
+      ]
+    },
+    {
+      "xyz": [
+        29,
+        26,
+        33
+      ],
+      "key": "AzureCabinetryBlock",
+      "data": 75,
+      "frontXZ": [
+        1,
+        0
+      ],
+      "aisleFloor": [
+        30,
+        24,
+        33
+      ]
+    },
+    {
+      "xyz": [
+        30,
+        11,
+        34
+      ],
+      "key": "BookshelfBlock",
+      "data": 19,
+      "frontXZ": [
+        1,
+        0
+      ],
+      "aisleFloor": [
+        31,
+        10,
+        34
+      ]
+    },
+    {
+      "xyz": [
+        30,
+        11,
+        35
+      ],
+      "key": "BookshelfBlock",
+      "data": 11,
+      "frontXZ": [
+        1,
+        0
+      ],
+      "aisleFloor": [
+        31,
+        10,
+        35
+      ]
+    },
+    {
+      "xyz": [
+        30,
+        11,
+        36
+      ],
+      "key": "BookshelfBlock",
+      "data": 19,
+      "frontXZ": [
+        1,
+        0
+      ],
+      "aisleFloor": [
+        31,
+        10,
+        36
+      ]
+    },
+    {
+      "xyz": [
+        30,
+        12,
+        34
+      ],
+      "key": "BookshelfBlock",
+      "data": 11,
+      "frontXZ": [
+        1,
+        0
+      ],
+      "aisleFloor": [
+        31,
+        10,
+        34
+      ]
+    },
+    {
+      "xyz": [
+        30,
+        12,
+        35
+      ],
+      "key": "BookshelfBlock",
+      "data": 19,
+      "frontXZ": [
+        1,
+        0
+      ],
+      "aisleFloor": [
+        31,
+        10,
+        35
+      ]
+    },
+    {
+      "xyz": [
+        30,
+        12,
+        36
+      ],
+      "key": "BookshelfBlock",
+      "data": 11,
+      "frontXZ": [
+        1,
+        0
+      ],
+      "aisleFloor": [
+        31,
+        10,
+        36
+      ]
+    },
+    {
+      "xyz": [
+        31,
+        4,
+        14
+      ],
+      "key": "BookshelfBlock",
+      "data": 9,
+      "frontXZ": [
+        -1,
+        0
+      ],
+      "aisleFloor": [
+        30,
+        3,
+        14
+      ]
+    },
+    {
+      "xyz": [
+        31,
+        4,
+        16
+      ],
+      "key": "AzureCabinetryBlock",
+      "data": 65,
+      "frontXZ": [
+        -1,
+        0
+      ],
+      "aisleFloor": [
+        30,
+        3,
+        16
+      ]
+    },
+    {
+      "xyz": [
+        31,
+        5,
+        16
+      ],
+      "key": "AzureCabinetryBlock",
+      "data": 73,
+      "frontXZ": [
+        -1,
+        0
+      ],
+      "aisleFloor": [
+        30,
+        3,
+        16
+      ]
+    },
+    {
+      "xyz": [
+        31,
+        11,
+        37
+      ],
+      "key": "BookshelfBlock",
+      "data": 8,
+      "frontXZ": [
+        0,
+        -1
+      ],
+      "aisleFloor": [
+        31,
+        10,
+        36
+      ]
+    },
+    {
+      "xyz": [
+        31,
+        12,
+        37
+      ],
+      "key": "BookshelfBlock",
+      "data": 8,
+      "frontXZ": [
+        0,
+        -1
+      ],
+      "aisleFloor": [
+        31,
+        10,
+        36
+      ]
+    },
+    {
+      "xyz": [
+        37,
+        11,
+        37
+      ],
+      "key": "BookshelfBlock",
+      "data": 8,
+      "frontXZ": [
+        0,
+        -1
+      ],
+      "aisleFloor": [
+        37,
+        10,
+        36
+      ]
+    },
+    {
+      "xyz": [
+        37,
+        12,
+        37
+      ],
+      "key": "BookshelfBlock",
+      "data": 8,
+      "frontXZ": [
+        0,
+        -1
+      ],
+      "aisleFloor": [
+        37,
+        10,
+        36
+      ]
+    },
+    {
+      "xyz": [
+        38,
+        4,
+        34
+      ],
+      "key": "BookshelfBlock",
+      "data": 1,
+      "frontXZ": [
+        -1,
+        0
+      ],
+      "aisleFloor": [
+        37,
+        3,
+        34
+      ]
+    },
+    {
+      "xyz": [
+        38,
+        11,
+        34
+      ],
+      "key": "BookshelfBlock",
+      "data": 17,
+      "frontXZ": [
+        -1,
+        0
+      ],
+      "aisleFloor": [
+        37,
+        10,
+        34
+      ]
+    },
+    {
+      "xyz": [
+        38,
+        11,
+        35
+      ],
+      "key": "BookshelfBlock",
+      "data": 9,
+      "frontXZ": [
+        -1,
+        0
+      ],
+      "aisleFloor": [
+        37,
+        10,
+        35
+      ]
+    },
+    {
+      "xyz": [
+        38,
+        11,
+        36
+      ],
+      "key": "BookshelfBlock",
+      "data": 17,
+      "frontXZ": [
+        -1,
+        0
+      ],
+      "aisleFloor": [
+        37,
+        10,
+        36
+      ]
+    },
+    {
+      "xyz": [
+        38,
+        12,
+        34
+      ],
+      "key": "BookshelfBlock",
+      "data": 9,
+      "frontXZ": [
+        -1,
+        0
+      ],
+      "aisleFloor": [
+        37,
+        10,
+        34
+      ]
+    },
+    {
+      "xyz": [
+        38,
+        12,
+        35
+      ],
+      "key": "BookshelfBlock",
+      "data": 17,
+      "frontXZ": [
+        -1,
+        0
+      ],
+      "aisleFloor": [
+        37,
+        10,
+        35
+      ]
+    },
+    {
+      "xyz": [
+        38,
+        12,
+        36
+      ],
+      "key": "BookshelfBlock",
+      "data": 9,
+      "frontXZ": [
+        -1,
+        0
+      ],
+      "aisleFloor": [
+        37,
+        10,
+        36
+      ]
+    },
+    {
+      "xyz": [
+        39,
+        11,
+        27
+      ],
+      "key": "AzureCabinetryBlock",
+      "data": 65,
+      "frontXZ": [
+        -1,
+        0
+      ],
+      "aisleFloor": [
+        38,
+        10,
+        27
+      ]
+    },
+    {
+      "xyz": [
+        39,
+        11,
+        28
+      ],
+      "key": "AzureCabinetryBlock",
+      "data": 65,
+      "frontXZ": [
+        -1,
+        0
+      ],
+      "aisleFloor": [
+        38,
+        10,
+        28
+      ]
+    },
+    {
+      "xyz": [
+        39,
+        12,
+        27
+      ],
+      "key": "AzureCabinetryBlock",
+      "data": 73,
+      "frontXZ": [
+        -1,
+        0
+      ],
+      "aisleFloor": [
+        38,
+        10,
+        27
+      ]
+    },
+    {
+      "xyz": [
+        39,
+        12,
+        28
+      ],
+      "key": "AzureCabinetryBlock",
+      "data": 73,
+      "frontXZ": [
+        -1,
+        0
+      ],
+      "aisleFloor": [
+        38,
+        10,
+        28
+      ]
+    }
+  ],
+  "checks": {
+    "walkingGoals": 99,
+    "reachedSurfaces": 2017,
+    "doorRoots": 14
+  }
+}
