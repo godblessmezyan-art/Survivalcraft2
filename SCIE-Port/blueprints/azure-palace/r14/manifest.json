@@ -1,0 +1,36 @@
+{
+  "requires": "荒野探险家 1.15.8",
+  "compatiblePalace": "R13",
+  "palaceSha256": "7e65149716af3d92642793b75b037365fca04d51ce0cd3cb2cfd9ea54e5fe654",
+  "placementAnchor": [
+    20,
+    0,
+    -2
+  ],
+  "facing": "-Z",
+  "clearObstructions": false,
+  "module": {
+    "file": "azure-palace-r14-front-garden.json",
+    "origin": [
+      10,
+      0,
+      -20
+    ],
+    "size": [
+      20,
+      2,
+      20
+    ],
+    "cells": 376,
+    "sha256": "99ea13f6ed5dcf9a80e6c1095dbcd97c5acb50c75a62968058f47ecb1b602857"
+  },
+  "checks": {
+    "clearRoutePoints": 86,
+    "reachedDoorThresholds": 2,
+    "joinedStairFeet": 2
+  },
+  "components": {
+    "flowers": 54,
+    "lanterns": 8
+  }
+}

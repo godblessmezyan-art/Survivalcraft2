@@ -4,6 +4,8 @@ R13 使用荒野探险家 1.15.8。整合版 10,000 格，正门锚点 `(20,0,-2
 
 [数字书房 R13 整合版](https://wxhappylife.top/digital-study/api/game-blueprints/v1/blueprints/800858d3-40c5-4893-9316-988997a65e9b/json?revision=13) · [R12 至 R13 空格增量](https://wxhappylife.top/digital-study/api/game-blueprints/v1/blueprints/2a736b30-b248-48b0-9fd9-a82d49c6e089/json?revision=1) · [发布回执](../blueprints/azure-palace/r13/publication.json)
 
+正门外可以沿用本蓝图的落点和朝向增设石径、花境及低灯。[R14 正门花庭](AZURE-PALACE-R14.md)
+
 ## 环廊和观景席
 
 - 三格沙发移到前窗一侧并转向背面主窗，镜像端件交换位置，两端保留可坐面。茶桌移到茶座旁，两侧加蓝晶低灯，前窗下的花几移到窗垛旁。窗帘仍从原帘面点按。

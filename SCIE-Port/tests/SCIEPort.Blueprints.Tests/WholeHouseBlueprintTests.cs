@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using Game;
 using Game.NetWork;
@@ -14,7 +15,7 @@ using SCIEPort.Features.Blueprints.Core.Workbench;
 
 internal static partial class BlueprintTests
 {
-    internal static void ValidateBlueprintFile(string path)
+    internal static void ValidateBlueprintFile(string path, IReadOnlyList<string> modulePaths = null)
     {
         var oldMode=CommonLib.WorkType;var oldNet=CommonLib.Net;var oldTerritories=SubsystemBedrockBlockBehavior.Territories;
         var oldBlocks=(Block[])BlocksManager.Blocks.Clone();int builds=0,maxWrites=0,supports=0;
@@ -35,6 +36,8 @@ internal static partial class BlueprintTests
             var bp=parsed.Blueprint;var original=BlueprintJson.Serialize(bp);
             if(bp.Name.Contains("紧凑版")||bp.Name.Contains("阁楼版"))CompactFacingAudit(bp);
             if (Path.GetFileName(path) == "azure-fairy-palace.json") ValidatePalaceModules(bp, Path.GetDirectoryName(path), palette);
+            if (modulePaths != null)
+                ValidateAssembledModules(bp, ReadAssemblyModules(modulePaths, palette));
             var byPosition=new Dictionary<CellPos,BlueprintCell>();foreach(var cell in bp.Cells)byPosition.Add(cell.Relative,cell);
             foreach(var cell in bp.Cells)
             {
@@ -78,7 +81,8 @@ internal static partial class BlueprintTests
                     Check(!f.Start(player,bp)&&f.Terrain.Writes==before,"default non-air protection makes zero writes");
                     Check(f.Start(player,bp,0,true),"explicit region clear can build");f.Drain();f.Host.UndoDirect(player);f.Drain();
                     Check(f.Terrain.Occupied==1&&f.Terrain.Cells[occupied]==3,"clear and construction undo restores original block");
-                    var plan=BuildPlanner.Plan(bp,new CellPos(0,250,0),f.Host.Palette,f.Terrain,false,false);Check(!plan.Success,"invalid world height rejected");
+                    int overflowOrigin = WorldBounds.MaxYExclusive - bp.SizeY + 1;
+                    var plan=BuildPlanner.Plan(bp,new CellPos(0,overflowOrigin,0),f.Host.Palette,f.Terrain,false,false);Check(!plan.Success,"invalid world height rejected");
                 }
             }
             var cycled=bp;for(int i=0;i<4;i++)cycled=cycled.Reorient(1,false);
@@ -100,15 +104,27 @@ internal static partial class BlueprintTests
         Check(whole.SizeX == 41 && whole.SizeY == 45 && whole.SizeZ == 41 &&
             whole.PlacementAnchor == new CellPos(20, 0, -2), "palace dimensions and shared front datum");
         ValidatePalaceDoorThreshold(whole, palette);
-        var modules = new List<Blueprint>();
+        var paths = new List<string>();
         for (int i = 1; i <= 11; i++)
+            paths.Add(Path.Combine(directory, "azure-palace-m" + i.ToString("D2") + ".json"));
+        ValidateAssembledModules(whole, ReadAssemblyModules(paths, palette));
+    }
+
+    private static List<Blueprint> ReadAssemblyModules(IEnumerable<string> paths, VanillaBlockPalette palette)
+    {
+        var modules = new List<Blueprint>();
+        foreach (string path in paths)
         {
-            string path = Path.Combine(directory, "azure-palace-m" + i.ToString("D2") + ".json");
             var result = BlueprintImportService.FromString(File.ReadAllText(path), palette.IsResolvableKey);
             Check(result.Success && result.Blueprint.PlacementAnchor.HasValue, "module imports with common datum: " + path);
             modules.Add(result.Blueprint);
         }
+        return modules;
+    }
 
+    private static void ValidateAssembledModules(Blueprint whole, IReadOnlyList<Blueprint> modules)
+    {
+        Check(whole.PlacementAnchor.HasValue && modules.Count >= 2, "assembly has a common datum and at least two modules");
         var runtime = Bare<WorldEditRuntime>();
         var hit = new CellPos(20, 63, -2);
         for (int turn = 0; turn < 4; turn++)
@@ -120,9 +136,12 @@ internal static partial class BlueprintTests
             using (var fixture = new Fixture())
             {
                 var player = fixture.Player(1);
-                foreach (Blueprint module in modules)
+                Dictionary<CellPos, int> beforeLastModule = null;
+                for (int index = 0; index < modules.Count; index++)
                 {
-                    var oriented = module.Reorient(turn, mirror);
+                    if (index == modules.Count - 1)
+                        beforeLastModule = new Dictionary<CellPos, int>(fixture.Terrain.Cells);
+                    var oriented = modules[index].Reorient(turn, mirror);
                     var origin = runtime.WorkbenchOriginFor(oriented, hit);
                     foreach (var pair in WorldCells(oriented, origin))
                     {
@@ -135,6 +154,11 @@ internal static partial class BlueprintTests
                     fixture.Drain();
                 }
                 Check(fixture.Terrain.Occupied == whole.CellCount, "finished module terrain matches the integrated build");
+                fixture.Host.UndoDirect(player);
+                fixture.Drain();
+                Check(fixture.Terrain.Occupied == whole.CellCount - modules[modules.Count - 1].CellCount &&
+                    beforeLastModule.All(pair => fixture.Terrain.TryGetCellValue(pair.Key, out int value) && value == pair.Value),
+                    "undoing the last module preserves the previous terrain values");
             }
             Check(expected.Count == actual.Count, "module union covers whole building");
             foreach (var pair in expected)
@@ -144,7 +168,7 @@ internal static partial class BlueprintTests
                     cell.Family == pair.Value.Family && cell.Data == pair.Value.Data, "module union preserves geometry and exact state");
             }
         }
-        Console.WriteLine("Azure Palace: 11 disjoint modules, normal ordered placement with clear OFF in all 8 transforms.");
+        Console.WriteLine($"Assembly: {modules.Count} disjoint modules, normal ordered placement with clear OFF and last-module undo in all 8 transforms.");
     }
 
     private static void ValidatePalaceDoorThreshold(Blueprint whole, VanillaBlockPalette palette)
