@@ -1,5 +1,11 @@
 # 测试结果
 
+## 2026-12-07 · 1.15.9 云天幻境预发布
+
+- 使用提交 `0c49692cb25b8f1ee4d7c802fc55e0887bc15b8c` 的源码快照，在 Windows PowerShell 执行 `SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir <产物目录>`。完整环境、Release、原生夹具和包校验通过。统一包共 274 个条目，与 1.15.8 相比只有建筑件 CSV、DLL 和版本元数据的字节变化。
+- 安装包与版本副本均为 14,139,880 字节，SHA-256 为 `24726fadcd948970cfe7bd7f830a93bb849cc2efc26368a20c2dd7a100293d79`。云天幻境公开目录显示为预发布，版本、预发布状态、大小、SHA-256 和完整下载文件已核对。用公开 1.15.8 包里的更新器在隔离目录发现、下载、校验并替换新版，备份与旧包字节一致。[公开安装包](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.15.9/netmod)
+- 使用包内 DLL 复核 R13 主楼 10,000 格与 R14 花庭 376 格的公开蓝图原件。合建夹具通过 24 个施工组合、187 处原生支撑，以及八种旋转与镜像下的单独撤销。Android 7723 的夜景、触控和真实联机待验证。
+
 ## 2026-12-07 · 1.15.9 蔚蓝城堡灯具
 
 - `scripts/Test-Environment.ps1 -GameDir D:/Games/SCNET-x25.01.17` 通过，固定 Windows 程序集哈希匹配。Release 预检编译通过，0 警告、0 错误。
