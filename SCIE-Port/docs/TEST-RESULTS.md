@@ -1,5 +1,11 @@
 # 测试结果
 
+## 2026-12-07 · 1.15.9 蔚蓝城堡灯具
+
+- `scripts/Test-Environment.ps1 -GameDir D:/Games/SCNET-x25.01.17` 通过，固定 Windows 程序集哈希匹配。Release 预检编译通过，0 警告、0 错误。
+- 目标 `Content.scpak` 的原版火把标为 15 级。该版本的原生 `GenerateChunkLightSources` 在注册的 `DefaultEmittedLightAmount` 为正时才读取状态发光量。865、876 的旧 CSV 均缺这一列。新版为两类灯开启注册，状态仍从地形 DATA 获取。
+- `Test-Architecture.ps1` 装载实际方块 CSV，运行原生天空光重算、光源扫描与传播。在暗区块里，原版火把和新版九款灯具在距光源 0、1、4、7 格时均为 15、14、11、8 级。关闭的灯具、吊链和普通柜体均为 0。带旧光照位的输入经过重算后保留 DATA。Android 7723 夜景、真实世界存读档及联机待验证。
+
 ## 2026-12-07 · 蔚蓝城堡 R14 正门花庭
 
 - `scripts/Test-Environment.ps1 -GameDir D:/Games/SCNET-x25.01.17` 通过。用公开荒野探险家 1.15.8 包内 DLL 和 `SCIE-Port/scripts/Test-BlueprintJson.ps1` 复核了 376 格花庭的导入与材料。数字书房公开目录、条目和 17,752 字节原始下载均已回读核对。[发布回执](../blueprints/azure-palace/r14/publication.json)

@@ -14,7 +14,7 @@
 
 2026-11-29 · 荒野探险家 1.15.0 的 `detail` 支持大厅灯控 `AzureLightingControllerBlock`/868 DATA 0–7、会客家具 874 现 DATA 0–103、床幔 878 现 DATA 0–39。865/867 带库存实体，866 为派生衣柜上格，三者均排除在绘卷 cells 之外。[构件与放置坐标](../SCIE-Port/docs/AZURE-PALACE-INTERIOR-PHASE3.md)
 
-2026-11-29 · 荒野探险家 1.14.9 的 `AzureLightingBlock`/876 使用 `detail` DATA bit 6 表示关闭，清零为点亮。其他位和旋转镜像规则不变，DATA 0–127。款式 3 吊链没有光源。[宫殿说明](../SCIE-Port/docs/AZURE-FAIRY-PALACE.md)
+2026-11-29 · 荒野探险家 1.14.9 的 `AzureLightingBlock`/876 使用 `detail` DATA bit 6 表示关闭，清零为点亮。其他位和旋转镜像规则不变，DATA 0–127。款式 3 吊链没有光源。1.15.9 起其余款式开启发出 15 级地形光，关闭为 0。手动放置的 865 床头柜灯（款式 2、3）使用相同亮度。[宫殿说明](../SCIE-Port/docs/AZURE-FAIRY-PALACE.md)
 
 2026-11-29 · 1.14.8 更新蓝釉屋面 870、石作栏杆 872、灯具 876 和楼梯栏柱 879 的外观。沿用现有 `detail` 款式、旋转和镜像 DATA，阳台直栏沿局部 −Z 外沿，转角另沿 −X。R7 蓝图可直接使用。[构件清单](../SCIE-Port/docs/azure-blueprint-capabilities.json)
 

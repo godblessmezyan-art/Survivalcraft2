@@ -1,16 +1,16 @@
-Class Name;DefaultDisplayName;DefaultCategory;Behaviors;DisplayOrder;DefaultCreativeData;DefaultIconViewScale;IsCollidable;IsPlaceable;IsPlacementTransparent;IsTransparent;LightAttenuation;DefaultShadowStrength;DefaultIsInteractive;IsGatherable;MaxStacking;DefaultDropContent;SleepSuitability;DefaultDescription
-AzureStorageBlock;皇家储物家具;SCIEPort.Structures;SCIEPortHomeFurniture;865;0;1;TRUE;TRUE;FALSE;TRUE;1;4;TRUE;TRUE;40;865;0;
-AzureWardrobeUpperBlock;皇家衣柜上部;SCIEPort.Structures;SCIEPortHomeFurniture;866;0;1;TRUE;FALSE;FALSE;TRUE;1;4;TRUE;FALSE;1;0;0;
-AzureStoveBlock;皇家功能灶台;SCIEPort.Structures;SCIEPortHomeFurniture;867;0;1;TRUE;TRUE;FALSE;TRUE;1;4;TRUE;TRUE;40;867;0;
-AzureLightingControllerBlock;大厅水晶灯开关;SCIEPort.Structures;SCIEPortHomeFurniture;868;0;1;TRUE;TRUE;FALSE;TRUE;1;4;TRUE;TRUE;40;868;0;
-AzureBedBlock;皇家床榻;SCIEPort.Structures;;869;0;1;TRUE;TRUE;FALSE;TRUE;1;4;FALSE;TRUE;40;869;1;
-AzureRoofBlock;蓝釉屋瓦;SCIEPort.Structures;;870;0;1;TRUE;TRUE;FALSE;TRUE;1;4;FALSE;TRUE;40;870;0;
-AzureFinialBlock;白金塔饰;SCIEPort.Structures;;871;0;1;TRUE;TRUE;FALSE;TRUE;1;4;FALSE;TRUE;40;871;0;
-AzureStoneworkBlock;皇家雕花石构;SCIEPort.Structures;;872;0;1;TRUE;TRUE;FALSE;TRUE;1;4;FALSE;TRUE;40;872;0;
-AzureGlazingBlock;皇家玻璃窗;SCIEPort.Structures;;873;0;1;TRUE;TRUE;FALSE;TRUE;1;4;FALSE;TRUE;40;873;0;
-AzureSalonBlock;皇家会客家具;SCIEPort.Structures;SCIEPortHomeFurniture;874;0;1;TRUE;TRUE;FALSE;TRUE;1;4;TRUE;TRUE;40;874;0;
-AzureBotanicalBlock;皇家花艺;SCIEPort.Structures;;875;0;1;TRUE;TRUE;FALSE;TRUE;1;4;FALSE;TRUE;40;875;0;
-AzureLightingBlock;皇家水晶灯;SCIEPort.Structures;SCIEPortHomeFurniture;876;0;1;TRUE;TRUE;FALSE;TRUE;1;4;TRUE;TRUE;40;876;0;
-AzureCabinetryBlock;皇家柜具;SCIEPort.Structures;;877;0;1;TRUE;TRUE;FALSE;TRUE;1;4;FALSE;TRUE;40;877;0;
-AzureCanopyBlock;皇家床幔;SCIEPort.Structures;SCIEPortHomeFurniture;878;0;1;TRUE;TRUE;FALSE;TRUE;1;4;TRUE;TRUE;40;878;0;
-AzureStairBlock;皇家楼梯;SCIEPort.Structures;;879;0;1;TRUE;TRUE;FALSE;TRUE;1;4;FALSE;TRUE;40;879;0;
+Class Name;DefaultDisplayName;DefaultCategory;Behaviors;DisplayOrder;DefaultCreativeData;DefaultIconViewScale;IsCollidable;IsPlaceable;IsPlacementTransparent;IsTransparent;LightAttenuation;DefaultShadowStrength;DefaultIsInteractive;IsGatherable;MaxStacking;DefaultDropContent;SleepSuitability;DefaultEmittedLightAmount;DefaultDescription
+AzureStorageBlock;皇家储物家具;SCIEPort.Structures;SCIEPortHomeFurniture;865;0;1;TRUE;TRUE;FALSE;TRUE;1;4;TRUE;TRUE;40;865;0;15;
+AzureWardrobeUpperBlock;皇家衣柜上部;SCIEPort.Structures;SCIEPortHomeFurniture;866;0;1;TRUE;FALSE;FALSE;TRUE;1;4;TRUE;FALSE;1;0;0;;
+AzureStoveBlock;皇家功能灶台;SCIEPort.Structures;SCIEPortHomeFurniture;867;0;1;TRUE;TRUE;FALSE;TRUE;1;4;TRUE;TRUE;40;867;0;;
+AzureLightingControllerBlock;大厅水晶灯开关;SCIEPort.Structures;SCIEPortHomeFurniture;868;0;1;TRUE;TRUE;FALSE;TRUE;1;4;TRUE;TRUE;40;868;0;;
+AzureBedBlock;皇家床榻;SCIEPort.Structures;;869;0;1;TRUE;TRUE;FALSE;TRUE;1;4;FALSE;TRUE;40;869;1;;
+AzureRoofBlock;蓝釉屋瓦;SCIEPort.Structures;;870;0;1;TRUE;TRUE;FALSE;TRUE;1;4;FALSE;TRUE;40;870;0;;
+AzureFinialBlock;白金塔饰;SCIEPort.Structures;;871;0;1;TRUE;TRUE;FALSE;TRUE;1;4;FALSE;TRUE;40;871;0;;
+AzureStoneworkBlock;皇家雕花石构;SCIEPort.Structures;;872;0;1;TRUE;TRUE;FALSE;TRUE;1;4;FALSE;TRUE;40;872;0;;
+AzureGlazingBlock;皇家玻璃窗;SCIEPort.Structures;;873;0;1;TRUE;TRUE;FALSE;TRUE;1;4;FALSE;TRUE;40;873;0;;
+AzureSalonBlock;皇家会客家具;SCIEPort.Structures;SCIEPortHomeFurniture;874;0;1;TRUE;TRUE;FALSE;TRUE;1;4;TRUE;TRUE;40;874;0;;
+AzureBotanicalBlock;皇家花艺;SCIEPort.Structures;;875;0;1;TRUE;TRUE;FALSE;TRUE;1;4;FALSE;TRUE;40;875;0;;
+AzureLightingBlock;皇家水晶灯;SCIEPort.Structures;SCIEPortHomeFurniture;876;0;1;TRUE;TRUE;FALSE;TRUE;1;4;TRUE;TRUE;40;876;0;15;
+AzureCabinetryBlock;皇家柜具;SCIEPort.Structures;;877;0;1;TRUE;TRUE;FALSE;TRUE;1;4;FALSE;TRUE;40;877;0;;
+AzureCanopyBlock;皇家床幔;SCIEPort.Structures;SCIEPortHomeFurniture;878;0;1;TRUE;TRUE;FALSE;TRUE;1;4;TRUE;TRUE;40;878;0;;
+AzureStairBlock;皇家楼梯;SCIEPort.Structures;;879;0;1;TRUE;TRUE;FALSE;TRUE;1;4;FALSE;TRUE;40;879;0;;

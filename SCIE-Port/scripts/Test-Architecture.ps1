@@ -23,6 +23,86 @@ foreach($row in $rows){
     $placeable=if($id -eq 866){'FALSE'}else{'TRUE'}
     if($row.DefaultCategory -ne 'SCIEPort.Structures' -or [string]$row.Behaviors -ne $behavior -or $row.DefaultCreativeData -ne '0' -or $row.IsPlaceable -ne $placeable){throw "Invalid architectural registration $id"}
 }
+
+function Test-AzureTerrainLight($assembly, [string]$azureCsv) {
+    Add-Type -AssemblyName System.IO.Compression
+    $privateStatic = [Reflection.BindingFlags]'NonPublic,Static'
+    $decode = [Game.Block].Assembly.GetType('Game.SurvivalCraftModEntity').GetMethod('GetDecipherStream', $privateStatic)
+    $content = [IO.File]::OpenRead((Join-Path $GameDir 'Content.scpak'))
+    try { $decoded = $decode.Invoke($null, @($content)) } finally { $content.Dispose() }
+    $archive = [IO.Compression.ZipArchive]::new($decoded)
+    try {
+        $reader = [IO.StreamReader]::new($archive.GetEntry('Assets/BlocksData.txt').Open())
+        try { $nativeRows = $reader.ReadToEnd() -split '\r?\n' } finally { $reader.Dispose() }
+    } finally { $archive.Dispose() }
+
+    $blocks = [Game.BlocksManager]::Blocks
+    $previous = $blocks.Clone()
+    try {
+        $air = [Game.AirBlock]::new()
+        for ($i = 0; $i -lt $blocks.Length; $i++) { $blocks[$i] = $air }
+        $torch = [Game.TorchBlock]::new()
+        $torch.BlockIndex = [Game.TorchBlock]::Index
+        $blocks[$torch.BlockIndex] = $torch
+        $baseLighting = $nativeRows | Where-Object { $_ -match '^(AirBlock|TorchBlock);' }
+        [Game.BlocksManager]::LoadBlocksData((@($nativeRows[0]) + @($baseLighting)) -join "`n")
+
+        $rows = [IO.File]::ReadAllLines($azureCsv)
+        $emitters = @($rows | Where-Object { $_ -match '^Azure(Lighting|Storage)Block;' })
+        foreach ($row in $emitters) {
+            $type = $assembly.GetType('SCIEPort.Features.Architecture.' + $row.Split(';')[0], $true)
+            $block = [Activator]::CreateInstance($type)
+            $block.BlockIndex = $type.GetField('Index').GetRawConstantValue()
+            $blocks[$block.BlockIndex] = $block
+        }
+        [Game.BlocksManager]::LoadBlocksData((@($rows[0]) + $emitters) -join "`n")
+
+        $flags = [Reflection.BindingFlags]'Public,NonPublic,Instance'
+        $updaterType = [Game.TerrainUpdater]
+        $terrainField = $updaterType.GetField('m_terrain', $flags)
+        $sources = $updaterType.GetField('m_lightSources', $flags)
+        $sunlight = $updaterType.GetMethod('GenerateChunkSunLightAndHeight', $flags)
+        $collect = $updaterType.GetMethod('GenerateChunkLightSources', $flags)
+        $propagate = $updaterType.GetMethod('PropagateLight', $flags)
+        function Get-DarkChunkLight([int]$id, [int]$data) {
+            $terrain = [Game.Terrain]::new()
+            try {
+                $chunk = $terrain.AllocateChunk(0, 0)
+                # Rebuild with an old saved light value and no sky illumination.
+                $chunk.SetCellValueFast(7, 64, 8, [Game.Terrain]::MakeBlockValue($id, 8, $data))
+                $updater = [Runtime.Serialization.FormatterServices]::GetUninitializedObject($updaterType)
+                $terrainField.SetValue($updater, $terrain)
+                $sources.SetValue($updater, [Activator]::CreateInstance($sources.FieldType))
+                [void]$sunlight.Invoke($updater, @($chunk, 0))
+                [void]$collect.Invoke($updater, @($chunk))
+                [void]$propagate.Invoke($updater, @())
+                if ([Game.Terrain]::ExtractData($chunk.GetCellValueFast(7, 64, 8)) -ne $data) {
+                    throw "Light rebuild changed saved DATA for $id/$data"
+                }
+                @(7, 8, 11, 14 | ForEach-Object { $chunk.GetCellLightFast($_, 64, 8) })
+            } finally { $terrain.Dispose() }
+        }
+
+        $reference = (Get-DarkChunkLight $torch.BlockIndex 4) -join ','
+        if ($reference -ne '15,14,11,8' -or $torch.DefaultEmittedLightAmount -ne 15) {
+            throw "Unexpected native torch baseline: $reference"
+        }
+        foreach ($id in @(865, 876)) {
+            $lastForm = if ($id -eq 865) { 4 } else { 7 }
+            foreach ($form in 0..$lastForm) {
+                $lights = if ($id -eq 865) { $form -in @(2, 3) } else { $form -ne 3 }
+                foreach ($data in ($form * 8), ($form * 8 + 64)) {
+                    if ($id -eq 865 -and !$lights -and $data -ge 64) { continue }
+                    $expected = if ($lights -and $data -lt 64) { $reference } else { '0,0,0,0' }
+                    $profile = (Get-DarkChunkLight $id $data) -join ','
+                    if ($profile -ne $expected) { throw "Terrain light $id/$data expected $expected, got $profile" }
+                }
+            }
+        }
+        Write-Host "Azure terrain lights match the native torch ($reference). Closed fixtures, chains and unlit cabinets read zero."
+    } finally { [Array]::Copy($previous, $blocks, $blocks.Length) }
+}
+
 if($AssemblyPath){
     $assembly=[Reflection.Assembly]::LoadFrom([IO.Path]::GetFullPath($AssemblyPath));$flags=[Reflection.BindingFlags]'Static,NonPublic'
     $geometry=$assembly.GetType('SCIEPort.Features.Architecture.ArchitectureGeometry',$true)
@@ -39,9 +119,9 @@ if($AssemblyPath){
             $data=[Game.Terrain]::ExtractData($value);$shape=$build.Invoke($null,@($id,$data))
             $expected=0
             if($id -eq 1017){$expected=12}
-            if($id -eq 876){$expected=@(15,15,15,0,12,12,8,12)[$data -shr 3]}
+            if($id -eq 876 -and ($data -shr 3) -ne 3){$expected=15}
             if($id -eq 877 -and $data -eq 0){$expected=13}
-            if($id -eq 865 -and ($data -shr 3) -in @(2,3)){$expected=12}
+            if($id -eq 865 -and ($data -shr 3) -in @(2,3)){$expected=15}
             if($block.GetEmittedLightAmount($value) -ne $expected){throw "Architecture native lighting mismatch for $id/$data"}
             if($MeshOutput -and ($data -band 7) -eq 0){
                 $parts=@()
@@ -58,6 +138,7 @@ if($AssemblyPath){
     foreach($name in @('SCIEPort.Features.Home.BookshelfBlock','SCIEPort.Features.Home.BookcaseBlock','SCIEPort.Features.Fishing.FishingRodBlock','SCIEPort.Features.CelestialCodex.Mod.CelestialCodexBlock')){
         if(-not $assembly.GetType($name)){throw "Shared main feature lost: $name"}
     }
+    Test-AzureTerrainLight $assembly $csvPaths[1]
     if($MeshOutput){$samples | ConvertTo-Json -Depth 12 -Compress | Set-Content -LiteralPath $MeshOutput -Encoding UTF8}
 }
 if($Package){

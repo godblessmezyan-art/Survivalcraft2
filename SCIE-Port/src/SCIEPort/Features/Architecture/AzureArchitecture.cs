@@ -5,6 +5,7 @@ namespace SCIEPort.Features.Architecture
         internal const int Storage = 865, WardrobeUpper = 866, Stove = 867, Controller = 868;
         internal const int Bed = 869, Roof = 870, Finial = 871, Stone = 872, Glass = 873, Salon = 874,
             Botanical = 875, Lighting = 876, Cabinetry = 877, Canopy = 878, Stair = 879;
+        internal const int FixtureLight = 15; // Native Net_x25.01.17 torch emission.
 
         internal static readonly string[][] Names =
         {
@@ -43,7 +44,7 @@ namespace SCIEPort.Features.Architecture
 
         internal static int Light(int id, int variant)
         {
-            if (id == Lighting) return variant == 3 ? 0 : variant == 6 ? 8 : variant >= 4 ? 12 : 15;
+            if (id == Lighting) return variant == 3 ? 0 : FixtureLight;
             return id == Cabinetry && variant == 0 ? 13 : 0;
         }
     }

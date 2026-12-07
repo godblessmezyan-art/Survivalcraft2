@@ -47,7 +47,7 @@ namespace SCIEPort.Features.Architecture
             int normal = Normalize(id, data), form = Form(id, normal);
             bool bit = (normal & LightOff) != 0;
             if (id == Lantern) return 12;
-            if (id == AzureArchitecture.Storage) return AzureArchitecture.IsNightstand(id, normal) && !bit ? 12 : 0;
+            if (id == AzureArchitecture.Storage) return AzureArchitecture.IsNightstand(id, normal) && !bit ? AzureArchitecture.FixtureLight : 0;
             if (id == AzureArchitecture.Stove) return bit ? 8 : 0;
             return id == AzureArchitecture.Lighting && bit ? 0 : AzureArchitecture.Light(id, form);
         }
