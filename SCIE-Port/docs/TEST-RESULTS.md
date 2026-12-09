@@ -1,5 +1,11 @@
 # 测试结果
 
+## 2026-12-10 · 1.16.2 皇家禁卫军守岗预发布
+
+- 构建提交 `4784847b4c60be3ef2eec682494c769860049890`。使用隔离源码快照运行 `SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir <产物目录>`，环境、Release（0 警告、0 错误）、完整回归及安装包校验通过。
+- 固定目标生物夹具共 191 项通过。使用原生生物加载、追猎评分与攻击钩子验证守卫分类、70% 动物近战减伤、免击退及硬直，并覆盖原生伤害事件、隔墙、推退冷却、原岗位复礼及客户端表现。
+- 统一包及版本副本共有 277 个条目，各 14,199,336 字节。SHA-256 为 `9a4d32d7dd0e2055b1c90856a7955bbdfdf7afe36be147830d11878c2479a8ac`。公开目录、预发布标记及完整下载已核对。公开 1.16.1 内置更新器已在隔离目录发现并安装 1.16.2，旧包备份字节一致。Android 7723 和真实联机待验证。[公开安装包](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.16.2/netmod)
+
 ## 2026-12-09 · 1.16.1 皇家禁卫军与云天幻境预发布
 
 - 实际构建提交 `833d291a49d06a0ea66ed7fca0926475538676e6`。在隔离的源码快照中执行 `SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir <产物目录>`。固定目标环境、Release（0 警告、0 错误）、全部回归与最终包检查通过。
