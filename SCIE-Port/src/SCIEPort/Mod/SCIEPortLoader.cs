@@ -162,6 +162,9 @@ namespace SCIEPort.Mod
             if (CommonLib.WorkType != WorkType.Client && attackPower > 0f &&
                 target?.Entity.FindComponent<ComponentMossbackTurtle>(false)?.Guarding == true)
                 attackPower *= .55f;
+            if (isMeleeAttack && CommonLib.WorkType != WorkType.Client && attackPower > 0f &&
+                ComponentRoyalGuardModel.HasAnimalArmor(target, attacker))
+                attackPower *= .30f;
             PyramidGuardianSkills.OnAttackBody(target, attacker, ref attackPower, isMeleeAttack);
             return false;
         }
@@ -191,7 +194,8 @@ namespace SCIEPort.Mod
         public override void AttackPowerParameter(ComponentBody target, ComponentCreature attacker, Vector3 hitPoint, Vector3 hitDirection, ref float impulseFactor, ref float stunTimeFactor, ref bool recalculate)
         {
             if (SubsystemMountainShelter.Protects(target, attacker)
-                || DomainProtected(target?.Entity.FindComponent<ComponentHealth>(false)) || AvalonProtected(target?.Entity.FindComponent<ComponentHealth>(false)))
+                || DomainProtected(target?.Entity.FindComponent<ComponentHealth>(false)) || AvalonProtected(target?.Entity.FindComponent<ComponentHealth>(false))
+                || ComponentRoyalGuardModel.HasAnimalArmor(target, attacker))
             { impulseFactor=0; stunTimeFactor=0; recalculate=false; }
         }
 

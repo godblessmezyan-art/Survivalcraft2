@@ -5,7 +5,8 @@
       <MemberComponentTemplate Name="Creature" Guid="c0fbbe36-7f89-4f1a-ad13-41d5065a4e8e">
         <Parameter Name="DisplayName" Guid="267a8e00-255b-4ca2-ace9-ebdfad61de1a" Type="string" Value="皇家禁卫军" />
         <Parameter Name="Description" Guid="c72c2629-4c8c-49ef-afcd-1b0b913765d4" Type="string" Value="" />
-        <Parameter Name="Category" Guid="9ddd8836-f8b6-4baf-a8b6-11ea6b6a5eed" Type="Game.CreatureCategory" Value="LandOther" />
+        <!-- The native loader requires a single bit. Bit 32 lies outside all five wildlife categories. -->
+        <Parameter Name="Category" Guid="9ddd8836-f8b6-4baf-a8b6-11ea6b6a5eed" Type="Game.CreatureCategory" Value="32" />
       </MemberComponentTemplate>
       <MemberComponentTemplate Name="Body" Guid="bd4d3374-0f77-4a13-a707-0bdf2ae13908">
         <Parameter Name="BoxSize" Guid="c2133c62-6b48-4732-a48d-1e94d6766162" Type="Vector3" Value=".94,2.29,.66" />
