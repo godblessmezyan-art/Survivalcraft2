@@ -1,5 +1,13 @@
 # 测试结果
 
+## 2026-12-09 · 1.16.1 皇家禁卫军与云天幻境预发布
+
+- 实际构建提交 `833d291a49d06a0ea66ed7fca0926475538676e6`。在隔离的源码快照中执行 `SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir <产物目录>`。固定目标环境、Release（0 警告、0 错误）、全部回归与最终包检查通过。
+- 目标引擎导入禁卫军 7 骨骼、7 网格、2,474 三角形。生物离线夹具合计 175 项通过，包括同层 2.5 格触发、隔墙与楼层阻隔、停留不重复、离开重进、客户端不自行触发和房主触发。Blender 以导出资产检查立正及抚胸鞠躬姿势。
+- 用最终包 DLL 验证公开 R17 整体蓝图 20,352 格、71×45×82。1.16.0 的 875 喷泉款式、家居与五分类、书柜、钓鱼和统一云天书典均纳入本次构建与回归。对比 1.16.0，包保留全部原路径，新增禁卫军的 XDB、模型和图集。
+- 统一包及版本副本均为 14,198,294 字节、277 条目，SHA-256 为 `e5d041a100d40219672c72f36ce265c8d0319b831b3fef10580c6f8c5633b89c`。云天幻境的目录、预发布标记和完整下载字节一致。用公开 1.16.0 内置更新器在隔离目录发现并安装 1.16.1，旧包备份与原件字节一致。[公开安装包](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.16.1/netmod)
+- Android 7723 触屏、实体保存重进和真实联机待验证。[角色说明](ROYAL-GUARD.md)
+
 ## 2026-12-07 · 1.15.9 云天幻境预发布
 
 - 使用提交 `0c49692cb25b8f1ee4d7c802fc55e0887bc15b8c` 的源码快照，在 Windows PowerShell 执行 `SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir <产物目录>`。完整环境、Release、原生夹具和包校验通过。统一包共 274 个条目，与 1.15.8 相比只有建筑件 CSV、DLL 和版本元数据的字节变化。
