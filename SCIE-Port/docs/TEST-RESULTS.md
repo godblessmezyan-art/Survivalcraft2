@@ -1,5 +1,11 @@
 # 测试结果
 
+## 2026-12-10 · 1.16.3 皇家禁卫军迎敌归岗预发布
+
+- 构建提交 `03e2584928562e66742d8b85dd7a2a6b4bfe4866`。在隔离源码快照中执行 `SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir <产物目录>`。固定环境、Release（0 警告、0 错误）、完整回归与最终包校验通过。
+- 原生生物夹具合计 197 项通过。禁卫军覆盖中立目标过滤、隔墙选敌和命中重验、寻路目的地、连续命中至死亡、客户端无伤害权、返回岗位、保存重载后继续回岗、恢复朝向和重新行礼。实际 DAE 9 骨骼、9 网格、2,474 三角形，Blender 观察了立正、鞠躬和步态关键姿势。
+- 统一包及版本副本均为 277 条目、14,203,340 字节。SHA-256 为 `c17c44be8c6030580ea77455849687aa5ee1825a1c866acb321f3dd2b6fdbea4`。与 1.16.2 的包内差异仅涉及皇家禁卫军 XDB、皇家禁卫军 DAE、统一 DLL 和版本元数据。核对云天幻境公开目录和完整下载。公开 1.16.2 的内置更新器已在隔离目录发现并安装 1.16.3，原包备份字节一致。Android 7723 运动和真实房间待验证。[公开安装包](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.16.3/netmod)
+
 ## 2026-12-10 · 1.16.2 皇家禁卫军守岗预发布
 
 - 构建提交 `4784847b4c60be3ef2eec682494c769860049890`。使用隔离源码快照运行 `SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir <产物目录>`，环境、Release（0 警告、0 错误）、完整回归及安装包校验通过。
