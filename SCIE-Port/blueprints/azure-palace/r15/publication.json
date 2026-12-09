@@ -1,0 +1,30 @@
+{
+  "status": "published_and_download_verified",
+  "verifiedDate": "2026-12-09",
+  "modRequirement": "荒野探险家 1.16.0",
+  "validator": "SCIEPort.BlueprintImportService + material capability catalog",
+  "android7723": "待验证",
+  "liveMultiplayer": "待验证",
+  "items": [
+    {
+      "id": "800858d3-40c5-4893-9316-988997a65e9b",
+      "revision": 14,
+      "name": "蔚蓝童话宫殿 · R15 皇家喷泉花园（需 1.16.0）",
+      "sha256": "b967bf64fc9fcd41fc61e04322533cf91d5b634cb8128a774192b6a830e1d815",
+      "downloadUrl": "https://wxhappylife.top/digital-study/api/game-blueprints/v1/blueprints/800858d3-40c5-4893-9316-988997a65e9b/json?revision=14",
+      "pageUrl": "https://wxhappylife.top/digital-study/index.html#blueprints",
+      "status": "published",
+      "publicDownloadVerified": true,
+      "modVersion": "1.16.0.0",
+      "blockCount": 10860,
+      "size": {
+        "y": 45,
+        "z": 71,
+        "x": 41
+      },
+      "byteLength": 605694,
+      "modDllSha256": "0785ec007ecf144a36dfd94f9d6375735b4768df93bbfba9d9b39a99e84b5827"
+    }
+  ],
+  "catalogCheck": "最终安装包内的天工绘卷读取公开目录并解析原始下载，确认修订 14 和 10,860 格。旧客户端目录不返回该超限条目。"
+}
