@@ -46,7 +46,7 @@ namespace SCIEPort.Features.Blueprints.Networking
             this.endpoint = endpoint; this.handlerFactory = handlerFactory;
         }
         internal string ListPath(int page)
-        { if (page < 1 || page > 10000) throw new InvalidDataException("分页超出范围。"); return "?page=" + page.ToString(CultureInfo.InvariantCulture) + "&pageSize=20"; }
+        { if (page < 1 || page > 10000) throw new InvalidDataException("分页超出范围。"); return "?page=" + page.ToString(CultureInfo.InvariantCulture) + "&pageSize=20&capacity=large"; }
         internal string JsonPath(CloudBlueprintEntry entry)
         {
             if (entry == null || !BlueprintCloudProtocol.Id(entry.Id) || entry.Revision < 1 || entry.Revision == int.MaxValue || !BlueprintCloudProtocol.Hex(entry.Sha256, 64)) throw new InvalidDataException("蓝图版本信息无效。");

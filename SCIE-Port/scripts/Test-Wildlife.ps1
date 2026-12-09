@@ -42,6 +42,7 @@ foreach($name in $arthropods.Keys){
 $large=@{
     MossbackTurtle=@('Body','Head','Tail','LegL1','LegR1','LegL2','LegR2')
     CloudwingRay=@('Body','WingL','WingR','WingTipL','WingTipR','Tail1','Tail2')
+    RoyalGuard=@('Body','Torso','Head','ArmL','ArmR','ForearmR','Cape')
 }
 foreach($name in $large.Keys){
     $file=Join-Path $assets ('Models/'+$name+'.dae')
@@ -55,6 +56,7 @@ foreach($name in $large.Keys){
     Write-Host "Large wildlife native import: $name, 7 bones, $triangleCount triangles"
 }
 if($all.ContainsKey(891)){throw 'Large wildlife spawner ID 891 conflicts with native target'}
+if($all.ContainsKey(864)){throw 'Royal guard spawner ID 864 conflicts with native target'}
 foreach($id in 887..889){if($all.ContainsKey($id)){throw "Arthropod block ID $id conflicts with native target"}}
 $rows=@(Import-Csv -LiteralPath (Join-Path $assets 'Blocks/Creatures.csv') -Delimiter ';' -Encoding UTF8)
 foreach($name in $models.Keys){$row=@($rows|Where-Object {$_.'Class Name' -eq ($name+'SpawnBlock')});if($row.Count -ne 1 -or $row[0].DefaultCategory -ne 'SCIEPort.Nature' -or $row[0].Behaviors -ne ('SCIEPort'+$name+'SpawnBehavior')){throw "Creative item mapping failed $name"}}
@@ -63,6 +65,10 @@ if($largeSpawner.Count -ne 1 -or $largeSpawner[0].DefaultCategory -ne 'SCIEPort.
     $largeSpawner[0].Behaviors -ne 'SCIEPortLargeWildlifeSpawnBehavior' -or $largeSpawner[0].IsPlaceable -ne 'FALSE'){
     throw 'Large wildlife creative entry failed'
 }
+$guardSpawner=@($rows|Where-Object {$_.'Class Name' -eq 'RoyalGuardSpawnBlock'})
+if($guardSpawner.Count -ne 1 -or $guardSpawner[0].DefaultCategory -ne 'SCIEPort.Nature' -or
+    $guardSpawner[0].Behaviors -ne 'SCIEPortRoyalGuardSpawnBehavior' -or $guardSpawner[0].IsPlaceable -ne 'FALSE' -or
+    $guardSpawner[0].DefaultCreativeData -ne '0'){throw 'Royal guard creative entry failed'}
 Add-Type -AssemblyName System.Drawing
 $largeImage=[Drawing.Bitmap]::FromFile((Join-Path $assets 'Textures/LargeWildlife.png'))
 try{
@@ -97,7 +103,7 @@ if($Package){
         foreach($name in @($models.Keys) + @($arthropods.Keys) + @($large.Keys)){
             if(-not $zip.GetEntry('Assets/Models/'+$name+'.dae')){throw "Packaged wildlife missing $name"}
         }
-        foreach($entry in @('Assets/Textures/WildlifePalette.png','Assets/Textures/WildArthropods.png','Assets/Database/WildArthropods.xdb','Assets/Textures/LargeWildlife.png','Assets/Database/LargeWildlife.xdb')){
+        foreach($entry in @('Assets/Textures/WildlifePalette.png','Assets/Textures/WildArthropods.png','Assets/Database/WildArthropods.xdb','Assets/Textures/LargeWildlife.png','Assets/Database/LargeWildlife.xdb','Assets/Textures/RoyalGuard.png','Assets/Database/RoyalGuard.xdb')){
             if(-not $zip.GetEntry($entry)){throw "Packaged wildlife missing $entry"}
         }
     }finally{$zip.Dispose()}

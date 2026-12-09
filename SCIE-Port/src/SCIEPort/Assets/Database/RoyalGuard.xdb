@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<SCIEPortRoyalGuard>
+  <Folder Name="Entities" Guid="5fcdf35f-7001-442c-883e-e0502b15d291">
+    <EntityTemplate Name="SCIEPortRoyalGuard" Guid="2bfb423e-13fa-4b0f-ad35-f50c11f54f1c" InheritanceParent="bc5be211-c1f8-4e50-9ffb-4fde625d2692">
+      <MemberComponentTemplate Name="Creature" Guid="c0fbbe36-7f89-4f1a-ad13-41d5065a4e8e">
+        <Parameter Name="DisplayName" Guid="267a8e00-255b-4ca2-ace9-ebdfad61de1a" Type="string" Value="皇家禁卫军" />
+        <Parameter Name="Description" Guid="c72c2629-4c8c-49ef-afcd-1b0b913765d4" Type="string" Value="" />
+        <Parameter Name="Category" Guid="9ddd8836-f8b6-4baf-a8b6-11ea6b6a5eed" Type="Game.CreatureCategory" Value="LandOther" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="Body" Guid="bd4d3374-0f77-4a13-a707-0bdf2ae13908">
+        <Parameter Name="BoxSize" Guid="c2133c62-6b48-4732-a48d-1e94d6766162" Type="Vector3" Value=".94,2.29,.66" />
+        <Parameter Name="Mass" Guid="c05c2f0d-686b-4cb8-ad17-410dd66752f5" Type="float" Value="350" />
+        <Parameter Name="Density" Guid="0f0214a1-2d60-4c98-a7f8-3a87eee9497b" Type="float" Value="1.25" />
+        <Parameter Name="MaxSmoothRiseHeight" Guid="27d2d6c3-b08f-4bd7-a783-dfb6a2096e8b" Type="float" Value="0" />
+        <Parameter Name="WaterTurnSpeed" Guid="d408e991-1a67-4826-a889-6a23fb4cd1c5" Type="float" Value="0" />
+        <Parameter Name="WaterSwayAngle" Guid="607efc38-e6cd-487b-a4d7-c5f88a9cb1e8" Type="float" Value="0" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="Locomotion" Guid="6dc77365-5abf-4bf2-a37b-fc1df8039dba">
+        <Parameter Name="WalkSpeed" Guid="24732047-ac30-4477-a14e-51a8a96fac8b" Type="float" Value="0" />
+        <Parameter Name="WalkSpeedWhenTurning" Guid="ba53dd16-e4ee-455c-ab2a-0ee23e058b2f" Type="float" Value="0" />
+        <Parameter Name="JumpSpeed" Guid="7a37f595-8bf8-4bd0-a4a8-8ce6dfc79ba7" Type="float" Value="0" />
+        <Parameter Name="FlySpeed" Guid="d362999c-b3ed-4ed7-afce-64786006372a" Type="float" Value="0" />
+        <Parameter Name="SwimSpeed" Guid="528cf20e-620f-436a-ad40-25be7ecedd35" Type="float" Value="0" />
+        <Parameter Name="LadderSpeed" Guid="867f8aa8-e245-454b-a038-446e7875d495" Type="float" Value="0" />
+        <Parameter Name="TurnSpeed" Guid="913b3b8b-00fc-437f-a5a7-392d892dc9b2" Type="float" Value="0" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="Health" Guid="426c665d-e91a-467e-a0dd-759b1ba74ba5">
+        <Parameter Name="AttackResilience" Guid="2032b3c9-8b6e-492f-ae00-86cd5a0251a1" Type="float" Value="45" />
+        <Parameter Name="CorpseDuration" Guid="b9111e7d-720b-4312-ade7-4f5763a388cf" Type="float" Value="5" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="Spawn" Guid="bededcdd-c55c-40b7-a150-209ac5079c18">
+        <Parameter Name="AutoDespawn" Guid="8b54be82-b0f9-4a7c-a53d-5be69e3cd083" Type="bool" Value="False" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="RoyalGuardModel" Guid="1ac2df27-6df5-4fe4-ab75-288b81cdb504" InheritanceParent="681a5886-5bff-418a-bf5f-ac84f290a311">
+        <Parameter Name="Class" Guid="ffef65f1-4699-4688-ab2d-b3ee7447a559" Type="string" Value="SCIEPort.Features.Creatures.ComponentRoyalGuardModel" />
+        <Parameter Name="ModelName" Guid="4e6d9948-2d66-465f-af8c-008d337a13df" Type="string" Value="Models/RoyalGuard" />
+        <Parameter Name="TextureOverride" Guid="61b25490-d2bd-40dd-a891-b23d25e827f3" Type="string" Value="Textures/RoyalGuard" />
+        <Parameter Name="BoundingSphereRadius" Guid="991753e2-0e50-4694-a81a-fc85bc87616a" Type="float" Value="2.50" />
+        <Parameter Name="CastsShadow" Guid="02963c89-5821-4e8e-aefd-100c9c133bd9" Type="bool" Value="True" />
+      </MemberComponentTemplate>
+    </EntityTemplate>
+  </Folder>
+  <Folder Name="BlockBehaviors" Guid="00c97f0f-731e-481c-9909-eae9cc5ee940">
+    <SubsystemTemplate Name="SCIEPortRoyalGuardSpawnBehavior" Guid="f1ca74ad-f155-44ab-ab50-cf5c9b162ea2" InheritanceParent="fefb9590-4972-4893-b02a-76063611b745">
+      <Parameter Name="Class" Guid="0322092d-dffa-4e11-a0f4-2d307622a3d0" Type="string" Value="SCIEPort.Features.Creatures.SubsystemRoyalGuardSpawnBehavior" />
+    </SubsystemTemplate>
+  </Folder>
+  <ProjectTemplate Name="Project" Guid="85023bf8-1c90-4dd1-9442-e6c13691d078">
+    <MemberSubsystemTemplate Name="SCIEPortRoyalGuardSpawnBehavior" Guid="b75c471b-5b31-4977-a495-95c6efebf46a" InheritanceParent="f1ca74ad-f155-44ab-ab50-cf5c9b162ea2" />
+  </ProjectTemplate>
+</SCIEPortRoyalGuard>

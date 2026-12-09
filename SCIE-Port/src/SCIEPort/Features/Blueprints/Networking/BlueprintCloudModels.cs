@@ -99,8 +99,8 @@ namespace SCIEPort.Features.Blueprints.Networking
             if (String(node, "status", 16) != "published" || String(node, "kind", 80) != BlueprintJson.KindConstant) throw new InvalidDataException("蓝图未发布或类型不支持。");
             var entry = new CloudBlueprintEntry { Id = String(node, "id", 36), Sha256 = String(node, "sha256", 64), Name = String(node, "name", 160),
                 Revision = Integer(node, "revision", 1, int.MaxValue - 1), SchemaVersion = Integer(node, "schemaVersion", 1, 3),
-                BlockCount = Integer(node, "blockCount", 1, 10000), ByteLength = Integer(node, "byteLength", 1, MaxBytes),
-                SizeX = Integer(node.Get("size"), "x", 1, 64), SizeY = Integer(node.Get("size"), "y", 1, 64), SizeZ = Integer(node.Get("size"), "z", 1, 64) };
+                BlockCount = Integer(node, "blockCount", 1, 32768), ByteLength = Integer(node, "byteLength", 1, MaxBytes),
+                SizeX = Integer(node.Get("size"), "x", 1, 128), SizeY = Integer(node.Get("size"), "y", 1, 128), SizeZ = Integer(node.Get("size"), "z", 1, 128) };
             if (!Id(entry.Id) || !Hex(entry.Sha256, 64)) throw new InvalidDataException("蓝图 ID 或 SHA-256 无效。");
             return entry;
         }

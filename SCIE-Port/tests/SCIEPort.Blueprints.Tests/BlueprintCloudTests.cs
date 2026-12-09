@@ -86,9 +86,9 @@ using SCIEPort.Features.Blueprints.Networking;
                 var cache = new BlueprintCloudCache(root); var client = new BlueprintCloudClient(cache, transport, logs.Add);
                 bool badPath = false; try { await transport.Get("/../books", CancellationToken.None); } catch (InvalidDataException) { badPath = true; }
                 Check(badPath && calls == 0, "path traversal rejected before HTTP");
-                foreach(string path in new[]{"?page=01&pageSize=20","?page=0&pageSize=20","?page=10001&pageSize=20","?page=2147483648&pageSize=20","?page=+1&pageSize=20","?page=１&pageSize=20","/"+entry.Id+"/json?revision=01","/"+entry.Id+"/json?revision=2147483647","/"+entry.Id+"/json?revision=2147483648"})
+                foreach(string path in new[]{"?page=01&pageSize=20&capacity=large","?page=0&pageSize=20&capacity=large","?page=10001&pageSize=20&capacity=large","?page=2147483648&pageSize=20&capacity=large","?page=+1&pageSize=20&capacity=large","?page=１&pageSize=20&capacity=large","/"+entry.Id+"/json?revision=01","/"+entry.Id+"/json?revision=2147483647","/"+entry.Id+"/json?revision=2147483648"})
                 {bool rejectedPath=false;try{await transport.Get(path,CancellationToken.None);}catch(InvalidDataException){rejectedPath=true;}Check(rejectedPath&&calls==0,"strict canonical numeric path rejected before HTTP: "+path);}
-                foreach (string path in new[] { "?page=10000&pageSize=20", "/" + entry.Id + "/json?revision=2147483646" })
+                foreach (string path in new[] { "?page=10000&pageSize=20&capacity=large", "/" + entry.Id + "/json?revision=2147483646" })
                     Check((await transport.Get(path, CancellationToken.None)).Length > 0, "canonical maximum numeric path remains supported");
                 var page = await client.List(1, CancellationToken.None); Check(page.Value != null && !page.Offline, "published paginated catalog decoded and cached");
                 injected = new IOException("connection reset during response body");

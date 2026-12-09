@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.Serialization;
 using System.Xml.Linq;
 using Engine;
 using Game;
@@ -59,6 +60,7 @@ public static class WildlifeNativeProbe
         Check(nativeEgg.GetEggType(data).TemplateName=="SCIEPortChicken" && !EggBlock.GetIsCooked(data),"native laid-egg data roundtrip");
         CheckArthropods(gd, mod);
         CheckLargeWildlife(gd, mod);
+        CheckRoyalGuard(gd, mod);
         var flags=BindingFlags.Static|BindingFlags.NonPublic;
         var runtime=mod.GetType("SCIEPort.Features.Creatures.CreatureWorldSpawn",true);
         var spawn=new SubsystemCreatureSpawn();
@@ -73,6 +75,91 @@ public static class WildlifeNativeProbe
         }
         finally {Game.NetWork.CommonLib.WorkType=old;}
         return checks;
+    }
+
+    static void CheckRoyalGuard(GameDatabase gd, Assembly mod)
+    {
+        const string prefix = "SCIEPort.Features.Creatures.";
+        var template = gd.Database.FindDatabaseObject("SCIEPortRoyalGuard", gd.EntityTemplateType, true);
+        var values = new ValuesDictionary();
+        values.PopulateFromDatabaseObject(template);
+        var modelValues = values.GetValue<ValuesDictionary>("RoyalGuardModel");
+        Check(modelValues.GetValue<string>("ModelName") == "Models/RoyalGuard"
+            && modelValues.GetValue<string>("TextureOverride") == "Textures/RoyalGuard", "royal guard authored assets");
+        Check(!values.GetValue<ValuesDictionary>("Spawn").GetValue<bool>("AutoDespawn"), "guards persist");
+        var locomotion = values.GetValue<ValuesDictionary>("Locomotion");
+        foreach (string speed in new[] { "WalkSpeed", "TurnSpeed", "JumpSpeed", "SwimSpeed", "FlySpeed", "LadderSpeed" })
+            Check(locomotion.GetValue<float>(speed) == 0f, "guard remains stationed: " + speed);
+        Check(!values.Values.OfType<ValuesDictionary>().Any(v =>
+            v.GetValue<string>("Class", "").EndsWith("Behavior", StringComparison.Ordinal)), "guard template has no roaming or combat AI");
+        var guardBlock = mod.GetType(prefix + "RoyalGuardSpawnBlock", true);
+        var blockIds = mod.GetTypes().Where(type => type.IsSubclassOf(typeof(Block)))
+            .Select(type => type.GetField("Index", BindingFlags.Public | BindingFlags.Static))
+            .Where(field => field != null && field.IsLiteral).Select(field => (int)field.GetRawConstantValue());
+        Check((int)guardBlock.GetField("Index").GetRawConstantValue() == 864 && blockIds.Count(id => id == 864) == 1,
+            "unique royal guard item ID");
+        var packages = mod.GetTypes().Concat(typeof(Game.NetWork.IPackage).Assembly.GetTypes())
+            .Where(t => !t.IsAbstract && !t.IsInterface && typeof(Game.NetWork.IPackage).IsAssignableFrom(t))
+            .Select(t => (Game.NetWork.IPackage)Activator.CreateInstance(t));
+        Check(packages.Count(p => p.ID == 229) == 1, "royal guard packet ID is unique");
+
+        var model = (ComponentCreatureModel)Activator.CreateInstance(mod.GetType(modelValues.GetValue<string>("Class"), true));
+        model.m_entity = (Entity)FormatterServices.GetUninitializedObject(typeof(Entity));
+        model.m_entity.EntityId = 61;
+        var creature = new ComponentPlayer { ComponentBody = new ComponentBody { Position = new Vector3(5.5f, 63, 5.5f) },
+            ComponentHealth = new ComponentHealth { Health = 1 } };
+        var visitor = new ComponentPlayer { ComponentBody = new ComponentBody(), ComponentHealth = new ComponentHealth { Health = 1 } };
+        var players = new SubsystemPlayers();
+        players.m_componentPlayers.Add(visitor);
+        var time = new SubsystemTime();
+        var terrain = (SubsystemTerrain)FormatterServices.GetUninitializedObject(typeof(SubsystemTerrain));
+        const BindingFlags members = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        typeof(SubsystemTerrain).GetProperty("Terrain").SetValue(terrain, new Terrain(), null);
+        typeof(ComponentCreatureModel).GetField("m_componentCreature", members).SetValue(model, creature);
+        typeof(ComponentCreatureModel).GetField("m_subsystemTime", members).SetValue(model, time);
+        model.GetType().GetField("players", members).SetValue(model, players);
+        model.GetType().GetField("terrain", members).SetValue(model, terrain);
+        var started = model.GetType().GetField("bowStarted", members);
+        Func<double> lastBow = () => (double)started.GetValue(model);
+        Action<double, float, float> tick = (now, x, height) =>
+        {
+            visitor.ComponentBody.Position = creature.ComponentBody.Position + new Vector3(x, height, 0);
+            time.m_gameTime = now;
+            model.Update(.16f);
+        };
+        var role = Game.NetWork.CommonLib.WorkType;
+        try
+        {
+            terrain.Terrain.AllocateChunk(0, 0).State = TerrainChunkState.Valid;
+            BlocksManager.Blocks[AirBlock.Index] = new AirBlock { IsCollidable = false };
+            BlocksManager.Blocks[GraniteBlock.Index] = new GraniteBlock { IsCollidable = true };
+            Game.NetWork.CommonLib.WorkType = Game.NetWork.WorkType.Client;
+            tick(1, 2, 0);
+            Check(double.IsNegativeInfinity(lastBow()), "client does not start an unsynchronized greeting");
+            Game.NetWork.CommonLib.WorkType = Game.NetWork.WorkType.Local;
+            tick(2, 2.6f, 0);
+            tick(3, 2, 1);
+            Check(double.IsNegativeInfinity(lastBow()), "outside greeting radius or on another floor");
+            terrain.Terrain.SetCellValueFast(6, 64, 5, GraniteBlock.Index);
+            tick(4, 2, 0);
+            Check(double.IsNegativeInfinity(lastBow()), "wall occludes greetings");
+            terrain.Terrain.SetCellValueFast(6, 64, 5, 0);
+            tick(5, 2.5f, 0);
+            Check(lastBow() == 5, "player arriving triggers bow");
+            tick(8, 3.1f, 0);
+            tick(9, 2, 0);
+            Check(lastBow() == 5, "lingering player does not repeat bow");
+            tick(10, 3.3f, 0);
+            Game.NetWork.CommonLib.WorkType = Game.NetWork.WorkType.Server;
+            tick(11, 2, 0);
+            Check(lastBow() == 11, "host greets on re-entry");
+            Check(creature.ComponentBody.Position == new Vector3(5.5f, 63, 5.5f), "greeting keeps feet in place");
+        }
+        finally
+        {
+            Game.NetWork.CommonLib.WorkType = role;
+            terrain.Terrain.Dispose();
+        }
     }
 
     static void CheckArthropods(GameDatabase gd, Assembly mod)

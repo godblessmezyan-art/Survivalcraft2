@@ -4,7 +4,7 @@ import math, xml.etree.ElementTree as E
 ROOT=Path(__file__).resolve().parents[1]/'src/SCIEPort/Assets/Models'
 ns={'c':'http://www.collada.org/2005/11/COLLADASchema'}
 checks=0
-for name in ['Fox','Rabbit','Chicken','Cat','SandScorpion','FiddlerCrab','MossbackTurtle','CloudwingRay']:
+for name in ['Fox','Rabbit','Chicken','Cat','SandScorpion','FiddlerCrab','MossbackTurtle','CloudwingRay','RoyalGuard']:
     r=E.parse(ROOT/(name+'.dae')).getroot()
     assert r.find('c:asset/c:up_axis',ns).text=='Y_UP'
     for mesh in r.findall('.//c:geometry/c:mesh',ns):
@@ -68,3 +68,6 @@ assert rx > tz * 1.65, 'the spread wings read substantially wider than the turtl
 print(f'Turtle rest bounds {tx:.3f} x {ty:.3f} x {tz:.3f}; ray {rx:.3f} x {ry:.3f} x {rz:.3f}')
 print('Wildlife triangle checks:', checks)
 print(f'Scorpion rest bounds {sx:.3f} x {sy:.3f} x {sz:.3f}; crab {cx:.3f} x {cy:.3f} x {cz:.3f}')
+gx, gy, gz = dimensions('RoyalGuard')
+assert .90 <= gx <= 1.05 and 2.2 <= gy <= 2.35 and .55 <= gz <= .75, 'standing royal guard envelope'
+print(f'Royal guard rest bounds {gx:.3f} x {gy:.3f} x {gz:.3f}')

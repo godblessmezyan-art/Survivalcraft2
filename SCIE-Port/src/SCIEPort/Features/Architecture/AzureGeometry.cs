@@ -511,6 +511,19 @@ namespace SCIEPort.Features.Architecture
 
         private static void AzurePlant(Builder b, int v)
         {
+            if (v == AzureArchitecture.FountainNozzle)
+            {
+                b.Cylinder(P(.5f,.02f,.5f),P(.5f,.18f,.5f),.30f,.25f,Ivory);
+                b.Cylinder(P(.5f,.18f,.5f),P(.5f,.35f,.5f),.12f,.10f,Gold);
+                b.Cylinder(P(.5f,.35f,.5f),P(.5f,.40f,.5f),.16f,.16f,AzureBlue,false);
+                return;
+            }
+            if (v == AzureArchitecture.FountainWater)
+            {
+                b.Box(0f,0f,0f,1f,.15f,1f,AzureBlue);
+                b.Box(0f,.15f,0f,1f,.19f,1f,SkyBlue,false);
+                return;
+            }
             if (v == 0 || v == 1 || v == 2 || v == 4 || v == 6)
             {
                 b.GreenhousePlant(v);
