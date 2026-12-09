@@ -1,5 +1,9 @@
 # 测试结果
 
+## 蔚蓝童话宫殿 R17 · 湖畔庭园
+
+2026-12-09：完整蓝图 20,352 格，R16 庭园增量 8,066 格。根目录及 SCIE-Port 固定 Windows 目标环境检查通过。使用已发行的 1.16.0 包内 DLL 运行 `Test-BlueprintJson.ps1`，两个文件均通过实际导入和材料校验。施工夹具通过 24 组角色与方向组合，八方向增量接合与单独撤销，以及整图取消、写入故障回滚、非空气保护及高度上限检查。完整版原始朝向施工帧数为单机 215、主机 644、普通客户端 643，仅为内存夹具计数。数字书房两份公开文件及 1.16.0 绘卷解析通过。Android 7723 与真实联机待验证。 [设计与发布记录](AZURE-PALACE-R17.md)
+
 ## 1.16.0 · 皇家喷泉 / R15
 
 2026-12-09：`powershell -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir <TEMP>/SCNET-x250117-fountain-fixture -OutputDir SCIE-Port/artifacts/fountain-1.16.0` 通过；临时目标程序集逐文件与目标目录 SHA-256 一致。首次构建因原 Newtonsoft.Json.dll 的 Windows 来源标记阻止加载而失败，未修改原文件。统一包 SHA-256 `FDDC83D4D3681144BB17757DF674E479E79E2CF4EA1AD0A6D5C648363BCD3EE6`。R15 10,860 格、41×45×71；真实目标导入器和 Local/Server/Client、八方向、取消、撤销、故障、不覆盖及高度边界夹具通过。喷泉粒子上升、扩散、下落公式及容量边界离线通过。Android 7723 画面、存档和真实联机待验证。
