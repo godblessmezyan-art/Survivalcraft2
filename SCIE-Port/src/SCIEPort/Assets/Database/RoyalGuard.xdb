@@ -17,13 +17,13 @@
         <Parameter Name="WaterSwayAngle" Guid="607efc38-e6cd-487b-a4d7-c5f88a9cb1e8" Type="float" Value="0" />
       </MemberComponentTemplate>
       <MemberComponentTemplate Name="Locomotion" Guid="6dc77365-5abf-4bf2-a37b-fc1df8039dba">
-        <Parameter Name="WalkSpeed" Guid="24732047-ac30-4477-a14e-51a8a96fac8b" Type="float" Value="0" />
+        <Parameter Name="WalkSpeed" Guid="24732047-ac30-4477-a14e-51a8a96fac8b" Type="float" Value="3.75" />
         <Parameter Name="WalkSpeedWhenTurning" Guid="ba53dd16-e4ee-455c-ab2a-0ee23e058b2f" Type="float" Value="0" />
-        <Parameter Name="JumpSpeed" Guid="7a37f595-8bf8-4bd0-a4a8-8ce6dfc79ba7" Type="float" Value="0" />
+        <Parameter Name="JumpSpeed" Guid="7a37f595-8bf8-4bd0-a4a8-8ce6dfc79ba7" Type="float" Value="4.6" />
         <Parameter Name="FlySpeed" Guid="d362999c-b3ed-4ed7-afce-64786006372a" Type="float" Value="0" />
         <Parameter Name="SwimSpeed" Guid="528cf20e-620f-436a-ad40-25be7ecedd35" Type="float" Value="0" />
         <Parameter Name="LadderSpeed" Guid="867f8aa8-e245-454b-a038-446e7875d495" Type="float" Value="0" />
-        <Parameter Name="TurnSpeed" Guid="913b3b8b-00fc-437f-a5a7-392d892dc9b2" Type="float" Value="0" />
+        <Parameter Name="TurnSpeed" Guid="913b3b8b-00fc-437f-a5a7-392d892dc9b2" Type="float" Value="8" />
       </MemberComponentTemplate>
       <MemberComponentTemplate Name="Health" Guid="426c665d-e91a-467e-a0dd-759b1ba74ba5">
         <Parameter Name="AttackResilience" Guid="2032b3c9-8b6e-492f-ae00-86cd5a0251a1" Type="float" Value="45" />
@@ -38,6 +38,11 @@
         <Parameter Name="TextureOverride" Guid="61b25490-d2bd-40dd-a891-b23d25e827f3" Type="string" Value="Textures/RoyalGuard" />
         <Parameter Name="BoundingSphereRadius" Guid="991753e2-0e50-4694-a81a-fc85bc87616a" Type="float" Value="2.50" />
         <Parameter Name="CastsShadow" Guid="02963c89-5821-4e8e-aefd-100c9c133bd9" Type="bool" Value="True" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="Pilot" Guid="fd00878e-133b-431e-82c1-14a5d68a1477" InheritanceParent="53510bee-16d1-4245-9b55-05cf26064cfc" />
+      <MemberComponentTemplate Name="Pathfinding" Guid="25ca4df1-86a0-46df-aa07-3e59e6c1e4c9" InheritanceParent="125dc475-9340-4137-b694-e003f740ea2d" />
+      <MemberComponentTemplate Name="RoyalGuardDuty" Guid="3638e097-0036-4f96-9c9c-622e4d530956" InheritanceParent="b05700ed-7e4e-4679-98f5-b597f421496b">
+        <Parameter Name="Class" Guid="06afb626-cd5a-4bca-86aa-fdfb9c313168" Type="string" Value="SCIEPort.Features.Creatures.ComponentRoyalGuardDuty" />
       </MemberComponentTemplate>
     </EntityTemplate>
   </Folder>

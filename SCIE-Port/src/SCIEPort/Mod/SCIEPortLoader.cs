@@ -71,6 +71,7 @@ namespace SCIEPort.Mod
                 PackageManager.RegisterPackage(new ArthropodStingPackage());
                 PackageManager.RegisterPackage(new LargeWildlifePosePackage());
                 PackageManager.RegisterPackage(new RoyalGuardBowPackage());
+                PackageManager.RegisterPackage(new RoyalGuardStrikePackage());
                 PackageManager.RegisterPackage(new FlashlightPackage());
                 s_networkPackageRegistered = true;
             }

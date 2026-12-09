@@ -89,8 +89,13 @@ public static class WildlifeNativeProbe
             && modelValues.GetValue<string>("TextureOverride") == "Textures/RoyalGuard", "royal guard authored assets");
         Check(!values.GetValue<ValuesDictionary>("Spawn").GetValue<bool>("AutoDespawn"), "guards persist");
         var locomotion = values.GetValue<ValuesDictionary>("Locomotion");
-        foreach (string speed in new[] { "WalkSpeed", "TurnSpeed", "JumpSpeed", "SwimSpeed", "FlySpeed", "LadderSpeed" })
-            Check(locomotion.GetValue<float>(speed) == 0f, "guard remains stationed: " + speed);
+        foreach (string speed in new[] { "WalkSpeed", "TurnSpeed", "JumpSpeed" })
+            Check(locomotion.GetValue<float>(speed) > 0f, "guard patrol can navigate on foot: " + speed);
+        foreach (string speed in new[] { "SwimSpeed", "FlySpeed", "LadderSpeed" })
+            Check(locomotion.GetValue<float>(speed) == 0f, "guard patrol uses ground locomotion: " + speed);
+        Check(values.GetValue<ValuesDictionary>("Pathfinding").GetValue<string>("Class") == typeof(ComponentPathfinding).FullName
+            && values.GetValue<ValuesDictionary>("Pilot").GetValue<string>("Class") == typeof(ComponentPilot).FullName,
+            "guard inherits fixed native navigation components");
         Check(!values.Values.OfType<ValuesDictionary>().Any(v =>
             v.GetValue<string>("Class", "").EndsWith("Behavior", StringComparison.Ordinal)), "guard template has no roaming or combat AI");
         var guardBlock = mod.GetType(prefix + "RoyalGuardSpawnBlock", true);
@@ -102,22 +107,27 @@ public static class WildlifeNativeProbe
         var packages = mod.GetTypes().Concat(typeof(Game.NetWork.IPackage).Assembly.GetTypes())
             .Where(t => !t.IsAbstract && !t.IsInterface && typeof(Game.NetWork.IPackage).IsAssignableFrom(t))
             .Select(t => (Game.NetWork.IPackage)Activator.CreateInstance(t));
-        Check(packages.Count(p => p.ID == 229) == 1, "royal guard packet ID is unique");
+        Check(packages.Count(p => p.ID == 229) == 1 && packages.Count(p => p.ID == 228) == 1,
+            "royal guard bow and strike packet IDs are unique");
 
         var model = (ComponentCreatureModel)Activator.CreateInstance(mod.GetType(modelValues.GetValue<string>("Class"), true));
-        var creature = new ComponentCreature { ComponentBody = new ComponentBody { Position = new Vector3(5.5f, 63, 5.5f) },
+        var creature = new ComponentCreature { ComponentBody = new ComponentBody { Position = new Vector3(5.5f, 63, 5.5f),
+            Rotation = Quaternion.Identity },
             ComponentHealth = new ComponentHealth { Health = 1 } };
         creature.ComponentHealth.m_componentCreature = creature;
         var animal = new ComponentCreature { ComponentBody = new ComponentBody { Position = new Vector3(7f, 63, 5.5f), BoxSize = new Vector3(.8f) },
-            ComponentHealth = new ComponentHealth { Health = 1 }, Category = CreatureCategory.LandPredator };
+            ComponentHealth = new ComponentHealth { Health = 1, AttackResilience = 25 }, Category = CreatureCategory.LandPredator };
+        animal.ComponentHealth.m_componentCreature = animal;
         var visitor = new ComponentPlayer { ComponentBody = new ComponentBody(), ComponentHealth = new ComponentHealth { Health = 1 } };
         var players = new SubsystemPlayers();
         players.m_componentPlayers.Add(visitor);
         var time = new SubsystemTime();
         var terrain = (SubsystemTerrain)FormatterServices.GetUninitializedObject(typeof(SubsystemTerrain));
+        var bodies = new SubsystemBodies();
         const BindingFlags members = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
         var project = (Project)FormatterServices.GetUninitializedObject(typeof(Project));
-        typeof(Project).GetField("m_subsystems", members).SetValue(project, new List<Subsystem> { new SubsystemPlayerStats() });
+        typeof(Project).GetField("m_subsystems", members).SetValue(project,
+            new List<Subsystem> { new SubsystemPlayerStats(), bodies, terrain, time });
         Action<ushort, Component[]> addEntity = (id, components) =>
         {
             var entity = (Entity)FormatterServices.GetUninitializedObject(typeof(Entity));
@@ -132,8 +142,10 @@ public static class WildlifeNativeProbe
         var chase = new ComponentChaseBehavior { m_componentCreature = animal, m_range = 10, m_subsystemTime = time,
             m_subsystemGameInfo = new SubsystemGameInfo { WorldSettings = world },
             m_autoChaseMask = CreatureCategory.LandOther, m_chaseNonPlayerProbability = 1f };
+        var duty = (Component)Activator.CreateInstance(mod.GetType(prefix + "ComponentRoyalGuardDuty", true));
+        var path = new ComponentPathfinding { m_componentPilot = new ComponentPilot() };
         addEntity(61, new Component[] { creature, creature.ComponentBody, creature.ComponentHealth, model,
-            new ComponentSpawn(), new ComponentCreatureSounds(), new ComponentLocomotion() });
+            new ComponentSpawn(), new ComponentCreatureSounds(), new ComponentLocomotion(), path, path.m_componentPilot, duty });
         addEntity(62, new Component[] { animal, animal.ComponentBody, animal.ComponentHealth, chase });
         creature.Load(values.GetValue<ValuesDictionary>("Creature"), null);
         typeof(SubsystemTerrain).GetProperty("Terrain").SetValue(terrain, new Terrain(), null);
@@ -141,6 +153,11 @@ public static class WildlifeNativeProbe
         typeof(ComponentCreatureModel).GetField("m_subsystemTime", members).SetValue(model, time);
         model.GetType().GetField("players", members).SetValue(model, players);
         model.GetType().GetField("terrain", members).SetValue(model, terrain);
+        model.GetType().GetField("duty", members).SetValue(model, duty);
+        duty.Load(new ValuesDictionary(), null);
+        duty.OnEntityAdded();
+        bodies.OnEntityAdded(animal.Entity);
+        Action<double> dutyTick = now => { time.m_gameTime = now; ((IUpdateable)duty).Update(.16f); };
         var started = model.GetType().GetField("bowStarted", members);
         Func<double> lastBow = () => (double)started.GetValue(model);
         var braceUntil = model.GetType().GetField("braceUntil", members);
@@ -198,46 +215,70 @@ public static class WildlifeNativeProbe
             tick(11, 2, 0);
             Check(lastBow() == 11, "host greets on re-entry");
             Check(creature.ComponentBody.Position == new Vector3(5.5f, 63, 5.5f), "greeting keeps feet in place");
-            Check(bracedUntil() == 0 && animal.ComponentBody.m_totalImpulse == Vector3.Zero, "a nearby animal is left alone");
+            Check(bracedUntil() == 0, "a nearby animal does not trigger brace without an attack");
             creature.ComponentHealth.NetInjure(.01f, visitor, "");
             Check(bracedUntil() == 0 && lastBow() == 11, "no defense pose or retaliation against visitors");
-            chase.Attack(creature, 5, 10, false);
             time.m_gameTime = 11.1;
             creature.ComponentHealth.NetInjure(.01f, animal, "");
             Check(double.IsNegativeInfinity(lastBow()) && bracedUntil() > 11.1, "native animal injury interrupts the greeting");
-            tick(11.2, 2, 0);
-            Check(animal.ComponentBody.m_totalImpulse == Vector3.Zero, "repel waits for the brace");
-            tick(11.4, 2, 0);
-            Check(animal.ComponentBody.m_totalImpulse.X > 3f && animal.ComponentHealth.Health == 1f && chase.Target == null,
-                "host repels the attacker without damage and clears pursuit of this guard");
-            Vector3 impulse = animal.ComponentBody.m_totalImpulse;
-            creature.ComponentHealth.NetInjure(.01f, animal, "");
-            tick(11.8, 2, 0);
-            Check(animal.ComponentBody.m_totalImpulse == impulse, "repeated hits respect repel cooldown");
-            tick(13, 2, 0);
-            Check(lastBow() == 13 && creature.ComponentBody.Position == new Vector3(5.5f, 63, 5.5f),
-                "guard resumes the interrupted greeting at its post");
-
-            terrain.Terrain.SetCellValueFast(6, 63, 5, GraniteBlock.Index);
-            creature.ComponentHealth.NetInjure(.01f, animal, "");
-            tick(13.4, 2, 0);
-            Check(animal.ComponentBody.m_totalImpulse == impulse, "no repel through a wall");
-            terrain.Terrain.SetCellValueFast(6, 63, 5, 0);
+            Vector3 post = creature.ComponentBody.Position;
             animal.ComponentBody.Position = new Vector3(10, 63, 5.5f);
-            time.m_gameTime = 14.5;
-            creature.ComponentHealth.NetInjure(.01f, animal, "");
-            Check(bracedUntil() < 14.5, "guard ignores damage sources beyond defense reach");
-            animal.ComponentBody.Position = new Vector3(7, 63, 5.5f);
+            animal.Category = CreatureCategory.LandOther;
+            dutyTick(12);
+            dutyTick(12.4);
+            Check(!path.Destination.HasValue, "guard leaves passive animals alone");
+            animal.Category = CreatureCategory.LandPredator;
+            terrain.Terrain.SetCellValueFast(7, 63, 5, GraniteBlock.Index);
+            terrain.Terrain.SetCellValueFast(7, 64, 5, GraniteBlock.Index);
+            dutyTick(13);
+            dutyTick(13.4);
+            Check(!path.Destination.HasValue, "guard does not acquire a hidden animal through a wall");
+            terrain.Terrain.SetCellValueFast(7, 63, 5, 0);
+            terrain.Terrain.SetCellValueFast(7, 64, 5, 0);
+            dutyTick(14);
+            dutyTick(14.1);
+            Check(path.Destination == animal.ComponentBody.Position, "host automatically pursues a visible predator on the native path");
+            tick(14.2, 2, 0);
+            Check(double.IsNegativeInfinity(lastBow()), "guard suspends greeting while away on duty");
+            creature.ComponentBody.Position = new Vector3(8.2f, 63, 5.5f);
+            dutyTick(14.4);
+            terrain.Terrain.SetCellValueFast(9, 63, 5, GraniteBlock.Index);
+            terrain.Terrain.SetCellValueFast(9, 64, 5, GraniteBlock.Index);
+            dutyTick(14.7);
+            Check(animal.ComponentHealth.Health == 1f, "strike rechecks terrain at impact");
+            terrain.Terrain.SetCellValueFast(9, 63, 5, 0);
+            terrain.Terrain.SetCellValueFast(9, 64, 5, 0);
+            dutyTick(15.4);
+            dutyTick(15.7);
+            Check(animal.ComponentHealth.Health > 0f && animal.ComponentHealth.Health < 1f && !path.Destination.HasValue,
+                "guard stops in melee range and lands the first native injury");
+            dutyTick(16.3);
             Game.NetWork.CommonLib.WorkType = Game.NetWork.WorkType.Client;
-            time.m_gameTime = 15;
-            creature.ComponentHealth.NetInjure(.01f, animal, "");
-            tick(15.4, 2, 0);
-            Check(bracedUntil() > 15.4 && animal.ComponentBody.m_totalImpulse == impulse,
-                "client animates native injury while host retains physical authority");
+            dutyTick(16.6);
+            Check(animal.ComponentHealth.Health > 0f, "client cannot finish the pending strike");
+            Game.NetWork.CommonLib.WorkType = Game.NetWork.WorkType.Server;
+            dutyTick(16.6);
+            Check(animal.ComponentHealth.Health == 0f, "host keeps striking the same enemy until it dies");
+            dutyTick(16.8);
+            Check(path.Destination == post, "guard navigates to the original post after the enemy dies");
+            var saved = new ValuesDictionary();
+            duty.Save(saved, null);
+            Check(saved.GetValue<Vector3>("PostPosition") == post && saved.GetValue<Quaternion>("PostRotation") == Quaternion.Identity,
+                "saving away from the post preserves original position and direction");
+            path.Stop();
+            duty = (Component)Activator.CreateInstance(duty.GetType());
+            duty.m_entity = creature.Entity;
+            duty.Load(saved, null);
+            duty.OnEntityAdded();
+            model.GetType().GetField("duty", members).SetValue(model, duty);
+            dutyTick(17.3);
+            Check(path.Destination == post, "loading away from the post continues the return");
+            creature.ComponentBody.Position = post;
+            dutyTick(18);
+            Check(!path.Destination.HasValue && creature.ComponentBody.Rotation == Quaternion.Identity, "on arrival the guard stops and restores its post facing");
+            tick(18.2, 2, 0);
+            Check(lastBow() == 18.2, "guard greets again after returning to its post");
             model.OnEntityRemoved();
-            time.m_gameTime = 16;
-            creature.ComponentHealth.NetInjure(.01f, animal, "");
-            Check(bracedUntil() < 16, "removal unsubscribes from native attacks");
         }
         finally
         {

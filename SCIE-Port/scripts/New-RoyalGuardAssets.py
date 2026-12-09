@@ -75,23 +75,25 @@ def build():
 
     for side, shoulder, lower in ((-1, "ArmL", "ArmL"), (1, "ArmR", "ForearmR")):
         x = side*.126
-        armor(guard, "Body", [(.12, x, .008, .080, .085, .65), (.56, x, .015, .087, .086, .7),
+        leg = "LegL" if side < 0 else "LegR"
+        guard.bone(leg, "Body", (x, 1.045, 0))
+        armor(guard, leg, [(.12, x, .008, .080, .085, .65), (.56, x, .015, .087, .086, .7),
                               (1.055, x*.98, .012, .101, .114, .7)], (BLACK, NAVY, DARK))
-        armor(guard, "Body", [(.012, x, -.060, .085, .153, .45), (.055, x, -.061, .090, .154, .55),
+        armor(guard, leg, [(.012, x, -.060, .085, .153, .45), (.055, x, -.061, .090, .154, .55),
                               (.127, x, -.052, .082, .135, .6), (.172, x, .008, .075, .090, .65)],
               (BLACK, DARK, EDGE, BLACK))
-        armor(guard, "Body", [(.123, x, -.007, .074, .085, .75), (.182, x, -.008, .080, .095, .72),
+        armor(guard, leg, [(.123, x, -.007, .074, .085, .75), (.182, x, -.008, .080, .095, .72),
                               (.496, x, .007, .093, .099, .65), (.536, x, -.008, .073, .088, .67)],
               (DARK, STEEL, EDGE, DARK))
-        diamond(guard, "Body", x, .443, -.108, .049, .111, LIGHT)
-        guard.shell("Body", (x, .550, -.077), (.090, .102, .059), EDGE, 6)
-        diamond(guard, "Body", x, .562, -.134, .067, .071, STEEL)
-        armor(guard, "Body", [(.611, x, .005, .066, .081, .72), (.653, x, .009, .090, .096, .72),
+        diamond(guard, leg, x, .443, -.108, .049, .111, LIGHT)
+        guard.shell(leg, (x, .550, -.077), (.090, .102, .059), EDGE, 6)
+        diamond(guard, leg, x, .562, -.134, .067, .071, STEEL)
+        armor(guard, leg, [(.611, x, .005, .066, .081, .72), (.653, x, .009, .090, .096, .72),
                               (.905, x, .011, .103, .119, .72), (.977, x, .011, .086, .100, .72)],
               (DARK, EDGE, DARK, NAVY))
-        plate(guard, "Body", [(x-.088,.962,-.124),(x+.081,.962,-.124),
+        plate(guard, leg, [(x-.088,.962,-.124),(x+.081,.962,-.124),
                              (x+.070,.753,-.104),(x,.692,-.113),(x-.076,.749,-.106)], STEEL)
-        plate(guard, "Body", [(side*.171,.989,-.153),(side*.010,.994,-.155),
+        plate(guard, leg, [(side*.171,.989,-.153),(side*.010,.994,-.155),
                              (side*.029,.780,-.128),(side*.112,.730,-.134),(side*.179,.805,-.124)], BLUE)
 
         a = side*.327
@@ -239,12 +241,16 @@ def preview(output):
         for child in node.findall(ns+"node"):
             load(child, obj, 0, pose)
 
-    load(visual, None, -.68, {})
-    load(visual, None, .73, {
+    load(visual, None, -1.40, {})
+    load(visual, None, 0, {
         "Torso": Euler((-.61,0,0)), "Head": Euler((-.14,0,0)),
         "ArmL": Euler((-.18,0,0)), "ArmR": Euler((.96,0,0)),
         "ForearmR": (Matrix.Rotation(-1.56, 3, "X") @ Matrix.Rotation(1.98, 3, "Y")).to_euler(),
         "Cape": Euler((.48,0,0)),
+    })
+    load(visual, None, 1.44, {
+        "LegL": Euler((.38,0,0)), "LegR": Euler((-.38,0,0)),
+        "ArmL": Euler((-.25,0,0)), "ArmR": Euler((.25,0,0)), "Cape": Euler((-.20,0,0)),
     })
     for area in bpy.context.screen.areas:
         if area.type == "VIEW_3D":
@@ -283,12 +289,12 @@ def preview(output):
     obj.location = (2.08,7.2,2.69)
     aim(obj,target)
     camera.type = "ORTHO"
-    camera.ortho_scale = 3.6
+    camera.ortho_scale = 4.85
     scene.camera = obj
     scene.render.engine = "CYCLES"
     scene.cycles.samples = 16
     scene.cycles.use_denoising = True
-    scene.render.resolution_x,scene.render.resolution_y = 1260,1020
+    scene.render.resolution_x,scene.render.resolution_y = 1440,940
     scene.render.resolution_percentage = 100
     scene.view_settings.view_transform = "AgX"
     scene.render.filepath = str(output/"royal-guard.png")

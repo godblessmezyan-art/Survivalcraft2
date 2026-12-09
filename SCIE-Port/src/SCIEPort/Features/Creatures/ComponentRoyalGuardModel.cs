@@ -20,16 +20,17 @@ namespace SCIEPort.Features.Creatures
         private bool greeted;
         private double nextCheck;
         private double bowStarted = double.NegativeInfinity;
-        private double braceStarted, braceUntil, repelAt, nextRepel;
-        private float threatYaw;
-        private ComponentCreature pendingAttacker;
-        private int torso, head, armLeft, armRight, forearmRight, cape;
+        private double braceStarted, braceUntil, strikeStarted = double.NegativeInfinity;
+        private float gaitPhase, gaitStrength;
+        private ComponentRoyalGuardDuty duty;
+        private int torso, head, armLeft, armRight, forearmRight, cape, legLeft, legRight;
 
         public override void Load(ValuesDictionary values, IdToEntityMap map)
         {
             base.Load(values, map);
             players = Project.FindSubsystem<SubsystemPlayers>(true);
             terrain = Project.FindSubsystem<SubsystemTerrain>(true);
+            duty = Entity.FindComponent<ComponentRoyalGuardDuty>(true);
         }
 
         public override void OnEntityAdded()
@@ -41,7 +42,6 @@ namespace SCIEPort.Features.Creatures
         public override void OnEntityRemoved()
         {
             m_componentCreature.ComponentHealth.Attacked -= OnAttacked;
-            pendingAttacker = null;
             base.OnEntityRemoved();
         }
 
@@ -55,20 +55,20 @@ namespace SCIEPort.Features.Creatures
             armRight = model.FindBone("ArmR").Index;
             forearmRight = model.FindBone("ForearmR").Index;
             cape = model.FindBone("Cape").Index;
+            legLeft = model.FindBone("LegL").Index;
+            legRight = model.FindBone("LegR").Index;
         }
 
         public override void Update(float dt)
         {
             base.Update(dt);
+            float speed = m_componentCreature.ComponentBody.Velocity.XZ.Length();
+            if (speed > .2f) InterruptBow();
+            gaitPhase = MathUtils.Remainder(gaitPhase + speed * dt * 4.8f, MathUtils.PI * 2f);
+            gaitStrength = MathUtils.Lerp(gaitStrength, MathUtils.Saturate(speed / 2.2f), MathUtils.Saturate(12f * dt));
             if (CommonLib.WorkType == WorkType.Client || m_componentCreature.ComponentHealth.Health <= 0f) return;
             double now = m_subsystemTime.GameTime;
-            if (pendingAttacker != null && now >= repelAt)
-            {
-                ComponentCreature attacker = pendingAttacker;
-                pendingAttacker = null;
-                Repel(attacker);
-            }
-            if (now < braceUntil) return;
+            if (now < braceUntil || duty?.OnPost == false) return;
             if (now < nextCheck) return;
             nextCheck = now + .15;
 
@@ -121,38 +121,21 @@ namespace SCIEPort.Features.Creatures
             double now = m_subsystemTime.GameTime;
             if (now >= braceUntil)
                 braceStarted = now;
-            if (delta.XZ.LengthSquared() > .001f)
-                threatYaw = MathUtils.Atan2(-delta.X, -delta.Z);
             braceUntil = now + BraceDuration;
-            if (now - bowStarted < BowDuration) greeted = false;
-            bowStarted = double.NegativeInfinity;
-
-            // The native health packet also raises Attacked on clients. Only the host can repel.
-            if (CommonLib.WorkType == WorkType.Client || now < nextRepel) return;
-            pendingAttacker = attacker;
-            repelAt = now + .18;
-            nextRepel = now + 1.2;
+            InterruptBow();
         }
 
-        private void Repel(ComponentCreature attacker)
+        internal void InterruptBow()
         {
-            if (!attacker.Entity.IsAddedToProject || attacker.ComponentHealth.Health <= 0f) return;
-            ComponentBody guard = m_componentCreature.ComponentBody;
-            ComponentBody intruder = attacker.ComponentBody;
-            Vector3 delta = intruder.Position - guard.Position;
-            float distanceSquared = delta.XZ.LengthSquared();
-            if (MathUtils.Abs(delta.Y) > 1.3f || distanceSquared < .001f || distanceSquared > DefenseReach * DefenseReach
-                || !ClearLine(guard.Position + new Vector3(0f, .9f, 0f), intruder.BoundingBox.Center())) return;
+            if (m_subsystemTime.GameTime - bowStarted < BowDuration) greeted = false;
+            bowStarted = double.NegativeInfinity;
+        }
 
-            ComponentChaseBehavior chase = attacker.Entity.FindComponent<ComponentChaseBehavior>(false);
-            if (chase?.Target == m_componentCreature)
-            {
-                chase.m_target = null;
-                chase.m_importanceLevel = 0f;
-                chase.IsAttack = false;
-                chase.m_componentPathfinding?.Stop();
-            }
-            intruder.ApplyImpulse(new Vector3(delta.X, 0f, delta.Z) * (3.2f / MathUtils.Sqrt(distanceSquared)));
+        internal void BeginStrike()
+        {
+            if (m_componentCreature.ComponentHealth.Health <= 0f) return;
+            InterruptBow();
+            strikeStarted = m_subsystemTime.GameTime;
         }
 
         internal void BeginBow()
@@ -180,19 +163,25 @@ namespace SCIEPort.Features.Creatures
             float hand = live * Ease((t - .20f) / .27f) * Ease((1.46f - t) / .38f);
             float bend = live * Ease((t - .23f) / .46f) * Ease((1.51f - t) / .62f);
             float yaw = body.Rotation.ToYawPitchRoll().X;
-            float brace = live * Ease((float)((now - braceStarted) / .18)) * Ease((float)((braceUntil - now) / .28));
-            float turn = threatYaw - yaw;
-            yaw += brace * MathUtils.Atan2(MathUtils.Sin(turn), MathUtils.Cos(turn));
+            float swingTime = (float)(now - strikeStarted);
+            float swing = live * Ease(swingTime / .23f) * Ease((.56f - swingTime) / .30f);
+            float drawBack = live * Ease(swingTime / .15f) * Ease((.23f - swingTime) / .08f);
+            float brace = live * (1f - swing) * Ease((float)((now - braceStarted) / .18))
+                * Ease((float)((braceUntil - now) / .28));
+            float step = live * .38f * gaitStrength * MathUtils.Sin(gaitPhase);
             SetBoneTransform(Model.RootBone.Index,
                 Matrix.CreateRotationZ(DeathPhase * 1.50f) * Matrix.CreateRotationY(yaw)
                 * Matrix.CreateTranslation(body.Position));
-            SetBoneTransform(torso, Matrix.CreateRotationX(-.61f * bend - .11f * brace));
+            SetBoneTransform(torso, Matrix.CreateRotationX(-.61f * bend - .11f * brace - .17f * swing)
+                * Matrix.CreateRotationY(-.23f * swing + .18f * drawBack));
             SetBoneTransform(head, Matrix.CreateRotationX(-.14f * bend));
-            SetBoneTransform(armLeft, Matrix.CreateRotationX(-.18f * bend + .42f * brace));
-            SetBoneTransform(armRight, Matrix.CreateRotationX(.96f * lift + .98f * brace));
-            SetBoneTransform(forearmRight, Matrix.CreateRotationZ(-1.98f * hand - .82f * brace)
-                * Matrix.CreateRotationX(-1.56f * hand + .64f * brace));
-            SetBoneTransform(cape, Matrix.CreateRotationX(.48f * bend));
+            SetBoneTransform(armLeft, Matrix.CreateRotationX(-.18f * bend + .42f * brace - .32f * swing - .65f * step));
+            SetBoneTransform(armRight, Matrix.CreateRotationX(.96f * lift + .98f * brace + 1.42f * swing - .46f * drawBack + .65f * step));
+            SetBoneTransform(forearmRight, Matrix.CreateRotationZ(-1.98f * hand - .82f * brace - .23f * swing)
+                * Matrix.CreateRotationX(-1.56f * hand + .64f * brace + .20f * swing + .92f * drawBack));
+            SetBoneTransform(legLeft, Matrix.CreateRotationX(step));
+            SetBoneTransform(legRight, Matrix.CreateRotationX(-step));
+            SetBoneTransform(cape, Matrix.CreateRotationX(.48f * bend - .20f * gaitStrength));
         }
     }
 }

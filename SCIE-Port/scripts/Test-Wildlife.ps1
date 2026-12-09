@@ -42,18 +42,19 @@ foreach($name in $arthropods.Keys){
 $large=@{
     MossbackTurtle=@('Body','Head','Tail','LegL1','LegR1','LegL2','LegR2')
     CloudwingRay=@('Body','WingL','WingR','WingTipL','WingTipR','Tail1','Tail2')
-    RoyalGuard=@('Body','Torso','Head','ArmL','ArmR','ForearmR','Cape')
+    RoyalGuard=@('Body','Torso','Head','ArmL','ArmR','ForearmR','Cape','LegL','LegR')
 }
 foreach($name in $large.Keys){
     $file=Join-Path $assets ('Models/'+$name+'.dae')
     $inputStream=[IO.File]::OpenRead($file)
     try{$model=[Engine.Media.ModelData]::Load($inputStream)}finally{$inputStream.Dispose()}
-    if($model.Bones.Count -ne 7 -or $model.Meshes.Count -ne 7){throw "Large wildlife model shape failed: $name"}
+    $requiredBones=$large[$name].Count
+    if($model.Bones.Count -ne $requiredBones -or $model.Meshes.Count -ne $requiredBones){throw "Wildlife model shape failed: $name"}
     foreach($bone in $large[$name]){if($model.Bones.Name -notcontains $bone){throw "Missing $name/$bone"}}
     [xml]$dae=Get-Content -LiteralPath $file -Raw -Encoding UTF8
     $triangleCount=($dae.SelectNodes("//*[local-name()='triangles']") | ForEach-Object {[int]$_.count} | Measure-Object -Sum).Sum
     if($triangleCount -lt 900 -or $triangleCount -gt 2750){throw "Large wildlife triangle budget failed: $name/$triangleCount"}
-    Write-Host "Large wildlife native import: $name, 7 bones, $triangleCount triangles"
+    Write-Host "Wildlife native import: $name, $requiredBones bones, $triangleCount triangles"
 }
 if($all.ContainsKey(891)){throw 'Large wildlife spawner ID 891 conflicts with native target'}
 if($all.ContainsKey(864)){throw 'Royal guard spawner ID 864 conflicts with native target'}
