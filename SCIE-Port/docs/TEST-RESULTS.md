@@ -1,5 +1,9 @@
 # 测试结果
 
+## 1.16.0 · 皇家喷泉 / R15
+
+2026-12-09：`powershell -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir <TEMP>/SCNET-x250117-fountain-fixture -OutputDir SCIE-Port/artifacts/fountain-1.16.0` 通过；临时目标程序集逐文件与目标目录 SHA-256 一致。首次构建因原 Newtonsoft.Json.dll 的 Windows 来源标记阻止加载而失败，未修改原文件。统一包 SHA-256 `FDDC83D4D3681144BB17757DF674E479E79E2CF4EA1AD0A6D5C648363BCD3EE6`。R15 10,860 格、41×45×71；真实目标导入器和 Local/Server/Client、八方向、取消、撤销、故障、不覆盖及高度边界夹具通过。喷泉粒子上升、扩散、下落公式及容量边界离线通过。Android 7723 画面、存档和真实联机待验证。
+
 ## 2026-12-07 · 1.15.9 云天幻境预发布
 
 - 使用提交 `0c49692cb25b8f1ee4d7c802fc55e0887bc15b8c` 的源码快照，在 Windows PowerShell 执行 `SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir <产物目录>`。完整环境、Release、原生夹具和包校验通过。统一包共 274 个条目，与 1.15.8 相比只有建筑件 CSV、DLL 和版本元数据的字节变化。

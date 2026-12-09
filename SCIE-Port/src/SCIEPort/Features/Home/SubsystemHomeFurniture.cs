@@ -26,7 +26,7 @@ namespace SCIEPort.Features.Home
         public override int[] HandledBlocks => new[] { HomeRules.Fridge, HomeRules.Cabinet, HomeRules.Sink, HomeRules.Sofa, HomeRules.Table, HomeRules.Curtain, HomeRules.Upper,
             HomeRules.Fireplace, HomeRules.Dining, HomeRules.Bed, HomeRules.Nightstand, HomeRules.WallArt, HomeRules.DiningPart, HomeRules.BedPart,
             HomeRules.Bookshelf, HomeRules.BookshelfTall, HomeRules.Bookcase, HomeRules.BookPile, HomeRules.BookcasePart,
-            AzureArchitecture.Salon, AzureArchitecture.Lighting, AzureArchitecture.Storage,
+            AzureArchitecture.Salon, AzureArchitecture.Botanical, AzureArchitecture.Lighting, AzureArchitecture.Storage,
             AzureArchitecture.WardrobeUpper, AzureArchitecture.Stove, AzureArchitecture.Controller, AzureArchitecture.Canopy };
         /// <inheritdoc/>
         public UpdateOrder UpdateOrder => UpdateOrder.Default;
@@ -41,6 +41,7 @@ namespace SCIEPort.Features.Home
         /// <inheritdoc/>
         public override void OnBlockAdded(int value, int oldValue, int x, int y, int z)
         {
+            FountainAdded(value, x, y, z);
             if (CommonLib.WorkType == WorkType.Client || !HomeRules.IsHome(Terrain.ExtractContents(value))) return;
             Point3 p = new Point3(x, y, z);
             if (MayPlace && waiting.Add(p)) added.Enqueue(p);
@@ -55,6 +56,7 @@ namespace SCIEPort.Features.Home
         /// <inheritdoc/>
         public void Update(float dt)
         {
+            UpdateFountains();
             UpdateSeats(dt);
             if (CommonLib.WorkType == WorkType.Client) return;
             chandelierUsedThisFrame = false;
@@ -144,6 +146,7 @@ namespace SCIEPort.Features.Home
         /// <inheritdoc/>
         public override void OnBlockRemoved(int value, int newValue, int x, int y, int z)
         {
+            FountainRemoved(value, x, y, z);
             int id = Terrain.ExtractContents(value); Point3 p = new Point3(x, y, z);
             if (CommonLib.WorkType == WorkType.Client)
             {
@@ -304,6 +307,6 @@ namespace SCIEPort.Features.Home
                 gui.ModalPanelWidget = new HomeStorageWidget(gui.m_componentPlayer.ComponentMiner.Inventory, (ComponentHomeStorage)chest.m_componentChest);
         }
         /// <inheritdoc/>
-        public override void Dispose() { if (bedInsulation != null) bedUpdates?.RemoveUpdateable(bedInsulation); bedInsulation = null; bedUpdates = null; ClearSeats(); lock (requests) requests.Clear(); added.Clear(); waiting.Clear(); placers.Clear(); removing.Clear(); lastRequest.Clear(); footprintBusy.Clear(); base.Dispose(); }
+        public override void Dispose() { ClearFountains(); if (bedInsulation != null) bedUpdates?.RemoveUpdateable(bedInsulation); bedInsulation = null; bedUpdates = null; ClearSeats(); lock (requests) requests.Clear(); added.Clear(); waiting.Clear(); placers.Clear(); removing.Clear(); lastRequest.Clear(); footprintBusy.Clear(); base.Dispose(); }
     }
 }

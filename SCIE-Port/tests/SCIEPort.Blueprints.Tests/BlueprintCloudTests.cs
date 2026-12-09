@@ -53,6 +53,12 @@ using SCIEPort.Features.Blueprints.Networking;
                 string meta = "{\"apiVersion\":1,\"id\":\"11111111-1111-4111-8111-111111111111\",\"revision\":1,\"sha256\":\"" + BlueprintCloudProtocol.Hash(raw) + "\",\"name\":\"云端木屋\",\"schemaVersion\":3,\"kind\":\"builderassistant.blueprint\",\"size\":{\"x\":1,\"y\":1,\"z\":1},\"blockCount\":1,\"byteLength\":" + raw.Length + ",\"status\":\"published\"}";
                 byte[] catalog = Encoding.UTF8.GetBytes("{\"apiVersion\":1,\"page\":1,\"pageSize\":20,\"total\":1,\"items\":[" + meta + "]}");
                 var entry = BlueprintCloudProtocol.Entry(JsonValue.Parse(meta));
+                string expandedMeta = meta.Replace("\"x\":1,\"y\":1,\"z\":1", "\"x\":41,\"y\":45,\"z\":71").Replace("\"blockCount\":1,", "\"blockCount\":10860,");
+                var expandedEntry = BlueprintCloudProtocol.Entry(JsonValue.Parse(expandedMeta));
+                Check(expandedEntry.SizeZ == 71 && expandedEntry.BlockCount == 10860, "cloud catalog accepts larger supported complete blueprint");
+                bool tooLarge = false;
+                try { BlueprintCloudProtocol.Entry(JsonValue.Parse(expandedMeta.Replace("\"z\":71", "\"z\":129"))); } catch (Exception) { tooLarge = true; }
+                Check(tooLarge, "cloud catalog rejects dimensions beyond the construction limit");
                 Check(BlueprintCloudProtocol.Download(raw, entry).Blueprint.CellCount == 1, "cloud bytes use the existing BlueprintImportService");
                 byte[] escaped = Encoding.UTF8.GetBytes(json.Replace("云端木屋", "\\u4e91\\u7aef\\u6728\\u5C4B"));
                 var escapedEntry = BlueprintCloudProtocol.Entry(JsonValue.Parse(meta));escapedEntry.Sha256=BlueprintCloudProtocol.Hash(escaped);escapedEntry.ByteLength=escaped.Length;
@@ -88,7 +94,7 @@ using SCIEPort.Features.Blueprints.Networking;
                 Check(badPath && calls == 0, "path traversal rejected before HTTP");
                 foreach(string path in new[]{"?page=01&pageSize=20","?page=0&pageSize=20","?page=10001&pageSize=20","?page=2147483648&pageSize=20","?page=+1&pageSize=20","?page=１&pageSize=20","/"+entry.Id+"/json?revision=01","/"+entry.Id+"/json?revision=2147483647","/"+entry.Id+"/json?revision=2147483648"})
                 {bool rejectedPath=false;try{await transport.Get(path,CancellationToken.None);}catch(InvalidDataException){rejectedPath=true;}Check(rejectedPath&&calls==0,"strict canonical numeric path rejected before HTTP: "+path);}
-                foreach (string path in new[] { "?page=10000&pageSize=20", "/" + entry.Id + "/json?revision=2147483646" })
+                foreach (string path in new[] { "?page=10000&pageSize=20&capacity=large", "/" + entry.Id + "/json?revision=2147483646" })
                     Check((await transport.Get(path, CancellationToken.None)).Length > 0, "canonical maximum numeric path remains supported");
                 var page = await client.List(1, CancellationToken.None); Check(page.Value != null && !page.Offline, "published paginated catalog decoded and cached");
                 injected = new IOException("connection reset during response body");
