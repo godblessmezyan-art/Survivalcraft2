@@ -1894,75 +1894,7 @@ try {
     }
     finally { $appleBitmap.Dispose() }
 
-    [xml]$offroadModel = Get-Content -Raw -Encoding UTF8 (Join-Path $projectDir 'Assets\Models\OffroadCar.dae')
-    if ($offroadModel.SelectSingleNode("//*[local-name()='up_axis']").InnerText -ne 'Y_UP') { throw 'OffroadCar.dae must be Y_UP.' }
-    $offroadNodes = @($offroadModel.SelectNodes("//*[local-name()='visual_scene']/*[local-name()='node']"))
-    if ($offroadNodes.Count -ne 1 -or $offroadNodes[0].GetAttribute('name') -ne 'OffroadCar') {
-        throw 'OffroadCar.dae must use exactly one OffroadCar scene node.'
-    }
-    $offroadMatrix = ($offroadNodes[0].SelectSingleNode("./*[local-name()='matrix']").InnerText -replace '\s+',' ').Trim()
-    if ($offroadMatrix -ne '1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1') { throw 'OffroadCar.dae root matrix must be identity.' }
-    $offroadGeometries = @($offroadModel.SelectNodes("//*[local-name()='geometry']"))
-    $offroadInstances = @($offroadNodes[0].SelectNodes("./*[local-name()='instance_geometry']"))
-    if ($offroadGeometries.Count -ne 24 -or $offroadInstances.Count -ne 24) {
-        throw "OffroadCar.dae must contain/reference 24 clean-room parts; found $($offroadGeometries.Count)/$($offroadInstances.Count)."
-    }
-    $offroadGeometryIds = @($offroadGeometries | ForEach-Object { $_.GetAttribute('id') })
-    $offroadInstanceIds = @($offroadInstances | ForEach-Object { $_.GetAttribute('url').TrimStart('#') })
-    if (($offroadGeometryIds | Select-Object -Unique).Count -ne 24 -or
-        ($offroadInstanceIds | Select-Object -Unique).Count -ne 24 -or
-        @($offroadGeometryIds | Where-Object { $offroadInstanceIds -notcontains $_ }).Count -ne 0) {
-        throw 'OffroadCar.dae geometry IDs must be unique and each must be referenced exactly once by the root node.'
-    }
-    $offroadCoordinates = New-Object System.Collections.Generic.List[double]
-    foreach ($geometry in $offroadGeometries) {
-        $positions = $geometry.SelectSingleNode(".//*[local-name()='float_array'][contains(@id,'positions-array')]")
-        $triangles = $geometry.SelectSingleNode(".//*[local-name()='triangles']")
-        if ((@($positions.InnerText -split '\s+' | Where-Object { $_ })).Count -ne 24 -or $triangles.GetAttribute('count') -ne '12') {
-            throw "OffroadCar.dae geometry $($geometry.GetAttribute('name')) is not an audited 8-vertex/12-triangle cuboid."
-        }
-        foreach ($semantic in @('VERTEX','NORMAL','TEXCOORD')) {
-            if ($null -eq $triangles.SelectSingleNode("./*[local-name()='input' and @semantic='$semantic']")) {
-                throw "OffroadCar.dae geometry $($geometry.GetAttribute('name')) is missing $semantic data."
-            }
-        }
-        $indices = @($triangles.SelectSingleNode("./*[local-name()='p']").InnerText -split '\s+' | Where-Object { $_ } | ForEach-Object { [int]$_ })
-        if ($indices.Count -ne 108) { throw "OffroadCar.dae geometry $($geometry.GetAttribute('name')) must contain 108 interleaved indices." }
-        for ($i=0; $i -lt $indices.Count; $i+=3) {
-            if ($indices[$i] -lt 0 -or $indices[$i] -gt 7 -or $indices[$i+1] -lt 0 -or $indices[$i+1] -gt 5 -or $indices[$i+2] -ne 0) {
-                throw "OffroadCar.dae geometry $($geometry.GetAttribute('name')) contains an out-of-range face index."
-            }
-        }
-        foreach ($coordinate in @($positions.InnerText -split '\s+' | Where-Object { $_ })) {
-            $offroadCoordinates.Add([double]::Parse($coordinate,[Globalization.CultureInfo]::InvariantCulture))
-        }
-    }
-    $offroadX = for ($i=0; $i -lt $offroadCoordinates.Count; $i+=3) { $offroadCoordinates[$i] }
-    $offroadY = for ($i=1; $i -lt $offroadCoordinates.Count; $i+=3) { $offroadCoordinates[$i] }
-    $offroadZ = for ($i=2; $i -lt $offroadCoordinates.Count; $i+=3) { $offroadCoordinates[$i] }
-    if (($offroadX | Measure-Object -Minimum).Minimum -lt -1.2 -or ($offroadX | Measure-Object -Maximum).Maximum -gt 1.2 -or
-        ($offroadY | Measure-Object -Minimum).Minimum -lt 0 -or ($offroadY | Measure-Object -Maximum).Maximum -gt 1.55 -or
-        ($offroadZ | Measure-Object -Minimum).Minimum -lt -2 -or ($offroadZ | Measure-Object -Maximum).Maximum -gt 2) {
-        throw 'OffroadCar.dae visible geometry exceeds the 2.4,1.55,4 ComponentBody.'
-    }
-    $offroadStream = [IO.File]::OpenRead((Join-Path $projectDir 'Assets\Models\OffroadCar.dae'))
-    try { $targetOffroadModel = $targetModelLoad.Invoke($null,@($offroadStream)) }
-    finally { $offroadStream.Dispose() }
-    if ($targetOffroadModel.Bones.Count -ne 1 -or $targetOffroadModel.Meshes.Count -ne 24) {
-        throw "Target Engine must import OffroadCar.dae as 1 bone/24 meshes; found $($targetOffroadModel.Bones.Count)/$($targetOffroadModel.Meshes.Count)."
-    }
-    $offroadBitmap = [Drawing.Bitmap]::FromFile((Join-Path $projectDir 'Assets\Textures\OffroadCar.png'))
-    try {
-        if ($offroadBitmap.Width -ne 40 -or $offroadBitmap.Height -ne 8) { throw 'OffroadCar.png must be 40x8.' }
-        $offroadColors = New-Object System.Collections.Generic.HashSet[int]
-        for ($x=0; $x -lt 40; $x++) { for ($y=0; $y -lt 8; $y++) {
-            $pixel = $offroadBitmap.GetPixel($x,$y)
-            if ($pixel.A -ne 255) { throw "OffroadCar.png contains transparency at $x,$y." }
-            [void]$offroadColors.Add($pixel.ToArgb())
-        }}
-        if ($offroadColors.Count -ne 5) { throw "OffroadCar.png must contain five opaque palette colors; found $($offroadColors.Count)." }
-    }
-    finally { $offroadBitmap.Dispose() }
+    & (Join-Path $PSScriptRoot 'Test-OffroadCarModel.ps1') -GameDir $GameDir
 
     [xml]$helicopterModel = Get-Content -Raw -Encoding UTF8 (Join-Path $projectDir 'Assets\Models\Helicopter.dae')
     if ($helicopterModel.SelectSingleNode("//*[local-name()='up_axis']").InnerText -ne 'Y_UP') { throw 'Helicopter.dae must be Y_UP.' }
