@@ -15,11 +15,11 @@ from PIL import Image, ImageDraw
 # Share the tank's COLLADA writer, ring conventions and padded 32 px tile mapping.
 tank = importlib.import_module("New-TankAssets")
 
-PAINT, EDGE, STEEL, RUBBER, TREAD, RIM, VENT, CARGO, LAMP, TAIL, MARK, SEAT = range(12)
+PAINT, EDGE, STEEL, RUBBER, TREAD, RIM, VENT, ACCENT, LAMP, TAIL, MARK, SEAT = range(12)
 COLORS = (
-    (89, 105, 67), (120, 130, 87), (58, 68, 64), (39, 43, 41),
-    (56, 61, 55), (114, 122, 95), (47, 55, 48), (118, 108, 71),
-    (236, 212, 150), (156, 53, 40), (90, 105, 69), (76, 78, 64),
+    (24, 91, 198), (53, 135, 230), (34, 47, 65), (28, 33, 42),
+    (44, 53, 66), (112, 134, 157), (39, 51, 67), (211, 117, 33),
+    (183, 222, 249), (178, 38, 50), (24, 91, 198), (49, 62, 81),
 )
 
 
@@ -37,33 +37,28 @@ def make_atlas(path):
             for y in (0, 11, 22, 33):
                 for x in (1, 18):
                     pen.polygon([(x, y), (x + 12, y + 4), (x + 12, y + 9), (x, y + 5)],
-                                fill=(31, 37, 33))
+                                fill=(25, 31, 42))
         if material == RIM:
-            pen.ellipse((2, 2, 29, 29), outline=(69, 77, 66), width=2)
+            pen.ellipse((2, 2, 29, 29), outline=(47, 78, 117), width=2)
             for i in range(6):
                 angle = math.tau * i / 6
                 x = 15.5 + 9 * math.cos(angle)
                 y = 15.5 + 9 * math.sin(angle)
-                pen.rectangle((x-1, y-1, x+1, y+1), fill=(61, 68, 59))
-                pen.point((x, y-1), fill=(172, 177, 142))
+                pen.rectangle((x-1, y-1, x+1, y+1), fill=(52, 66, 84))
+                pen.point((x, y-1), fill=(185, 207, 226))
         if material in (VENT, SEAT):
-            dark = (25, 32, 29) if material == VENT else (56, 61, 49)
-            light = (99, 111, 89) if material == VENT else (93, 98, 78)
+            dark = (21, 28, 39) if material == VENT else (35, 47, 67)
+            light = (89, 112, 140) if material == VENT else (70, 95, 129)
             for y in range(4, 29, 5):
                 pen.line((3, y, 28, y), fill=dark, width=2)
                 pen.line((3, y + 2, 28, y + 2), fill=light)
-        if material == CARGO:
-            for x in (7, 23):
-                pen.rectangle((x, 0, x + 3, 31), fill=(58, 60, 46))
-                pen.line((x, 0, x, 31), fill=(158, 147, 104))
         if material in (LAMP, TAIL):
-            shine = (252, 232, 177) if material == LAMP else (209, 78, 52)
+            shine = (233, 251, 255) if material == LAMP else (234, 71, 76)
             for y in range(3, 31, 5):
                 pen.line((1, y, 30, y), fill=shine)
         if material == MARK:
-            for x in (7, 16):
-                pen.polygon([(x + 6, 5), (x + 11, 5), (x + 4, 26), (x - 1, 26)],
-                            fill=(204, 195, 143))
+            pen.polygon([(11, 29), (20, 2), (23, 2), (14, 29)], fill=(179, 225, 255))
+            pen.polygon([(16, 29), (25, 2), (27, 2), (18, 29)], fill=(72, 157, 235))
         atlas.paste(tile, (material % 4 * 32, material // 4 * 32))
     atlas.save(path)
 
@@ -106,7 +101,7 @@ class Part:
     def skin(self, lower, upper, material):
         for i in range(len(lower)):
             j = (i + 1) % len(lower)
-            self.face([lower[i], upper[i], upper[j], lower[j]], material)
+            self.face([lower[i], upper[i], upper[j], lower[j]], material(i) if callable(material) else material)
 
     def box(self, x, y, z, width, height, depth, cut, sides, top):
         half_width, half_depth = width / 2, depth / 2
@@ -139,63 +134,51 @@ class Part:
 
 
 def body():
-    p = Part("ArmoredBody")
-    p.loft([tank.deck(.29, .61, -1.50, 1.48, .18),
-            tank.deck(.53, .83, -1.75, 1.69, .23),
-            tank.deck(.68, .88, -1.63, 1.61, .17),
-            tank.deck(.75, .79, -1.46, 1.49, .12)], [STEEL, PAINT, EDGE], STEEL, STEEL)
-    # Three integral nose sections form a raked glacis and tapered armored shoulders.
-    hood = [
-        tank.deck(.62, .78, -1.65, -.48, .19),
-        tank.deck(.78, .80, -1.67, -.45, .18),
-        [(x, .91 + (z + 1.30) * .18, z) for x, _, z in tank.deck(0, .71, -1.40, -.43, .13)],
-    ]
-    p.loft(hood, [STEEL, PAINT], STEEL, PAINT)
-    vent = [tank.deck(0, .34, -1.28, -.66, .085),
-            tank.deck(0, .30, -1.24, -.70, .07)]
-    p.loft([[(x, .91 + (z+1.30)*.18 + h, z) for x, _, z in ring]
-            for ring, h in zip(vent, (-.012, .023))], [STEEL], STEEL, VENT,
-           end_uv=lambda points: planar_uv(points, 0, 2))
-    p.loft([tank.deck(.66, .86, .61, 1.67, .16),
-            tank.deck(.89, .84, .64, 1.60, .15),
-            tank.deck(.98, .75, .68, 1.46, .12)], [PAINT, EDGE], STEEL, PAINT)
-    for z in (-1.72, 1.65):
-        p.box(0, .37, z, 1.80, .18, .24, .075, STEEL, EDGE)
-        for x in (-.57, .57):
-            p.box(x, .46, z, .15, .13, .24, .04, STEEL, EDGE)
+    p = Part("BlueBodywork")
+    p.loft([tank.deck(.26, .58, -1.35, 1.40, .16),
+            tank.deck(.48, .70, -1.64, 1.61, .20),
+            tank.deck(.71, .84, -1.55, 1.56, .17),
+            tank.deck(.75, .78, -1.42, 1.48, .13)], [STEEL, PAINT, STEEL], STEEL, STEEL)
+
+    # Broad upright nose topped by a short, beveled hood with a raised center ridge.
+    p.loft([tank.deck(.64, .75, -1.65, -.47, .18),
+            tank.deck(.90, .85, -1.72, -.43, .17),
+            tank.deck(1.01, .76, -1.62, -.46, .14)], [PAINT, EDGE], STEEL, PAINT)
+    p.loft([tank.deck(.988, .39, -1.56, -.62, .13),
+            tank.deck(1.064, .28, -1.38, -.64, .105)], [PAINT], PAINT, EDGE)
+    p.box(0, 1.056, -.86, .41, .022, .27, .044, STEEL, VENT)
+
+    # Flared rear quarters frame a low cargo deck with a visible blue tailgate.
+    p.loft([tank.deck(.65, .84, .59, 1.64, .21),
+            tank.deck(.84, .89, .59, 1.71, .20),
+            tank.deck(.94, .76, .62, 1.59, .13)], [PAINT, EDGE], STEEL, PAINT)
+    p.box(0, .39, -1.72, 1.71, .18, .30, .10, STEEL, STEEL)
+    p.box(0, .31, -1.59, .91, .13, .37, .075, RIM, RIM)
+    p.box(0, .43, 1.64, 1.58, .15, .27, .090, STEEL, EDGE)
     for sign in (-1, 1):
-        x = sign * .91
-        p.loft([tank.deck(.48, .18, -.73, .69, .13, x),
-                tank.deck(.62, .22, -.66, .62, .12, x),
-                tank.deck(.81, .125, -.61, .57, .09, x - sign*.05)],
-               [STEEL, PAINT], STEEL, EDGE)
-        outer_x = sign * 1.141
-        badge = [(outer_x, .629, -.44), (outer_x, .724, -.36),
-                 (outer_x, .724, -.03), (outer_x, .629, .04)]
-        # Lay the markings on a real slanted panel that follows the side armor.
-        badge = [(x - sign*(y-.62)*.763, y, z) for x, y, z in badge]
-        inset = [(x-sign*.018, y, z) for x, y, z in badge]
-        if sign > 0:
-            badge.reverse()
-            inset.reverse()
-        p.loft([inset, badge], [EDGE], PAINT, MARK, end_uv=lambda pts: planar_uv(pts, -2, -1))
+        x = sign * .89
+        p.loft([tank.deck(.49, .10, -.83, .80, .080, x),
+                tank.deck(.60, .205, -.80, .76, .11, x),
+                tank.deck(.82, .14, -.72, .75, .10, x - sign*.03)],
+               [STEEL, lambda i: MARK if i == (0 if sign > 0 else 4) else PAINT], STEEL, EDGE)
     return p
 
 
 def wheels():
     parts = []
-    axle_y = .43
-    for row, z in (("Front", -1.19), ("Rear", 1.17)):
+    axle_y = .458
+    for row, z in (("Front", -1.16), ("Rear", 1.16)):
         for side, sign in (("Left", -1), ("Right", 1)):
             p = Part(row + side + "Wheel")
-            tire = [(.79, .32), (.82, .39), (.87, .41),
-                    (1.09, .41), (1.15, .36), (1.16, .30)]
+            tire = [(.77, .33), (.81, .417), (.87, .44),
+                    (1.095, .44), (1.149, .407), (1.16, .315)]
             tire = sorted((sign*x, radius) for x, radius in tire)
             rings = [tank.circle("x", (x, axle_y, z), radius, 12) for x, radius in tire]
             p.loft(rings, [RUBBER, RUBBER, TREAD, RUBBER, RUBBER], RUBBER, RUBBER)
-            rim = sorted((sign*x, radius) for x, radius in ((1.13, .255), (1.167, .243), (1.177, .195)))
+            rim = sorted((sign*x, radius) for x, radius in ((1.13, .273), (1.167, .251), (1.176, .214)))
             p.loft([tank.circle("x", (x, axle_y, z), radius, 10) for x, radius in rim],
-                   [STEEL, EDGE], RIM, RIM, end_uv=lambda pts: planar_uv(pts, 2, -1))
+                   [RIM, PAINT] if sign > 0 else [PAINT, RIM], RIM, RIM,
+                   end_uv=lambda pts: planar_uv(pts, 2, -1))
             p.loft([tank.circle("x", (x, axle_y, z), .086, 8)
                     for x in sorted([sign*1.151, sign*1.191])], [STEEL], STEEL, STEEL)
             parts.append(p)
@@ -203,18 +186,17 @@ def wheels():
 
 
 def fenders():
-    p = Part("AngularFenders")
-    # Two runs around each arch give the guards a real beveled edge and tire clearance.
-    profile = [(-.52, .59), (-.36, .88), (-.22, .95), (.24, .95), (.39, .86), (.51, .59)]
+    p = Part("FlaredWheelArches")
+    profile = [(-.53, .64), (-.43, .87), (-.26, 1.005), (.23, 1.005), (.43, .86), (.53, .63)]
     for sign in (-1, 1):
-        for z in (-1.19, 1.17):
+        for z in (-1.16, 1.16):
             for (za, ya), (zb, yb) in zip(profile, profile[1:]):
                 def edge(x, height):
                     return [(sign*x, ya+height, z+za), (sign*x, yb+height, z+zb)]
-                a, b = edge(.72, .014), edge(1.15, .004)
-                c, d = edge(1.18, -.037), edge(.73, -.060)
+                a, b = edge(.70, .027), edge(1.12, .001)
+                c, d = edge(1.193, -.066), edge(.716, -.064)
                 points = [a, b, c, d]
-                for i, tile in enumerate((PAINT, EDGE, STEEL, STEEL)):
+                for i, tile in enumerate((EDGE, STEEL, STEEL, PAINT)):
                     first, second = points[i], points[(i + 1) % 4]
                     face = [first[0], first[1], second[1], second[0]]
                     p.face(face if sign > 0 else face[::-1], tile)
@@ -237,21 +219,20 @@ def bar(part, start, end, radius, tile, sides=8):
 
 
 def cockpit():
-    p = Part("OpenCockpit")
+    p = Part("BucketSeatsAndRollHoop")
     for x in (-.45, .45):
-        p.box(x, .744, .17, .63, .112, .61, .065, STEEL, SEAT)
-        seatback = [tank.deck(.80, .31, .40, .57, .04, x),
-                    tank.deck(1.16, .30, .47, .61, .035, x),
-                    tank.deck(1.23, .24, .49, .59, .03, x)]
-        p.loft(seatback, [SEAT, STEEL], STEEL, STEEL)
-        p.box(x, .96, -.474, .59, .127, .113, .048, STEEL, EDGE)
-        # Low dash and split instrument hoods leave both head/shoulder volumes open.
-        p.box(x, 1.064, -.48, .36, .033, .092, .029, STEEL, VENT)
+        p.box(x, .744, .19, .63, .112, .58, .08, STEEL, SEAT)
+        seatback = [tank.deck(.81, .30, .43, .60, .06, x),
+                    tank.deck(1.09, .285, .45, .65, .06, x),
+                    tank.deck(1.265, .18, .51, .68, .048, x)]
+        p.loft(seatback, [lambda i: SEAT if i == 6 else STEEL, STEEL], STEEL, PAINT)
+    p.box(0, .937, -.44, 1.33, .10, .17, .049, STEEL, STEEL)
+    p.box(-.45, 1.02, -.457, .35, .047, .115, .033, STEEL, VENT)
     for sign in (-1, 1):
-        bar(p, (sign*.79, .81, .64), (sign*.74, 1.36, .73), .065, STEEL)
-        bar(p, (sign*.74, 1.36, .73), (sign*.63, 1.47, .74), .065, STEEL)
-        bar(p, (sign*.75, 1.35, .74), (sign*.72, .95, 1.35), .044, STEEL)
-    bar(p, (-.65, 1.47, .74), (.65, 1.47, .74), .062, STEEL)
+        bar(p, (sign*.82, .84, .64), (sign*.76, 1.34, .74), .068, STEEL, 6)
+        bar(p, (sign*.76, 1.34, .74), (sign*.58, 1.455, .75), .068, STEEL, 6)
+        bar(p, (sign*.76, 1.32, .75), (sign*.675, .92, 1.52), .047, STEEL, 6)
+    bar(p, (-.60, 1.455, .75), (.60, 1.455, .75), .063, STEEL)
     bar(p, (-.45, .98, -.50), (-.45, 1.11, -.325), .035, STEEL)
     center = Vector((-.45, 1.11, -.325))
     normal = Vector((0, .08, .124)).normalized()
@@ -271,17 +252,26 @@ def cockpit():
 
 
 def fittings():
-    p = Part("LightsAndStowage")
-    for x in (-.63, .63):
-        p.loft([tank.circle("-z", (x, .757, -1.59), .130, 8),
-                tank.circle("-z", (x, .757, -1.688), .111, 8),
-                tank.circle("-z", (x, .757, -1.702), .086, 8)],
-               [STEEL, EDGE], STEEL, LAMP, end_uv=lambda pts: planar_uv(pts, 0, -1))
-        p.box(x, .62, 1.675, .23, .13, .12, .025, STEEL, STEEL)
-        p.box(x, .65, 1.737, .16, .076, .018, .014, TAIL, TAIL)
-    p.box(.30, .962, 1.16, .53, .21, .47, .055, PAINT, CARGO)
-    p.box(-.32, .966, 1.16, .51, .043, .43, .045, STEEL, VENT)
-    p.box(0, .48, 1.78, .20, .09, .085, .028, STEEL, EDGE)
+    p = Part("FasciaAndSpareWheel")
+
+    def panel(x, y, z, width, height, cut, direction, cap):
+        inner = tank.deck(0, width/2, -height/2, height/2, cut)
+        outer = tank.deck(0, width/2-.014, -height/2+.012, height/2-.012, cut*.85)
+        p.loft([[(x+a, y-direction*b, z+direction*depth) for a, _, b in ring]
+                for ring, depth in ((inner, -.076), (outer, 0))],
+               [STEEL], STEEL, cap, end_uv=lambda points: planar_uv(points, 0, -1))
+
+    panel(0, .786, -1.756, .73, .216, .051, -1, VENT)
+    for x in (-.555, .555):
+        panel(x, .823, -1.747, .34, .129, .046, -1, LAMP)
+        panel(x, .782, 1.736, .39, .115, .041, 1, TAIL)
+        p.box(x, .48, -1.845, .113, .065, .121, .022, ACCENT, ACCENT)
+    p.box(-.38, .928, 1.105, .43, .047, .43, .042, STEEL, VENT)
+    spare = [(.928, .255), (.966, .328), (1.067, .328), (1.108, .257)]
+    p.loft([tank.circle("y", (.265, y, 1.235), radius, 10) for y, radius in spare],
+           [RUBBER, TREAD, RUBBER], RUBBER, RUBBER)
+    p.loft([tank.circle("y", (.265, y, 1.235), radius, 10) for y, radius in ((1.102, .18), (1.125, .161))],
+           [EDGE], RIM, RIM, end_uv=lambda points: planar_uv(points, 0, 2))
     return p
 
 
@@ -322,11 +312,12 @@ def preview(directory):
     scene.render.resolution_y = 730
     scene.render.resolution_percentage = 100
     scene.view_settings.view_transform = "AgX"
+    scene.view_settings.look = "AgX - Medium High Contrast"
     bpy.ops.mesh.primitive_plane_add(size=200)
     floor = bpy.context.object
     floor.name = "GEO-StudioFloor"
     material = bpy.data.materials.new("Studio floor")
-    material.diffuse_color = (.21, .24, .24, 1)
+    material.diffuse_color = (.24, .23, .21, 1)
     floor.data.materials.append(material)
     for label, position, power, radius in (
         ("Key", (-3, 4, 6), 900, 5), ("Fill", (5, 2, 3), 460, 4), ("Rim", (0, -5, 5), 1100, 4)
@@ -364,7 +355,7 @@ if __name__ == "__main__":
     atlas.image = bpy.data.images.load(str(texture.resolve()))
     atlas.interpolation = "Closest"
     surface = nodes.get("Principled BSDF")
-    surface.inputs["Roughness"].default_value = .78
+    surface.inputs["Roughness"].default_value = .66
     material.node_tree.links.new(atlas.outputs["Color"], surface.inputs["Base Color"])
     parts = [body(), fenders(), *wheels(), cockpit(), fittings()]
     objects = [part.blender_object(material) for part in parts]
