@@ -1,5 +1,11 @@
 # 测试结果
 
+## 2026-12-10 · 1.16.5 蓝色双人越野车
+
+- 构建提交为 `c0b357f38b3e7645b905c68938ef0966ff06d1f1`。以 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir <TEMP>/SCNET-x250117-fountain-fixture -Configuration Release -OutputDir E:/Survivalcraft2/SCIE-Port/artifacts/offroad-blue/1.16.5-local` 完成统一构建、离线回归和包校验。
+- Blender 4.3.0 导出的蓝色车型为 2,260 个三角面。目标 Engine 实际导入为单骨骼、单网格、单网格部件，模型边界 X ±1.193、Y 0.018–1.518、Z −1.9055–1.775。图集为 128×128，方块 925 沿用原数据库绑定和双座挂点。
+- 统一包及版本副本均为 14,171,508 字节，SHA-256 `9EC6682AA27DD3C28F3D596D2511D4614C2D852476490DA378629BF7562C0F21`。游戏内验收由用户进行。云天幻境当前为 1.16.3，公开发行等待合入皇家禁卫军源码。
+
 ## 2026-12-10 · 1.16.4 双人越野车装甲外观
 
 - 构建源码为 `8c006c8193dca535da7f3876a5fdaedcf30cc13b`。实际命令为 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir <TEMP>/SCNET-x250117-fountain-fixture -Configuration Release -OutputDir E:/Survivalcraft2/SCIE-Port/artifacts/offroad-model/1.16.4-local`。目标夹具与固定 Net_x25.01.17 原文件的 SHA-256 一致。统一构建、离线回归和包校验通过，越野车规则 20 项通过。
