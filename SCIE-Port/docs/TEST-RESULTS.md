@@ -1,5 +1,11 @@
 # 测试结果
 
+## 2026-12-10 · 1.16.4 双人越野车装甲外观
+
+- 构建源码为 `8c006c8193dca535da7f3876a5fdaedcf30cc13b`。实际命令为 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir <TEMP>/SCNET-x250117-fountain-fixture -Configuration Release -OutputDir E:/Survivalcraft2/SCIE-Port/artifacts/offroad-model/1.16.4-local`。目标夹具与固定 Net_x25.01.17 原文件的 SHA-256 一致。统一构建、离线回归和包校验通过，越野车规则 20 项通过。
+- Blender 4.3.0 的八个建模部件导出为单骨骼、单网格、单网格部件，2,392 个三角面。目标 Engine 实际导入边界为 X ±1.191、Y 0.02–1.532、Z −1.84–1.8225，落在现有碰撞盒内。128×128 不透明图集和 DAE 可重复生成同字节导出。前后视图已渲染，现有两个座位各五个垂直采样点通过离线净空检查。
+- 本地测试包为 14,173,284 字节，SHA-256 `5F288389BBFBF2AF8821A06B69622D715A27AAAAAE63769DC475E3DF85E7E5A3`。游戏内画面、骑乘及真实联机由用户验收。云天幻境仍保留 1.16.3，待皇家禁卫军对应源码合入后才可完整构建下一次公开发行。
+
 ## 蔚蓝童话宫殿 R17 · 湖畔庭园
 
 2026-12-09：完整蓝图 20,352 格，R16 庭园增量 8,066 格。根目录及 SCIE-Port 固定 Windows 目标环境检查通过。使用已发行的 1.16.0 包内 DLL 运行 `Test-BlueprintJson.ps1`，两个文件均通过实际导入和材料校验。施工夹具通过 24 组角色与方向组合，八方向增量接合与单独撤销，以及整图取消、写入故障回滚、非空气保护及高度上限检查。完整版原始朝向施工帧数为单机 215、主机 644、普通客户端 643，仅为内存夹具计数。数字书房两份公开文件及 1.16.0 绘卷解析通过。Android 7723 与真实联机待验证。 [设计与发布记录](AZURE-PALACE-R17.md)
