@@ -1,5 +1,12 @@
 # 测试结果
 
+## 2026-12-11 · 1.18.1 主线合并与双渠道预发布
+
+- 构建提交 `7f5c0904e6a430702ccc9bd1ca47dda0ae99cd14` 同时包含本地禁卫军和 GitHub 的皇家喷泉、R17 蓝图、蓝色双人越野车、厨师及奇迹方块提交。执行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir SCIE-Port/artifacts/merge-1.18.1/release`。用本机 .NET SDK 9.0.300 和 Microsoft net472 引用程序集 1.0.3，固定目标环境、Release（0 警告、0 错误）、完整回归及包校验通过。
+- 原生生物夹具 197 项通过，奇迹方块 289 项通过。通过厨师数据库、配方、工作计时及库存回归，验证越野车 2,260 三角面模型的目标引擎导入，以及创造栏五分类、书柜、钓鱼、家居和内置云天书典。使用核对过 SHA-256 的公开 R17 完整包（20,352 格）和庭园增量包（8,066 格），由统一包对应 DLL 复验天工绘卷导入。
+- 统一包及版本副本均含 283 个条目，保留 1.16.3 的全部 277 条路径。每份安装包为 14,304,057 字节，SHA-256 为 `5a9e89fb5b2ecf1b92b7f501087c003cd2de8a6edc819b867033fc639e5f03da`。两处公开下载与本地包逐字节一致。[GitHub 预发布](https://github.com/godblessmezyan-art/Survivalcraft2/releases/tag/wilderness-explorer-v1.18.1) · [云天幻境公开安装包](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.18.1/netmod)
+- 公开 1.16.3 包中的内置更新器已在 Windows 隔离目录发现、下载、验证并安装 1.18.1，旧包备份字节一致。Android 7723 真机与真实联机待验证。
+
 ## 2026-12-11 · 1.18.0 奇迹方块
 
 - 构建源码为 `1f30a1deae2baacd4ad77235423faad5286ab904`。命令为 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir <TEMP>/SCNET-x250117-fountain-fixture -Configuration Release -OutputDir E:/Survivalcraft2/SCIE-Port/artifacts/miracle-1.18.0/validated`。固定目标环境检查、net472 Release 编译、全量回归、统一包资源及版本副本检查通过。
