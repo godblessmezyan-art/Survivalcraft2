@@ -1,5 +1,11 @@
 # 测试结果
 
+## 2026-12-11 · 1.20.0 圣诞老人和驯鹿雪橇
+
+- 构建提交 `e061accf83b488a9bea265b77a9bd450e85e873f` 基于 GitHub 的 1.18.2 主线。使用 1.20.0 是因为云天幻境的 1.19.0 已用于巡逻禁卫军。构建命令为 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir <TEMP>/SCNET-x250117-fountain-fixture -Configuration Release -OutputDir SCIE-Port/artifacts/santa-1.20.0/final`。隔离副本的游戏程序集、资源和依赖哈希与本机固定版一致，完整环境检查、Release 编译及回归通过。
+- 目标 Engine 导入老人六骨和雪橇单骨，车辆网格落在碰撞盒内，铃声音频成功解码，飞行路线端点符合设计。实测 1,000 轮奖池抽取均保留 8–12 组礼物与两组高价值物品，出现 102 次大奖。空位不足、两人先后取同一格以及重复取件均保留正确库存。原生数据库合并、825/DATA0、226 号包和最终资源字节检查通过。Blender 已检查离线模型预览。
+- 统一包及版本副本均为 289 条目、14424773 字节，SHA-256 为 `82ef8fe013ef3a703bdf0b40c64b89188cea287bc619483499bae6949c0b2ffe`，编译 DLL 与包内字节一致。本次交付范围为 GitHub 源码与本地安装包。Android 7723 触屏、雪地实况、乘坐和真实联机待验证。
+
 ## 2026-12-11 · 1.18.2 皇家禁卫军世界模型
 
 - 构建提交 `7fa45a4ac8c7565f9efb3f0d6ed1ca8fd2cc9f69`。通过 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir SCIE-Port/artifacts/royal-guard-visibility/release` 完成固定版环境检查、Release（0 警告、0 错误）、全量回归及包校验。原生生物夹具 200 项通过。
