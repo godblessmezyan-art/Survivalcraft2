@@ -1,5 +1,12 @@
 # 测试结果
 
+## 2026-12-11 · 1.20.0 皇家弓箭手
+
+- 构建提交 `9ec6ffbb2852aa189876542f07a30387c8f2eb74`。执行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir SCIE-Port/artifacts/royal-archer/release-final`，固定目标环境、Release（0 警告、0 错误）、全量回归及安装包校验通过。
+- 原生生物夹具 225 项通过，覆盖弓箭手驻守、拉弓后命中远处的敌对生物、放箭前和飞行中被墙或玩家阻挡、被动生物过滤以及客户端伤害权限。保留原禁卫军行礼和巡逻回归。Android 7723 与真实联机待验证。
+- Blender 5.1.1 检查待机与拉弓姿势。目标引擎导入 12 骨骼、12 网格、3,270 三角面。Windows 原生 OpenGL 世界渲染夹具以 14 个骨骼矩阵容量绘出 9,999 个模型像素，满弓弦段接合误差小于 0.0001 格，右手距搭箭点 0.0081 格。
+- 统一包与版本副本均为 287 条目、14,459,043 字节，保留 1.19.0 的全部 285 条路径，新增弓箭手模型与图集。SHA-256 为 `1d0799ba551dc3fce1e0f9db0eaed906b420dc1101cce05d0c0b6679f5ff96a4`。云天幻境公开目录的预发布标记、大小和摘要已确认，完整下载逐字节一致。公开 1.19.0 包内更新器在 Windows 隔离目录完成发现、下载、安装及旧包备份，备份与 1.19.0 原件逐字节一致。[公开安装包](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.20.0/netmod)
+
 ## 2026-12-11 · 1.19.0 城堡巡逻禁卫军与持续行礼
 
 - 构建提交 `cc54ab051d644cadc3d51a037032b9ace3af86c5`。使用 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir SCIE-Port/artifacts/castle-guard/release` 完成固定目标环境、Release（0 警告、0 错误）、全量回归及包校验。
