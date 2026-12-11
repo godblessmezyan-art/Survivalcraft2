@@ -87,6 +87,7 @@ namespace SCIEPort.Mod
             ModsManager.RegisterHook("UpdateInput", this);
             ModsManager.RegisterHook("SubsystemUpdate", this);
             ModsManager.RegisterHook("GuiUpdate", this);
+            ModsManager.RegisterHook("GetMaxInstancesCount", this);
             ModsManager.RegisterHook("OnModelAnimate", this);
             ModsManager.RegisterHook("GuiDraw", this);
             ModsManager.RegisterHook("OnModelRendererDrawExtra", this);

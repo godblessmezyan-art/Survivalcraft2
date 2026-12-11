@@ -20,10 +20,12 @@ foreach($name in $models.Keys){
     Write-Host "Wildlife native import: $name $($model.Bones.Count) bones/$($model.Meshes.Count) meshes/$triangles triangles"
 }
 $arthropods=@{SandScorpion=14;FiddlerCrab=11}
+$worldModels=@{}
 foreach($name in $arthropods.Keys){
     $path=Join-Path $assets ('Models/'+$name+'.dae')
     $stream=[IO.File]::OpenRead($path)
     try{$model=[Engine.Media.ModelData]::Load($stream)}finally{$stream.Dispose()}
+    $worldModels[$name]=$model
     if($model.Bones.Count -ne $arthropods[$name] -or $model.Meshes.Count -ne $arthropods[$name]){
         throw "Arthropod bones/native meshes failed: $name"
     }
@@ -48,6 +50,7 @@ foreach($name in $large.Keys){
     $file=Join-Path $assets ('Models/'+$name+'.dae')
     $inputStream=[IO.File]::OpenRead($file)
     try{$model=[Engine.Media.ModelData]::Load($inputStream)}finally{$inputStream.Dispose()}
+    $worldModels[$name]=$model
     $requiredBones=$large[$name].Count
     if($model.Bones.Count -ne $requiredBones -or $model.Meshes.Count -ne $requiredBones){throw "Wildlife model shape failed: $name"}
     foreach($bone in $large[$name]){if($model.Bones.Name -notcontains $bone){throw "Missing $name/$bone"}}
@@ -94,7 +97,8 @@ if($AssemblyPath){
     try{
         $reader=[IO.StreamReader]::new($zip.GetEntry('Assets/Database.xml').Open());try{$xml=[System.Xml.Linq.XElement]::Parse($reader.ReadToEnd())}finally{$reader.Dispose()}
         foreach($xdb in Get-ChildItem (Join-Path $assets 'Database') -Filter *.xdb){$s=$xdb.OpenRead();try{[ModsManager]::CombineDataBase($xml,$s)}finally{$s.Dispose()}}
-        $checks=$result.CompiledAssembly.GetType('WildlifeNativeProbe').GetMethod('Run').Invoke($null,@($xml,$mod));Write-Host "Wildlife effective native database/food/egg/authority checks: $checks"
+        $checks=$result.CompiledAssembly.GetType('WildlifeNativeProbe').GetMethod('Run').Invoke($null,@($xml,$mod,$worldModels['RoyalGuard'],$worldModels['SandScorpion']))
+        Write-Host "Wildlife native database, behavior and world shader capacity checks: $checks"
     }finally{$zip.Dispose();$stream.Dispose()}
 }
 if($Package){

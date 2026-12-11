@@ -5,6 +5,8 @@ using System.Reflection;
 using System.Runtime.Serialization;
 using System.Xml.Linq;
 using Engine;
+using Engine.Graphics;
+using Engine.Media;
 using Game;
 using GameEntitySystem;
 using TemplatesDatabase;
@@ -13,7 +15,7 @@ public static class WildlifeNativeProbe
 {
     static int checks;
     static void Check(bool ok, string label) { checks++; if (!ok) throw new Exception("Wildlife: " + label); }
-    public static int Run(XElement xml, Assembly mod)
+    public static int Run(XElement xml, Assembly mod, ModelData guardModel, ModelData scorpionModel)
     {
         var db = XmlDatabaseSerializer.LoadDatabase(xml);
         var gd = new GameDatabase(db);
@@ -60,6 +62,7 @@ public static class WildlifeNativeProbe
         int data=EggBlock.SetIsLaid(EggBlock.SetEggType(0,50),true);
         Check(nativeEgg.GetEggType(data).TemplateName=="SCIEPortChicken" && !EggBlock.GetIsCooked(data),"native laid-egg data roundtrip");
         CheckArthropods(gd, mod);
+        CheckWorldModelCapacity(mod, guardModel, scorpionModel);
         CheckLargeWildlife(gd, mod);
         CheckRoyalGuard(gd, mod);
         var flags=BindingFlags.Static|BindingFlags.NonPublic;
@@ -76,6 +79,41 @@ public static class WildlifeNativeProbe
         }
         finally {Game.NetWork.CommonLib.WorkType=old;}
         return checks;
+    }
+
+    sealed class StockModelLoader : ModLoader { }
+
+    static void CheckWorldModelCapacity(Assembly mod, ModelData guardModel, ModelData scorpionModel)
+    {
+        const string hook = "GetMaxInstancesCount";
+        var stock = new StockModelLoader();
+        ModsManager.RegisterHook(hook, stock);
+        var shader = (ModelShader)FormatterServices.GetUninitializedObject(typeof(ModelShader));
+        shader.Transforms = new ShaderTransforms(stock.GetMaxInstancesCount());
+        bool stockRejectsGuard = false;
+        try { shader.InstancesCount = guardModel.Bones.Count; }
+        catch (InvalidOperationException) { stockRejectsGuard = true; }
+        Check(stockRejectsGuard, "stock renderer cannot draw the nine-bone guard at its default capacity");
+
+        var loader = (ModLoader)Activator.CreateInstance(mod.GetType("SCIEPort.Mod.SCIEPortLoader", true));
+        loader.__ModInitialize();
+        int capacity = 0;
+        ModsManager.HookAction(hook, registered =>
+        {
+            capacity = Math.Max(capacity, registered.GetMaxInstancesCount());
+            return false;
+        });
+        Check(capacity >= scorpionModel.Bones.Count,
+            "native world renderer obtains the expanded capacity through the loader's registered hook");
+
+        shader.Transforms = new ShaderTransforms(capacity);
+        foreach (ModelData model in new[] { guardModel, scorpionModel })
+        {
+            shader.InstancesCount = model.Bones.Count;
+            Check(shader.InstancesCount == model.Bones.Count &&
+                model.Meshes.All(mesh => mesh.ParentBoneIndex >= 0 && mesh.ParentBoneIndex < shader.InstancesCount),
+                "native shader accepts all imported world model bones");
+        }
     }
 
     static void CheckRoyalGuard(GameDatabase gd, Assembly mod)
@@ -308,8 +346,6 @@ public static class WildlifeNativeProbe
                     "CrabBaitBlock;1;1", "crab drops one bait");
         }
 
-        var loader = (ModLoader)Activator.CreateInstance(mod.GetType("SCIEPort.Mod.SCIEPortLoader", true));
-        Check(loader.GetMaxInstancesCount() >= 14, "native shader can draw every scorpion bone");
         var packet = (Game.NetWork.IPackage)Activator.CreateInstance(mod.GetType(prefix + "ArthropodStingPackage", true));
         var nativePackages = typeof(Game.NetWork.IPackage).Assembly.GetTypes()
             .Where(t => !t.IsAbstract && !t.IsInterface && typeof(Game.NetWork.IPackage).IsAssignableFrom(t))
