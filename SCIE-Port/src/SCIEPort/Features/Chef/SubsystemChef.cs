@@ -52,9 +52,10 @@ namespace SCIEPort.Features.Chef
             if (saved == null) return;
             foreach (var pair in saved)
             {
-                if (!(pair.Value is ValuesDictionary row) || !Guid.TryParse(pair.Key, out Guid id)) continue;
+                if (!(pair.Value is ValuesDictionary row)) continue;
+                Guid id = row.GetValue("ResidentId", Guid.Empty);
                 Point3 point = row.GetValue("Point", new Point3(0, -1, 0));
-                if (Valid(point) && !claims.ContainsKey(point)) claims.Add(point, id);
+                if (id != Guid.Empty && Valid(point) && !claims.ContainsKey(point)) claims.Add(point, id);
             }
         }
 
@@ -65,6 +66,7 @@ namespace SCIEPort.Features.Chef
             foreach (var claim in claims)
             {
                 var row = new ValuesDictionary();
+                row.SetValue("ResidentId", claim.Value);
                 row.SetValue("Point", claim.Key);
                 saved.SetValue(claim.Value.ToString("N"), row);
             }
