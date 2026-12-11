@@ -1,5 +1,11 @@
 # 测试结果
 
+## 2026-12-11 · 1.18.0 奇迹方块
+
+- 构建源码为 `1f30a1deae2baacd4ad77235423faad5286ab904`。命令为 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir <TEMP>/SCNET-x250117-fountain-fixture -Configuration Release -OutputDir E:/Survivalcraft2/SCIE-Port/artifacts/miracle-1.18.0/validated`。固定目标环境检查、net472 Release 编译、全量回归、统一包资源及版本副本检查通过。
+- 奇迹方块专项通过 289 项固定目标检查。24 种跨区块地质类型均取得实际生成样本，另验证了普通地标、樱花溪谷、沉船、飞艇、浮空岛、两座神殿、旧区块接续、站点预约存读与采尽后加载。原生第四阶段曾覆盖云瀑峰林奖励，调整写入阶段后重测通过。Android 7723、实际加载帧耗时及真实联机待验证。
+- 统一安装包及版本副本均为 14,241,464 字节，SHA-256 `89FD67237C768012CBE3850CD817603127C2C07E35232C1447C77BB4DEDBA8C6`。云天幻境当前公开版 1.16.3 含皇家禁卫军，与该功能共同发行前需合入另一台机器上的禁卫军源码。
+
 ## 2026-12-11 · 1.17.0 厨师
 
 - 构建源码为 `fe06e03664d3f7c1d1d394966496f65e552954b8`。命令为 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir <TEMP>/SCNET-x250117-fountain-fixture -Configuration Release -OutputDir E:/Survivalcraft2/SCIE-Port/artifacts/chef-1.17.0/validated`。固定目标环境检查、net472 编译、完整回归、统一包与版本副本校验通过。首次全量回归发现 GUID 解析引用，改为保存强类型 GUID 后重新执行完整构建。
