@@ -1,5 +1,12 @@
 # 测试结果
 
+## 2026-12-11 · 1.21.0 圣诞活动与皇家守卫主线合并
+
+- 构建提交 `ccdd53f4c5c6f29794952ed33a464c0055d3acd9`，包含本地皇家弓箭手主线 `00eb872` 和 GitHub 圣诞活动主线 `8dc318d`。使用 .NET SDK 9.0.300 和 Microsoft net472 引用程序集 1.0.3，执行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir <仓库绝对路径>/SCIE-Port/artifacts/merge-1.21.0/release`。固定目标环境检查、Release 编译、全量回归和包校验通过。
+- 皇家弓箭手和城堡巡逻路线沿用 225、226，圣诞活动使用 224。目标原生编号检查及编译程序集内的网络包去重检查通过。原生生物夹具 225 项、奇迹方块 289 项和圣诞活动专项通过。圣诞专项覆盖实体模板、6/1 根骨骼、铃声音频、飞行边界、1,000 次抽奖及共享库存。最终 DLL 复验 R17 整图 20,352 格与庭园增量 8,066 格的导入。创造栏五分类、家居、书柜、钓鱼与内置云天书典均通过回归。
+- 统一安装包与版本副本逐字节一致，均含 293 个条目、14,581,729 字节，SHA-256 为 `407a75a6a719e857329fefe26e8f5857496f8ed8d75fd669962427ec20283ec8`。保留公开 1.20.0 的全部 287 个包内路径，新增 6 项圣诞活动资源。圣诞老人和雪橇模型的字节与第三方说明中的来源哈希一致。Android 7723 与真实联机待验证。
+- 云天幻境已预发布。公开目录的版本、预发布标记、大小和 SHA-256 均已核对，完整下载与本地包逐字节一致。用公开 1.20.0 包内的更新器在 Windows 隔离目录发现、下载及安装 1.21.0，旧包备份与原件逐字节一致。[公开安装包](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.21.0/netmod)
+
 ## 2026-12-11 · 1.20.0 皇家弓箭手
 
 - 构建提交 `9ec6ffbb2852aa189876542f07a30387c8f2eb74`。执行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir SCIE-Port/artifacts/royal-archer/release-final`，固定目标环境、Release（0 警告、0 错误）、全量回归及安装包校验通过。
