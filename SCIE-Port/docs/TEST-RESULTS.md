@@ -1,5 +1,11 @@
 # 测试结果
 
+## 2026-12-11 · 1.18.2 皇家禁卫军世界模型
+
+- 构建提交 `7fa45a4ac8c7565f9efb3f0d6ed1ca8fd2cc9f69`。通过 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir SCIE-Port/artifacts/royal-guard-visibility/release` 完成固定版环境检查、Release（0 警告、0 错误）、全量回归及包校验。原生生物夹具 200 项通过。
+- 回归通过实际注册的钩子汇总渲染器容量，并让原生着色器接受 9 骨骼禁卫军和 14 骨骼沙蝎。公开版 1.18.1 的 DLL 在新增回归中失败。Windows 隔离 OpenGL 夹具调用原生 `DrawInstancedModels`，旧版在容量 7 抛出 `Invalid instances count.`，新版以容量 14 成功绘制禁卫军，离屏帧出现 10,804 个模型像素。
+- 统一包和版本副本共 283 条目、14,304,111 字节，SHA-256 `f5ec62bc573e30a834a9bfb682a99adf6fb03a4b97c3634119dc01d65c699fe2`。与 1.18.1 对比只更新统一 DLL 与版本元数据。云天幻境已预发布，目录、完整下载与本地文件逐字节核对通过。用 1.18.1 包内更新器在 Windows 隔离目录验证发现、下载、安装和旧包备份。Android 7723 和真实联机待验证。[公开安装包](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.18.2/netmod)
+
 ## 2026-12-11 · 1.18.1 主线合并与双渠道预发布
 
 - 构建提交 `7f5c0904e6a430702ccc9bd1ca47dda0ae99cd14` 同时包含本地禁卫军和 GitHub 的皇家喷泉、R17 蓝图、蓝色双人越野车、厨师及奇迹方块提交。执行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir SCIE-Port/artifacts/merge-1.18.1/release`。用本机 .NET SDK 9.0.300 和 Microsoft net472 引用程序集 1.0.3，固定目标环境、Release（0 警告、0 错误）、完整回归及包校验通过。
