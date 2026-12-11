@@ -1,5 +1,13 @@
 # 测试结果
 
+## 2026-12-12 · 1.21.1 黑色图标与皇家守卫
+
+- 构建提交 `9d0bfe3594d952fd4b1a0f7250967277d1b654e0`。以 .NET SDK 9.0.300 和 Microsoft net472 引用程序集 1.0.3 执行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir <仓库绝对路径>/SCIE-Port/artifacts/guard-and-icons-1.21.1/release`。固定目标环境、Release 编译、全量回归与包校验通过。
+- 以 Windows 原生离屏图标渲染验证九种奇景建材、厨师聘书、三道菜和奇迹方块，共 14 个取值。用原生方法模拟纹理设备丢失和重置，公开 1.21.0 的 14 项均失去原彩色像素。本版在方块初始化时预加载图集，重置后各项有效像素数与重置前一致。四种厨师物品的原生图标比例为 1。
+- 原生生物夹具 233 项通过。旧包在未设置路线的巡逻兵防御用例中失败。本版验证未设路线时发现并命中捕食者，已有路线时命中、越界放弃和恢复巡逻，以及弓箭手受击后反击、前摇期间遇墙取消、非攻击者安全和普通客户端无伤害权。用最终 DLL 复验 R17 整图与庭园增量导入。Android 7723 触屏、设备恢复及真实联机待验证。
+- 统一安装包和版本副本均含 293 条目，14,582,491 字节，SHA-256 为 `3b51cfb93206db3f042e5120ff9806ad1f1a8f08f7f03aee5c822f2882685adb`。与 1.21.0 的条目路径相同，变化为厨师物品 CSV、统一 DLL 和版本元数据，所有原纹理文件逐字节一致。
+- 云天幻境预发布目录的版本、大小、摘要和完整下载均已核对。公开 1.21.0 内置更新器在 Windows 隔离目录发现、下载并安装 1.21.1，旧包备份与原件逐字节一致。[公开安装包](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.21.1/netmod)
+
 ## 2026-12-11 · 1.21.0 圣诞活动与皇家守卫主线合并
 
 - 构建提交 `ccdd53f4c5c6f29794952ed33a464c0055d3acd9`，包含本地皇家弓箭手主线 `00eb872` 和 GitHub 圣诞活动主线 `8dc318d`。使用 .NET SDK 9.0.300 和 Microsoft net472 引用程序集 1.0.3，执行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir <仓库绝对路径>/SCIE-Port/artifacts/merge-1.21.0/release`。固定目标环境检查、Release 编译、全量回归和包校验通过。
