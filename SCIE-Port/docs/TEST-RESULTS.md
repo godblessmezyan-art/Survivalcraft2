@@ -1,5 +1,12 @@
 # 测试结果
 
+## 2026-12-12 · 1.21.2 厨师与圣诞老人
+
+- 构建提交 `2864c3e7573bf65de24632d5b2b25519926d27fb`。使用 .NET SDK 9.0.300 和 Microsoft net472 引用程序集 1.0.3，执行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir <仓库绝对路径>/SCIE-Port/artifacts/chef-santa-1.21.2/release`。固定目标环境、Release 编译、全量回归和包校验通过。
+- 厨师原生更新夹具验证旧存档重新找灶、半砖支撑、夜间暂停、点燃熔炉后续作、满 60 游戏秒出菜、拆灶后改用附近空闲灶和客户端库存权限。公开 1.21.1 在旧厨师重新找灶的用例中失败。
+- 圣诞老人生成蛋使用原生创造栏取景在 Windows 离屏渲染。公开 1.21.1 为 0 个可见像素，本版有 2,418 个，模拟图形设备重置后像素数一致。原生地形夹具验证从点击的地面取得安置位置、屋顶下直接安置的净空、飞行遇遮挡以及实体占用区域的固体拒绝。货箱的库存权限、容量和 1,000 次奖池抽取回归通过。Android 7723 实际触控与真实联机待验证。
+- 统一安装包与版本副本均含 293 个条目、14,583,195 字节，SHA-256 为 `e989daee855886b70ec8e2ef71a2f0f6b9a98f339573634ac0aa547b42eddaac`。与 1.21.1 逐条核对，差异为统一 DLL 和版本元数据。云天幻境已预发布，公开目录与完整下载字节已核对。公开 1.21.1 内置更新器在 Windows 隔离目录发现、下载并安装 1.21.2，旧包备份与原件逐字节一致。[公开安装包](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.21.2/netmod)
+
 ## 2026-12-12 · 1.21.1 黑色图标与皇家守卫
 
 - 构建提交 `9d0bfe3594d952fd4b1a0f7250967277d1b654e0`。以 .NET SDK 9.0.300 和 Microsoft net472 引用程序集 1.0.3 执行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir <仓库绝对路径>/SCIE-Port/artifacts/guard-and-icons-1.21.1/release`。固定目标环境、Release 编译、全量回归与包校验通过。
