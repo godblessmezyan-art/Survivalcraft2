@@ -14,6 +14,7 @@ using Engine;
 using Game.NetWork;
 using SCIEPort.Features.Creatures;
 using SCIEPort.Features.Chef;
+using SCIEPort.Features.Santa;
 using SCIEPort.Features.Tanks;
 using SCIEPort.Features.Vehicles;
 using SCIEPort.Features.PortableFortress;
@@ -72,6 +73,7 @@ namespace SCIEPort.Mod
                 PackageManager.RegisterPackage(new ArthropodStingPackage());
                 PackageManager.RegisterPackage(new LargeWildlifePosePackage());
                 PackageManager.RegisterPackage(new ChefPackage());
+                PackageManager.RegisterPackage(new SantaVisitPackage());
                 PackageManager.RegisterPackage(new RoyalGuardBowPackage());
                 PackageManager.RegisterPackage(new RoyalGuardStrikePackage());
                 PackageManager.RegisterPackage(new FlashlightPackage());
@@ -144,6 +146,12 @@ namespace SCIEPort.Mod
         /// <inheritdoc />
         public override bool AttackBody(ComponentBody target, ComponentCreature attacker, Vector3 hitPoint, Vector3 hitDirection, ref float attackPower, bool isMeleeAttack)
         {
+            var santa = attacker?.Entity.FindComponent<ComponentSantaGuest>(false);
+            if (santa != null)
+            {
+                if (!santa.AllowsTarget(target)) { attackPower = 0f; return true; }
+                if (!isMeleeAttack) attackPower = 10f;
+            }
             if (SubsystemMountainShelter.Protects(target, attacker)) { attackPower = 0f; return true; }
             if(attacker?.Project.FindSubsystem<SubsystemAbyssReaper>(false)?.Death?.FriendlyDamage(target,attacker)==true){attackPower=0;return true;}
             if (DomainProtected(target?.Entity.FindComponent<ComponentHealth>(false))) { attackPower=0f; return true; }
@@ -208,6 +216,7 @@ namespace SCIEPort.Mod
         {
             ComponentPlayer player = componentInput?.m_componentPlayer;
             player?.Project.FindSubsystem<SubsystemHomeFurniture>(false)?.HandleSeatInput(player);
+            SantaCargoWidget.HandleInput(componentInput);
             SubsystemFourSaints runtime = player?.Project.FindSubsystem<SubsystemFourSaints>(false);
             if (player != null && Terrain.ExtractContents(player.ComponentMiner.ActiveBlockValue) == DevouringEyeBlock.Index)
             {
@@ -288,7 +297,8 @@ namespace SCIEPort.Mod
         /// <inheritdoc />
         public override void OnModelAnimate(ComponentCreatureModel model, out bool skip)
         {
-            skip = model?.Project.FindSubsystem<SubsystemHomeFurniture>(false)?.AnimateSeat(model) == true;
+            skip = model?.Project.FindSubsystem<SubsystemHomeFurniture>(false)?.AnimateSeat(model) == true ||
+                ComponentSantaModel.AnimateSeat(model);
         }
 
         /// <inheritdoc />

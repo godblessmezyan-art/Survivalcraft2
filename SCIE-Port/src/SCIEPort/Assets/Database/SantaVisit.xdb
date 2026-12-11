@@ -1,0 +1,92 @@
+<?xml version='1.0' encoding='utf-8'?>
+<DatabaseObjects>
+  <Folder Name="Entities" Guid="5fcdf35f-7001-442c-883e-e0502b15d291">
+    <EntityTemplate Name="SCIEPortWinterSanta" Guid="8ea07e99-61af-5b6b-9d93-6a66c989c075" InheritanceParent="3f077159-f492-419b-859a-bb051de6339f">
+      <MemberComponentTemplate Name="AutoJump" Guid="7caa2420-6c75-4ae8-8393-efed9772879b" InheritanceParent="ef94c9db-75b0-4e0f-9971-f575ac88661b" />
+      <ParameterSet Name="CreatureEggData" Guid="8e02b53c-df2a-4ca2-aaa8-ef4d6d31756c">
+        <Parameter Name="EggTypeIndex" Guid="986ae287-d604-48c8-8a81-5c3f4adfe9fa" Value="-1" Type="int" />
+        <Parameter Name="ShowEgg" Guid="2a02292d-d985-42e8-834a-24cf2dc5dfba" Value="False" Type="bool" />
+      </ParameterSet>
+      <MemberComponentTemplate Name="Creature" Guid="e5046f89-3ba9-5630-9cca-643ec235420b">
+        <Parameter Name="DisplayName" Guid="4f124231-a7d0-552a-8750-88893fc587b5" Value="圣诞老人" Type="string" />
+        <Parameter Name="Category" Guid="9300d0fe-ef9c-53f6-848a-2c655ce211b8" Value="LandOther" Type="Game.CreatureCategory" />
+        <Parameter Name="ConstantSpawn" Guid="d5671c48-3867-506a-8e34-5317ce1ff45f" Value="True" Type="bool" />
+        <Parameter Name="KillVerbs" Guid="143d6c4b-f5a6-59da-a286-7d9c43571375" Value="struck" Type="string" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="HumanModel" Guid="f870b61c-c8a6-5a5a-aacd-3937959cf73e" InheritanceParent="0566662e-bb24-45f9-84d8-f3c1e5d083df">
+        <Parameter Name="Class" Guid="6d75b04a-23d5-536d-8bd7-c274b1a8264a" Value="SCIEPort.Features.Santa.ComponentSantaModel" Type="string" />
+        <Parameter Name="ModelName" Guid="8486aca5-fade-5abb-9f1b-57de062b98a0" Value="Models/WinterSanta" Type="string" />
+        <Parameter Name="TextureOverride" Guid="ce7e339c-f6d7-55d7-b326-7fddef2773ab" Value="Textures/SantaVisit" Type="string" />
+        <Parameter Name="BoundingSphereRadius" Guid="7450ff9a-5247-5c1d-9096-2e94cf6f2712" Value="2.25" Type="float" />
+        <Parameter Name="WalkAnimationSpeed" Guid="ff6e5bfc-75d4-5e4f-b888-b2f1a71e6fad" Value="0.64" Type="float" />
+        <Parameter Name="WalkLegsAngle" Guid="a46e0282-003a-5cbe-9217-df10783c9774" Value="0.46" Type="float" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="Body" Guid="62da542f-fe17-5856-b21b-2105a463d72e">
+        <Parameter Name="BoxSize" Guid="422a5754-36c3-51e0-9ada-d031db9805b9" Value="0.9,2.05,0.68" Type="Vector3" />
+        <Parameter Name="Mass" Guid="7eb74a6e-2884-594a-8bb0-5ca90c6df27c" Value="92" Type="float" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="Locomotion" Guid="c54f50e7-f4c3-5dea-8179-092d30ca8d2e">
+        <Parameter Name="WalkSpeed" Guid="2d6d5f5c-6643-5d76-a23a-5dfd81369779" Value="3.3" Type="float" />
+        <Parameter Name="FlySpeed" Guid="d64b504f-cc34-51f5-a974-ef8e99bcaeb9" Value="0" Type="float" />
+        <Parameter Name="JumpSpeed" Guid="b7ab9759-e8e1-565f-acd0-0d93c799c6c1" Value="5.3" Type="float" />
+        <Parameter Name="LadderSpeed" Guid="4e9dd521-d9be-5d9a-aaac-a20ec60f7a41" Value="0" Type="float" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="Health" Guid="4af7bc77-d179-5092-a7fc-480babf748f6">
+        <Parameter Name="AttackResilience" Guid="73b4ed81-9364-52b0-bd59-11e888aba97c" Value="54" Type="float" />
+        <Parameter Name="FallResilience" Guid="1f79c334-3050-5df2-91df-a5f7231005a9" Value="16" Type="float" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="OnFire" Guid="1c0be5a4-1868-54f0-9183-bf0a657422e4" InheritanceParent="93590d78-63b9-4cd6-bc41-e66864cbb050" />
+      <MemberComponentTemplate Name="Rider" Guid="652b4fae-2fbb-57da-ae1e-da4edce1e815" InheritanceParent="894cdf33-9691-4320-a342-3aba1fd1c746">
+        <Parameter Name="RiderOffset" Guid="524438a1-314a-46e1-92d4-f7bbefcb0829" Value="0,-0.75,0" Type="Vector3" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="Miner" Guid="8a88337e-ad40-59c9-8e59-3eef729d9452" InheritanceParent="8acca888-ba39-464f-bcf5-6ae15e448c62" />
+      <MemberComponentTemplate Name="Inventory" Guid="adaad645-d18f-5c7f-989e-0fdcbda3797a" InheritanceParent="de5c0cb9-42d1-4ee4-b58f-bb9bb668b890">
+        <Parameter Name="Class" Guid="4f954df7-0f04-5d1f-be91-69d4be045915" Value="SCIEPort.Features.Santa.ComponentSantaEquipment" Type="string" />
+        <Parameter Name="SlotsCount" Guid="97e973e2-f4bf-59a0-8157-250f65074575" Value="10" Type="int" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="Spawn" Guid="a60342d3-a42f-5fbc-a130-1f7a66607662">
+        <Parameter Name="AutoDespawn" Guid="ffa8450e-b5b7-5d7d-9744-dd7eb6167c80" Value="False" Type="bool" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="CreatureSounds" Guid="beab90b2-c829-5eb3-89a0-e34402bc3810">
+        <Parameter Name="IdleSound" Guid="2a5bf537-990b-5b65-a34e-cd9008ec1204" Value="Audio/Creatures/MaleMoan" Type="string" />
+        <Parameter Name="PainSound" Guid="ef21c35e-30ec-55ad-a9fe-7f922629b41f" Value="Audio/Creatures/MalePain" Type="string" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="SantaGuest" Guid="e62957ff-a04a-5747-a723-9d4d28b41beb" InheritanceParent="b05700ed-7e4e-4679-98f5-b597f421496b">
+        <Parameter Name="Class" Guid="3e7090d0-7ed9-546e-8698-211bfffa2dc5" Value="SCIEPort.Features.Santa.ComponentSantaGuest" Type="string" />
+      </MemberComponentTemplate>
+    </EntityTemplate>
+    <EntityTemplate Name="SCIEPortWinterSleigh" Guid="9248c0c6-1d0e-5a21-8394-8d2ba4dc52e6">
+      <MemberComponentTemplate Name="Body" Guid="81e12a81-f0da-5078-8a02-2adbf88573c8" InheritanceParent="8edd1986-0dcc-424f-893a-491c089b821e">
+        <Parameter Name="BoxSize" Guid="5a0ed786-fdae-5996-ad34-93f50748e744" Value="1.55,2.05,3.94" Type="Vector3" />
+        <Parameter Name="Mass" Guid="081a24ff-5587-59f7-b50a-dcb88a338116" Value="250" Type="float" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="SimpleModel" Guid="90ac4258-4f4d-5c99-879b-1d2ba9f8e6bc" InheritanceParent="cc5a4e72-0df9-4acf-a42e-ecb5a2a7baf4">
+        <Parameter Name="ModelName" Guid="d865da72-bb4d-5dce-b75f-3527f6462cf2" Value="Models/WinterSleigh" Type="string" />
+        <Parameter Name="TextureOverride" Guid="a5eebc03-60bf-5622-af99-2aff60020b53" Value="Textures/SantaVisit" Type="string" />
+        <Parameter Name="CastsShadow" Guid="7b24186c-0a2a-5448-83f6-8521413a9ce6" Value="True" Type="bool" />
+        <Parameter Name="BoundingSphereRadius" Guid="98c36136-3c5b-541e-89c1-42d8309d8d85" Value="3.2" Type="float" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="Spawn" Guid="6c731457-44f3-57bd-ad9a-f138c4820c0f" InheritanceParent="65268743-4076-4ee3-aefe-f02a54d16b36">
+        <Parameter Name="AutoDespawn" Guid="702c3314-d51d-576b-85eb-a0ae277625ec" Value="False" Type="bool" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="Mount" Guid="a5f1fb70-2d15-5d46-9400-9265a7f80748" InheritanceParent="d0b14127-39ce-4490-af00-fb4111e9c51e">
+        <Parameter Name="MountOffset" Guid="8f867469-1875-56a3-b5f2-96f7d09e746e" Value="0,0.78,-0.4" Type="Vector3" />
+        <Parameter Name="DismountOffset" Guid="6075b1d6-3402-54fc-9826-e6136a77cdd7" Value="1.72,0.02,0" Type="Vector3" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="Chest" Guid="ee5ec045-25c7-5e88-8a6c-2c067474a683" InheritanceParent="7312ec8c-10c7-4133-85b4-4a35bd44c956">
+        <Parameter Name="Class" Guid="f0cbe871-d442-523f-a56a-5f6aeaa89c7b" Value="SCIEPort.Features.Santa.ComponentSantaCargo" Type="string" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="WinterSleigh" Guid="e27d3134-354b-5f42-8331-fa9e64c74fc7" InheritanceParent="b05700ed-7e4e-4679-98f5-b597f421496b">
+        <Parameter Name="Class" Guid="bac8e145-d1ec-50da-9319-0aec4aad2524" Value="SCIEPort.Features.Santa.ComponentWinterSleigh" Type="string" />
+      </MemberComponentTemplate>
+    </EntityTemplate>
+  </Folder>
+  <Folder Name="SantaVisitBehaviors" Guid="5030c5fc-3668-58bf-9202-899df45276c3">
+    <SubsystemTemplate Name="SantaVisitBehavior" Guid="57356afd-b219-5818-ac79-6ae7c9d28c8b" InheritanceParent="fefb9590-4972-4893-b02a-76063611b745">
+      <Parameter Name="Class" Guid="fefda7a1-adbd-5b67-9d87-c855b3191fa0" Value="SCIEPort.Features.Santa.SubsystemSantaVisit" Type="string" />
+    </SubsystemTemplate>
+  </Folder>
+  <ProjectTemplate Name="Project" Guid="85023bf8-1c90-4dd1-9442-e6c13691d078">
+    <MemberSubsystemTemplate Name="SantaVisitBehavior" Guid="8c893ada-9d7b-5cca-96df-2cfc25770800" InheritanceParent="57356afd-b219-5818-ac79-6ae7c9d28c8b" />
+  </ProjectTemplate>
+</DatabaseObjects>
