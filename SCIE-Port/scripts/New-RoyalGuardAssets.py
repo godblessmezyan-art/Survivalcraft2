@@ -202,6 +202,7 @@ def build(castle_guard=False):
 
 def preview(output, name="RoyalGuard"):
     import bpy
+    import math
     from mathutils import Euler, Matrix, Vector
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -222,7 +223,7 @@ def preview(output, name="RoyalGuard"):
     image.interpolation = "Closest"
     material.node_tree.links.new(image.outputs["Color"], surface.inputs["Base Color"])
 
-    def load(node, parent, center, pose):
+    def load(node, parent, center, pose, parts=None):
         name = node.get("name")
         vertices, _, uv = [list(map(float, part.findtext(ns+"float_array").split()))
                            for part in meshes[node.find(ns+"instance_geometry").get("url")[1:]].findall(ns+"source")]
@@ -240,8 +241,12 @@ def preview(output, name="RoyalGuard"):
         t = list(map(float,node.findtext(ns+"matrix").split()))
         obj.location = geometry.blender((t[3]+center,t[7],t[11]))
         obj.rotation_euler = pose.get(name, Euler((0,0,0)))
+        if name.startswith("String") and name in pose:
+            obj.scale.z = (1 + (.28/.53)**2)**.5
+        if parts is not None:
+            parts[name] = obj
         for child in node.findall(ns+"node"):
-            load(child, obj, 0, pose)
+            load(child, obj, 0, pose, parts)
 
     load(visual, None, -1.40, {})
     bow = {
@@ -255,11 +260,31 @@ def preview(output, name="RoyalGuard"):
         "ArmR": Euler((.82,0,0)), "ForearmR": Euler((-.30,0,0)),
         "Spear": Euler((-1.86,0,0)),
     }
-    load(visual, None, 0, bow if name == "RoyalGuard" else thrust)
-    load(visual, None, 1.44, {
+    aim_pose = {
+        "ArmL": (Matrix.Rotation(1.31, 3, "X") @ Matrix.Rotation(-.62, 3, "Y")).to_euler(),
+        "ArmR": Matrix.Rotation(2.2636, 3, Vector((.5147025,.8573688,0))).to_euler(),
+        "ForearmR": Matrix.Rotation(1.6631, 3, Vector((-.5487389,-.8359938,0))).to_euler(),
+        "Bow": (Matrix.Rotation(.62, 3, "Y") @ Matrix.Rotation(-1.31, 3, "X")).to_euler(),
+        "StringUpper": Euler((-.486,0,0)), "StringLower": Euler((.486,0,0)),
+    }
+    action_pose = bow if name == "RoyalGuard" else aim_pose if name == "RoyalArcher" else thrust
+    aiming_parts = {}
+    load(visual, None, 0, action_pose, aiming_parts)
+    if name == "RoyalArcher":
+        bpy.context.view_layer.update()
+        upper = aiming_parts["StringUpper"].matrix_world @ Vector((0,0,-.53))
+        lower = aiming_parts["StringLower"].matrix_world @ Vector((0,0,.53))
+        glove = aiming_parts["ForearmR"].matrix_world @ Vector((-.001,.008,-.305))
+        if (upper - lower).length > .003 or (glove - upper).length > .04:
+            raise ValueError(f"Bow draw alignment failed: string {(upper-lower).length:.4f}, glove {(glove-upper).length:.4f}")
+        print(f"Bow draw: string join {(upper-lower).length:.4f}, glove to nock {(glove-upper).length:.4f}")
+    walking = {
         "LegL": Euler((.38,0,0)), "LegR": Euler((-.38,0,0)),
         "ArmL": Euler((-.25,0,0)), "ArmR": Euler((.25,0,0)), "Cape": Euler((-.20,0,0)),
-    })
+    }
+    if name == "RoyalArcher":
+        walking["Body"] = Euler((0,0,math.pi))
+    load(visual, None, 1.44, walking)
     for area in bpy.context.screen.areas:
         if area.type == "VIEW_3D":
             area.spaces.active.shading.type = "MATERIAL"
@@ -275,16 +300,16 @@ def preview(output, name="RoyalGuard"):
     bg = scene.world.node_tree.nodes["Background"]
     bg.inputs["Color"].default_value = (.29,.38,.57,1)
     bg.inputs["Strength"].default_value = .34
-    target = Vector((0,.04,1.14 if name == "RoyalGuard" else 1.43))
+    target = Vector((0,.04,1.43 if name == "CastleGuard" else 1.14))
     def aim(obj, focal_point):
         obj.rotation_euler = (focal_point-obj.location).to_track_quat("-Z","Y").to_euler()
 
-    for name, at, power, size, color in (
+    for light_name, at, power, size, color in (
         ("Key", (2.0,4.2,5.4), 510, 4.0, (1,.89,.75)),
         ("Fill", (-3.0,3.0,2.2), 245, 3.5, (.61,.79,1)),
         ("Rim", (-.3,-3.2,4.3), 640, 2.5, (.54,.73,1)),
     ):
-        lamp = bpy.data.lights.new("LGT-"+name, "AREA")
+        lamp = bpy.data.lights.new("LGT-"+light_name, "AREA")
         lamp.energy, lamp.size, lamp.color = power, size, color
         obj = bpy.data.objects.new(lamp.name,lamp)
         obj.location = at
@@ -297,7 +322,7 @@ def preview(output, name="RoyalGuard"):
     obj.location = (2.08,7.2,2.69)
     aim(obj,target)
     camera.type = "ORTHO"
-    camera.ortho_scale = 4.85 if name == "RoyalGuard" else 5.35
+    camera.ortho_scale = 5.35 if name == "CastleGuard" else 4.85
     scene.camera = obj
     scene.render.engine = "CYCLES"
     scene.cycles.samples = 16
@@ -305,7 +330,7 @@ def preview(output, name="RoyalGuard"):
     scene.render.resolution_x,scene.render.resolution_y = 1440,940
     scene.render.resolution_percentage = 100
     scene.view_settings.view_transform = "AgX"
-    stem = "royal-guard" if name == "RoyalGuard" else "castle-guard"
+    stem = {"RoyalGuard": "royal-guard", "CastleGuard": "castle-guard", "RoyalArcher": "royal-archer"}[name]
     scene.render.filepath = str(output/f"{stem}.png")
     bpy.ops.wm.save_as_mainfile(filepath=str(output/f"{stem}.blend"))
     bpy.ops.render.render(write_still=True)

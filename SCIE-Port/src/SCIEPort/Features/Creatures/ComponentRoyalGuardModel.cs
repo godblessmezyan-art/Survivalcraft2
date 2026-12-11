@@ -15,6 +15,8 @@ namespace SCIEPort.Features.Creatures
         private const double BowReleaseDuration = .46;
         private const float DefenseReach = 2.4f;
         private const double BraceDuration = .95;
+        private static readonly Vector3 DrawingArmAxis = new Vector3(.5147025f, 0f, -.8573688f);
+        private static readonly Vector3 DrawingForearmAxis = new Vector3(-.5487389f, 0f, .8359938f);
         private SubsystemPlayers players;
         private SubsystemTerrain terrain;
         private bool greeted;
@@ -26,6 +28,9 @@ namespace SCIEPort.Features.Creatures
         private float gaitPhase, gaitStrength;
         private ComponentRoyalGuardDuty duty;
         private int torso, head, armLeft, armRight, forearmRight, cape, legLeft, legRight, spear = -1;
+        private int archerBow = -1, stringUpper, stringLower;
+        private double drawStarted = double.NegativeInfinity, drawEnded = double.NegativeInfinity;
+        private float archeryPitch, lastDraw;
 
         public override void Load(ValuesDictionary values, IdToEntityMap map)
         {
@@ -50,7 +55,7 @@ namespace SCIEPort.Features.Creatures
         public override void SetModel(Model model)
         {
             base.SetModel(model);
-            spear = -1;
+            spear = archerBow = -1;
             if (model == null) return;
             torso = model.FindBone("Torso").Index;
             head = model.FindBone("Head").Index;
@@ -61,6 +66,12 @@ namespace SCIEPort.Features.Creatures
             legLeft = model.FindBone("LegL").Index;
             legRight = model.FindBone("LegR").Index;
             spear = model.FindBone("Spear", false)?.Index ?? -1;
+            archerBow = model.FindBone("Bow", false)?.Index ?? -1;
+            if (archerBow >= 0)
+            {
+                stringUpper = model.FindBone("StringUpper").Index;
+                stringLower = model.FindBone("StringLower").Index;
+            }
         }
 
         public override void Update(float dt)
@@ -69,7 +80,7 @@ namespace SCIEPort.Features.Creatures
             float speed = m_componentCreature.ComponentBody.Velocity.XZ.Length();
             gaitPhase = MathUtils.Remainder(gaitPhase + speed * dt * 4.8f, MathUtils.PI * 2f);
             gaitStrength = MathUtils.Lerp(gaitStrength, MathUtils.Saturate(speed / 2.2f), MathUtils.Saturate(12f * dt));
-            if (spear >= 0) return;
+            if (spear >= 0 || archerBow >= 0) return;
             double now = m_subsystemTime.GameTime;
             if (CommonLib.WorkType == WorkType.Client)
             {
@@ -119,8 +130,11 @@ namespace SCIEPort.Features.Creatures
         }
 
         internal static bool HasAnimalArmor(ComponentBody target, ComponentCreature attacker)
-            => IsAnimal(attacker) &&
-                target?.Entity?.FindComponent<ComponentRoyalGuardModel>(false)?.m_componentCreature.ComponentHealth.Health > 0f;
+        {
+            var model = target?.Entity?.FindComponent<ComponentRoyalGuardModel>(false);
+            return IsAnimal(attacker) && model != null && model.archerBow < 0 &&
+                model.m_componentCreature.ComponentHealth.Health > 0f;
+        }
 
         private static bool IsAnimal(ComponentCreature attacker)
             => attacker != null && !(attacker is ComponentPlayer) && attacker.ComponentHealth?.Health > 0f;
@@ -131,7 +145,8 @@ namespace SCIEPort.Features.Creatures
 
         private void OnAttacked(ComponentCreature attacker)
         {
-            if (!IsAnimal(attacker) || attacker == m_componentCreature || m_componentCreature.ComponentHealth.Health <= 0f) return;
+            if (archerBow >= 0 || !IsAnimal(attacker) || attacker == m_componentCreature ||
+                m_componentCreature.ComponentHealth.Health <= 0f) return;
             Vector3 delta = attacker.ComponentBody.Position - m_componentCreature.ComponentBody.Position;
             if (MathUtils.Abs(delta.Y) > 1.3f || delta.XZ.LengthSquared() > DefenseReach * DefenseReach) return;
             double now = m_subsystemTime.GameTime;
@@ -155,6 +170,50 @@ namespace SCIEPort.Features.Creatures
             if (m_componentCreature.ComponentHealth.Health <= 0f) return;
             InterruptBow();
             strikeStarted = m_subsystemTime.GameTime;
+        }
+
+        internal void SetArcheryPose(byte action, float pitch)
+        {
+            if (archerBow < 0) return;
+            double now = m_subsystemTime.GameTime;
+            if (action == RoyalArcherShotPackage.Draw)
+            {
+                drawStarted = now;
+                archeryPitch = pitch;
+            }
+            else
+            {
+                lastDraw = DrawWeight(now);
+                drawStarted = double.NegativeInfinity;
+                drawEnded = now;
+            }
+        }
+
+        private float DrawWeight(double now)
+        {
+            if (double.IsNegativeInfinity(drawStarted))
+                return lastDraw * (1f - Ease((float)((now - drawEnded) / .25)));
+            float age = (float)(now - drawStarted);
+            return Ease(age / (float)SubsystemRoyalArrows.DrawDuration) * Ease((1.05f - age) / .22f);
+        }
+
+        private void AimBow(float amount, float step)
+        {
+            float raised = Ease(amount * 1.5f);
+            float pitch = archeryPitch * raised;
+            SetBoneTransform(torso, Matrix.CreateRotationX(pitch));
+            SetBoneTransform(armLeft, Matrix.CreateRotationZ(.62f * raised) * Matrix.CreateRotationX(1.31f * raised - .12f * step));
+            // The end poses close the anchored right glove around the nock in the authored bind pose.
+            SetBoneTransform(armRight, Matrix.CreateFromAxisAngle(DrawingArmAxis, 2.2636f * raised) *
+                Matrix.CreateRotationX(.16f * step * (1f - raised)));
+            SetBoneTransform(forearmRight, Matrix.CreateFromAxisAngle(DrawingForearmAxis, 1.6631f * raised));
+            SetBoneTransform(archerBow, Matrix.CreateRotationX(-1.31f * raised + .12f * step) * Matrix.CreateRotationZ(-.62f * raised));
+            float pull = .28f * amount;
+            float lengthRatio = MathUtils.Sqrt(.53f * .53f + pull * pull) / .53f;
+            float bend = MathUtils.Atan2(pull, .53f);
+            Matrix stretch = Matrix.CreateScale(1f, lengthRatio, 1f);
+            SetBoneTransform(stringUpper, stretch * Matrix.CreateRotationX(-bend));
+            SetBoneTransform(stringLower, stretch * Matrix.CreateRotationX(bend));
         }
 
         internal void ReceiveBow(bool active)
@@ -230,6 +289,7 @@ namespace SCIEPort.Features.Creatures
                 SetBoneTransform(forearmRight, Matrix.CreateRotationX(-.30f * swing + .32f * drawBack));
                 SetBoneTransform(spear, Matrix.CreateRotationX(-1.86f * swing - .62f * drawBack - .19f * step));
             }
+            else if (archerBow >= 0) AimBow(live * DrawWeight(now), step);
         }
     }
 }

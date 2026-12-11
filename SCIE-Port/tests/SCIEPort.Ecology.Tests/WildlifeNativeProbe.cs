@@ -15,7 +15,7 @@ public static class WildlifeNativeProbe
 {
     static int checks;
     static void Check(bool ok, string label) { checks++; if (!ok) throw new Exception("Wildlife: " + label); }
-    public static int Run(XElement xml, Assembly mod, ModelData guardModel, ModelData scorpionModel, ModelData patrolModel)
+    public static int Run(XElement xml, Assembly mod, ModelData guardModel, ModelData scorpionModel, ModelData patrolModel, ModelData archerModel)
     {
         var db = XmlDatabaseSerializer.LoadDatabase(xml);
         var gd = new GameDatabase(db);
@@ -62,7 +62,7 @@ public static class WildlifeNativeProbe
         int data=EggBlock.SetIsLaid(EggBlock.SetEggType(0,50),true);
         Check(nativeEgg.GetEggType(data).TemplateName=="SCIEPortChicken" && !EggBlock.GetIsCooked(data),"native laid-egg data roundtrip");
         CheckArthropods(gd, mod);
-        CheckWorldModelCapacity(mod, guardModel, scorpionModel, patrolModel);
+        CheckWorldModelCapacity(mod, guardModel, scorpionModel, patrolModel, archerModel);
         CheckLargeWildlife(gd, mod);
         CheckRoyalGuard(gd, mod);
         var flags=BindingFlags.Static|BindingFlags.NonPublic;
@@ -83,7 +83,7 @@ public static class WildlifeNativeProbe
 
     sealed class StockModelLoader : ModLoader { }
 
-    static void CheckWorldModelCapacity(Assembly mod, ModelData guardModel, ModelData scorpionModel, ModelData patrolModel)
+    static void CheckWorldModelCapacity(Assembly mod, ModelData guardModel, ModelData scorpionModel, ModelData patrolModel, ModelData archerModel)
     {
         const string hook = "GetMaxInstancesCount";
         var stock = new StockModelLoader();
@@ -107,7 +107,7 @@ public static class WildlifeNativeProbe
             "native world renderer obtains the expanded capacity through the loader's registered hook");
 
         shader.Transforms = new ShaderTransforms(capacity);
-        foreach (ModelData model in new[] { guardModel, scorpionModel, patrolModel })
+        foreach (ModelData model in new[] { guardModel, scorpionModel, patrolModel, archerModel })
         {
             shader.InstancesCount = model.Bones.Count;
             Check(shader.InstancesCount == model.Bones.Count &&
@@ -329,12 +329,101 @@ public static class WildlifeNativeProbe
             Check(lastBow() == 18.2, "guard greets again after returning to its post");
             model.OnEntityRemoved();
             CheckCastlePatrol(gd, mod, creature, model, animal, terrain, time, members);
+            CheckRoyalArcher(gd, mod, project, terrain, bodies, time, animal, visitor, addEntity, members);
         }
         finally
         {
             Game.NetWork.CommonLib.WorkType = role;
             terrain.Terrain.Dispose();
         }
+    }
+
+    static void CheckRoyalArcher(GameDatabase gd, Assembly mod, Project project, SubsystemTerrain terrain,
+        SubsystemBodies bodies, SubsystemTime time, ComponentCreature target, ComponentPlayer visitor,
+        Action<ushort, Component[]> addEntity, BindingFlags members)
+    {
+        const string prefix = "SCIEPort.Features.Creatures.";
+        var values = new ValuesDictionary();
+        values.PopulateFromDatabaseObject(gd.Database.FindDatabaseObject("SCIEPortRoyalArcher", gd.EntityTemplateType, true));
+        var modelValues = values.GetValue<ValuesDictionary>("RoyalGuardModel");
+        var dutyValues = values.GetValue<ValuesDictionary>("RoyalGuardDuty");
+        Check(modelValues.GetValue<string>("ModelName") == "Models/RoyalArcher" && dutyValues.GetValue<bool>("Ranged")
+            && !values.GetValue<ValuesDictionary>("Spawn").GetValue<bool>("AutoDespawn"), "archer template activates ranged post duty");
+        Check((int)mod.GetType(prefix + "RoyalArcherSpawnBlock", true).GetField("Index").GetRawConstantValue() == 862,
+            "archer has a dedicated spawner ID");
+        var shots = (Subsystem)Activator.CreateInstance(mod.GetType(prefix + "SubsystemRoyalArrows", true));
+        shots.GetType().GetField("terrain", members).SetValue(shots, terrain);
+        shots.GetType().GetField("bodies", members).SetValue(shots, bodies);
+        ((List<Subsystem>)typeof(Project).GetField("m_subsystems", members).GetValue(project)).Add(shots);
+        var archer = new ComponentCreature { ComponentBody = new ComponentBody
+            { Position = new Vector3(3.5f, 63, 5.5f), BoxSize = new Vector3(.85f, 2.28f, .66f), Rotation = Quaternion.Identity },
+            ComponentHealth = new ComponentHealth { Health = 1 } };
+        archer.ComponentHealth.m_componentCreature = archer;
+        var model = (ComponentCreatureModel)Activator.CreateInstance(mod.GetType(modelValues.GetValue<string>("Class"), true));
+        var duty = (Component)Activator.CreateInstance(mod.GetType(dutyValues.GetValue<string>("Class"), true));
+        var pilot = new ComponentPilot();
+        var path = new ComponentPathfinding { m_componentPilot = pilot };
+        addEntity(64, new Component[] { archer, archer.ComponentBody, archer.ComponentHealth, model, duty, pilot, path,
+            new ComponentCreatureSounds(), new ComponentSpawn(), new ComponentLocomotion() });
+        archer.Load(values.GetValue<ValuesDictionary>("Creature"), null);
+        duty.Load(dutyValues, null);
+        duty.OnEntityAdded();
+        typeof(ComponentCreatureModel).GetField("m_componentCreature", members).SetValue(model, archer);
+        typeof(ComponentCreatureModel).GetField("m_subsystemTime", members).SetValue(model, time);
+        bodies.OnEntityAdded(archer.Entity);
+        BlocksManager.Blocks[ArrowBlock.Index] = new ArrowBlock();
+        target.ComponentBody.Position = new Vector3(14.5f, 63, 5.5f);
+        target.Category = CreatureCategory.LandPredator;
+        target.ComponentHealth.Health = 1f;
+        visitor.ComponentBody.Position = new Vector3(9.5f, 63, 8.5f);
+        visitor.ComponentBody.BoxSize = new Vector3(.8f, 2f, .8f);
+        bodies.OnEntityAdded(visitor.Entity);
+
+        var flightList = (System.Collections.ICollection)shots.GetType().GetField("flights", members).GetValue(shots);
+        Func<bool> shoot = () => (bool)shots.GetType().GetMethod("TryShoot", members).Invoke(shots, new object[] { archer, target.ComponentBody });
+        Action<double> tick = now => { time.m_gameTime = now; ((IUpdateable)duty).Update(.05f); };
+        Action stepFlight = () => { for (int i = 0; i < 30; i++) ((IUpdateable)shots).Update(.05f); };
+        Action<int> wall = id =>
+        {
+            for (int y = 63; y <= 65; y++) terrain.Terrain.SetCellValueFast(9, y, 5, id);
+        };
+
+        tick(30);
+        tick(30.2);
+        Check(flightList.Count == 0, "archer draws before firing");
+        tick(30.9);
+        Check(flightList.Count == 1 && !path.Destination.HasValue, "archer fires from his post at a distant predator");
+        stepFlight();
+        Check(target.ComponentHealth.Health < 1f && flightList.Count == 0, "swept arrow reaches a hostile target");
+
+        target.ComponentHealth.Health = 1f;
+        wall(GraniteBlock.Index);
+        Check(!shoot(), "archer refuses a shot through a solid wall");
+        wall(AirBlock.Index);
+        Check(shoot(), "clear shot creates an arrow");
+        wall(GraniteBlock.Index);
+        stepFlight();
+        Check(target.ComponentHealth.Health == 1f && terrain.Terrain.GetCellContents(9, 64, 5) == GraniteBlock.Index,
+            "new terrain intercepts a shot without receiving projectile damage");
+        wall(AirBlock.Index);
+
+        Check(shoot(), "another arrow is in flight");
+        visitor.ComponentBody.Position = new Vector3(8.5f, 63, 5.5f);
+        stepFlight();
+        Check(visitor.ComponentHealth.Health == 1f && target.ComponentHealth.Health == 1f,
+            "visitor crossing the flight path is unharmed and stops the shot");
+        Check(!shoot(), "visible visitor in the way prevents a shot");
+        visitor.ComponentBody.Position = new Vector3(9.5f, 63, 8.5f);
+        target.Category = CreatureCategory.LandOther;
+        Check(!shoot(), "passive wildlife does not qualify for archery");
+        target.Category = CreatureCategory.LandPredator;
+        var previous = Game.NetWork.CommonLib.WorkType;
+        try
+        {
+            Game.NetWork.CommonLib.WorkType = Game.NetWork.WorkType.Client;
+            Check(!shoot(), "client cannot launch an authoritative arrow");
+        }
+        finally { Game.NetWork.CommonLib.WorkType = previous; }
     }
 
     static void CheckCastlePatrol(GameDatabase gd, Assembly mod, ComponentCreature guard,

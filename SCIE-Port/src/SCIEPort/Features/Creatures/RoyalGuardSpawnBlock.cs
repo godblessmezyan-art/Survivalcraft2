@@ -43,11 +43,19 @@ namespace SCIEPort.Features.Creatures
         protected override string AssetName => "CastleGuard";
     }
 
+    public sealed class RoyalArcherSpawnBlock : RoyalGuardSpawnBlock
+    {
+        public new const int Index = 862;
+        protected override string AssetName => "RoyalArcher";
+    }
+
     public sealed class SubsystemRoyalGuardSpawnBehavior : SubsystemBlockBehavior
     {
         internal const string TemplateName = "SCIEPortRoyalGuard";
         internal const string CastleTemplateName = "SCIEPortCastleGuard";
-        public override int[] HandledBlocks => new[] { RoyalGuardSpawnBlock.Index, CastleGuardSpawnBlock.Index };
+        internal const string ArcherTemplateName = "SCIEPortRoyalArcher";
+        public override int[] HandledBlocks => new[]
+            { RoyalGuardSpawnBlock.Index, CastleGuardSpawnBlock.Index, RoyalArcherSpawnBlock.Index };
         private SubsystemTerrain terrain;
         private SubsystemBodies bodies;
 
@@ -63,7 +71,8 @@ namespace SCIEPort.Features.Creatures
             int value = miner.ActiveBlockValue;
             int contents = Terrain.ExtractContents(value);
             bool castleGuard = contents == CastleGuardSpawnBlock.Index;
-            if (!castleGuard && contents != RoyalGuardSpawnBlock.Index) return false;
+            bool archer = contents == RoyalArcherSpawnBlock.Index;
+            if (!castleGuard && !archer && contents != RoyalGuardSpawnBlock.Index) return false;
             if (CommonLib.WorkType == WorkType.Client || Terrain.ExtractData(value) != 0) return true;
             TerrainRaycastResult? hit = miner.Raycast<TerrainRaycastResult>(ray, RaycastMode.Digging);
             if (!hit.HasValue || hit.Value.CellFace.Face != 4) return true;
@@ -87,7 +96,8 @@ namespace SCIEPort.Features.Creatures
             foreach (ComponentBody body in nearby)
                 if (space.Intersection(body.BoundingBox)) return true;
 
-            Entity entity = DatabaseManager.CreateEntity(Project, castleGuard ? CastleTemplateName : TemplateName, true);
+            string template = archer ? ArcherTemplateName : castleGuard ? CastleTemplateName : TemplateName;
+            Entity entity = DatabaseManager.CreateEntity(Project, template, true);
             if (castleGuard && miner.ComponentCreature is ComponentPlayer player)
                 entity.FindComponent<ComponentCastleGuard>(true).AssignCreator(player.PlayerGuid);
             ComponentBody guard = entity.FindComponent<ComponentBody>(true);

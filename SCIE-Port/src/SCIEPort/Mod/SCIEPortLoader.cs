@@ -71,6 +71,7 @@ namespace SCIEPort.Mod
                 PackageManager.RegisterPackage(new MountainShelterPackage());
                 PackageManager.RegisterPackage(new ArthropodStingPackage());
                 PackageManager.RegisterPackage(new LargeWildlifePosePackage());
+                PackageManager.RegisterPackage(new RoyalArcherShotPackage());
                 PackageManager.RegisterPackage(new CastleGuardRoutePackage());
                 PackageManager.RegisterPackage(new ChefPackage());
                 PackageManager.RegisterPackage(new RoyalGuardBowPackage());

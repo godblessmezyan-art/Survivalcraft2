@@ -27,6 +27,7 @@ namespace SCIEPort.Features.Creatures
         private SubsystemTerrain terrain;
         private SubsystemAbyssReaper abyss;
         private ComponentCastleGuard patrol;
+        private SubsystemRoyalArrows arrows;
         private SubsystemPlayers players;
         private Vector3 post;
         private Quaternion postRotation;
@@ -51,6 +52,7 @@ namespace SCIEPort.Features.Creatures
             terrain = Project.FindSubsystem<SubsystemTerrain>(true);
             abyss = Project.FindSubsystem<SubsystemAbyssReaper>(false);
             patrol = Entity.FindComponent<ComponentCastleGuard>(false);
+            if (values.GetValue("Ranged", false)) arrows = Project.FindSubsystem<SubsystemRoyalArrows>(true);
             if (patrol != null) players = Project.FindSubsystem<SubsystemPlayers>(true);
             postSaved = values.GetValue("PostSaved", false);
             if (postSaved)
@@ -86,10 +88,12 @@ namespace SCIEPort.Features.Creatures
             if (CommonLib.WorkType == WorkType.Client || guard.ComponentHealth.Health <= 0f) return;
             double now = time.GameTime;
             CastleGuardRoute route = patrol?.Route;
-            if (enemy != null && (!IsEnemy(enemy) || route != null && !route.Contains(body.Position))) EndPursuit();
+            if (enemy != null && (!IsEnemy(enemy) || route != null && !route.Contains(body.Position) ||
+                arrows != null && !AtPost())) EndPursuit();
             if (enemy != null)
             {
-                Engage(now);
+                if (arrows == null) Engage(now);
+                else ShootFromPost(now);
                 return;
             }
 
@@ -142,7 +146,7 @@ namespace SCIEPort.Features.Creatures
 
         private void PickEnemy(double now)
         {
-            float radius = patrol == null ? DetectionRange : 24f;
+            float radius = arrows != null ? SubsystemRoyalArrows.Range : patrol == null ? DetectionRange : 24f;
             float bestScore = float.PositiveInfinity;
             ComponentCreature best = null;
             Scan(body.Position.XZ, radius, null, now, ref best, ref bestScore);
@@ -184,8 +188,12 @@ namespace SCIEPort.Features.Creatures
                     patrol.Route.Contains(victim.ComponentBody.Position);
                 if (protectedPlayer == null)
                 {
-                    if (distance > radius * radius || (patrol == null && MathUtils.Abs(delta.Y) > 2.5f) ||
-                        !Visible(candidateBody)) continue;
+                    if (distance > radius * radius) continue;
+                    if (arrows != null)
+                    {
+                        if (!arrows.CanAim(guard, candidateBody)) continue;
+                    }
+                    else if ((patrol == null && MathUtils.Abs(delta.Y) > 2.5f) || !Visible(candidateBody)) continue;
                 }
                 else if (!threateningPlayer || distance > 48f * 48f ||
                     Vector3.DistanceSquared(candidateBody.Position, protectedPlayer.ComponentBody.Position) > radius * radius)
@@ -287,6 +295,32 @@ namespace SCIEPort.Features.Creatures
             Navigate(target.Position, .92f, 1.15f, target, now);
         }
 
+        private void ShootFromPost(double now)
+        {
+            ComponentBody target = enemy.ComponentBody;
+            if (!arrows.CanAim(guard, target))
+            {
+                EndPursuit();
+                body.Rotation = postRotation;
+                return;
+            }
+            Vector3 delta = target.Position - body.Position;
+            body.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathUtils.Atan2(-delta.X, -delta.Z));
+            if (windingUp != null)
+            {
+                if (now < strikeAt) return;
+                windingUp = null;
+                nextStrike = now + 1.05;
+                if (!arrows.TryShoot(guard, target)) arrows.Pose(guard, RoyalArcherShotPackage.Cancel);
+            }
+            else if (now >= nextStrike)
+            {
+                windingUp = enemy;
+                strikeAt = now + SubsystemRoyalArrows.DrawDuration;
+                arrows.Pose(guard, RoyalArcherShotPackage.Draw, target);
+            }
+        }
+
         private bool Visible(ComponentBody target)
             => !terrain.Raycast(body.Position + new Vector3(0f, 1.2f, 0f), target.BoundingBox.Center(), false, true,
                 (value, _) => BlocksManager.Blocks[Terrain.ExtractContents(value)].IsCollidable_(value)).HasValue;
@@ -311,6 +345,7 @@ namespace SCIEPort.Features.Creatures
 
         private void EndPursuit()
         {
+            if (windingUp != null) arrows?.Pose(guard, RoyalArcherShotPackage.Cancel);
             enemy = null;
             windingUp = null;
             nextRoute = 0;
