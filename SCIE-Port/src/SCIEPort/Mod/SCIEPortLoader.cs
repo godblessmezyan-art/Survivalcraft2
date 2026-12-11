@@ -71,6 +71,7 @@ namespace SCIEPort.Mod
                 PackageManager.RegisterPackage(new MountainShelterPackage());
                 PackageManager.RegisterPackage(new ArthropodStingPackage());
                 PackageManager.RegisterPackage(new LargeWildlifePosePackage());
+                PackageManager.RegisterPackage(new CastleGuardRoutePackage());
                 PackageManager.RegisterPackage(new ChefPackage());
                 PackageManager.RegisterPackage(new RoyalGuardBowPackage());
                 PackageManager.RegisterPackage(new RoyalGuardStrikePackage());
@@ -207,6 +208,7 @@ namespace SCIEPort.Mod
         public override void UpdateInput(ComponentInput componentInput, WidgetInput widgetInput)
         {
             ComponentPlayer player = componentInput?.m_componentPlayer;
+            player?.Project.FindSubsystem<SubsystemCastleGuardRoutes>(false)?.HandleInput(componentInput, player);
             player?.Project.FindSubsystem<SubsystemHomeFurniture>(false)?.HandleSeatInput(player);
             SubsystemFourSaints runtime = player?.Project.FindSubsystem<SubsystemFourSaints>(false);
             if (player != null && Terrain.ExtractContents(player.ComponentMiner.ActiveBlockValue) == DevouringEyeBlock.Index)
@@ -243,6 +245,7 @@ namespace SCIEPort.Mod
         public override void GuiUpdate(ComponentGui componentGui)
         {
             if (componentGui != null) ChefControls.Update(componentGui);
+            componentGui?.m_componentPlayer?.Project.FindSubsystem<SubsystemCastleGuardRoutes>(false)?.TickGui(componentGui);
             componentGui?.m_componentPlayer?.Project.FindSubsystem<SubsystemBlueprintArtifact>(false)?.TickGui(componentGui);
             SubsystemSuspendedItem.AdaptGui(componentGui);
             SubsystemHomeFurniture.AdaptGui(componentGui);

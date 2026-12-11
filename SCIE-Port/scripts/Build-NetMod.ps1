@@ -964,6 +964,8 @@ try {
         'Assets/Textures/LargeWildlife.png',
         'Assets/Textures/RoyalGuard.png',
         'Assets/Models/RoyalGuard.dae',
+        'Assets/Textures/CastleGuard.png',
+        'Assets/Models/CastleGuard.dae',
         'Assets/Models/MossbackTurtle.dae',
         'Assets/Models/CloudwingRay.dae',
         'Assets/Models/SandScorpion.dae',

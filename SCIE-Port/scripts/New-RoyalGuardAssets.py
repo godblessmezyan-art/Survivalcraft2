@@ -64,7 +64,7 @@ def crest(guard, bone, x, y, z, size):
     diamond(guard, bone, x, y, z-.018, .18*size, .27*size, WHITE)
 
 
-def build():
+def build(castle_guard=False):
     guard = geometry.Creature("RoyalGuard")
     guard.bone("Torso", "Body", (0, 1.045, 0))
     guard.bone("Head", "Torso", (0, 1.745, -.006))
@@ -137,7 +137,8 @@ def build():
                          (-.103,1.417,-.215),(-.113,1.545,-.209)], GOLD)
     plate(guard, "Torso", [(0,1.586,-.216),(.098,1.536,-.228),(.088,1.430,-.235), (0,1.370,-.242),
                          (-.088,1.430,-.235),(-.098,1.536,-.228)], BLUE)
-    crest(guard, "Torso", 0, 1.474, -.246, .082)
+    if not castle_guard:
+        crest(guard, "Torso", 0, 1.474, -.246, .082)
 
     armor(guard, "Head", [(1.709,0,.001,.060,.062,.65),(1.797,0,-.006,.067,.069,.70)], (DARK,NAVY,EDGE))
     armor(guard, "Head", [(1.764,0,-.032,.061,.066,.80),(1.800,0,-.033,.095,.088,.80),
@@ -192,24 +193,25 @@ def build():
                 guard.mesh("Cape", vertices, [(1,5,4,0)], NAVY)
             if row == len(rows)-2:
                 guard.mesh("Cape", vertices, [(3,7,6,2)], GILT)
-    diamond(guard, "Cape", 0, .971, .328, .130, .242, GOLD)
-    diamond(guard, "Cape", 0, .969, .339, .100, .190, NAVY)
-    diamond(guard, "Cape", 0, .968, .351, .052, .104, GILT)
+    if not castle_guard:
+        diamond(guard, "Cape", 0, .971, .328, .130, .242, GOLD)
+        diamond(guard, "Cape", 0, .969, .339, .100, .190, NAVY)
+        diamond(guard, "Cape", 0, .968, .351, .052, .104, GILT)
     return guard
 
 
-def preview(output):
+def preview(output, name="RoyalGuard"):
     import bpy
     from mathutils import Euler, Matrix, Vector
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     output.mkdir(parents=True, exist_ok=True)
-    model = ET.parse(geometry.ASSETS / "Models/RoyalGuard.dae").getroot()
+    model = ET.parse(geometry.ASSETS / f"Models/{name}.dae").getroot()
     ns = geometry.NS
     meshes = {g.get("id"): g.find(ns+"mesh") for g in model.find(ns+"library_geometries")}
     visual = model.find(f"{ns}library_visual_scenes/{ns}visual_scene/{ns}node")
-    atlas = bpy.data.images.load(str(geometry.ASSETS / "Textures/RoyalGuard.png"))
+    atlas = bpy.data.images.load(str(geometry.ASSETS / f"Textures/{name}.png"))
     atlas.pack()
     material = bpy.data.materials.new("MAT-Silver armor and blue silk")
     material.use_nodes = True
@@ -242,12 +244,18 @@ def preview(output):
             load(child, obj, 0, pose)
 
     load(visual, None, -1.40, {})
-    load(visual, None, 0, {
+    bow = {
         "Torso": Euler((-.61,0,0)), "Head": Euler((-.14,0,0)),
         "ArmL": Euler((-.18,0,0)), "ArmR": Euler((.96,0,0)),
         "ForearmR": (Matrix.Rotation(-1.56, 3, "X") @ Matrix.Rotation(1.98, 3, "Y")).to_euler(),
         "Cape": Euler((.48,0,0)),
-    })
+    }
+    thrust = {
+        "Torso": Euler((-.17,.23,0)), "ArmL": Euler((.36,0,0)),
+        "ArmR": Euler((.82,0,0)), "ForearmR": Euler((-.30,0,0)),
+        "Spear": Euler((-1.86,0,0)),
+    }
+    load(visual, None, 0, bow if name == "RoyalGuard" else thrust)
     load(visual, None, 1.44, {
         "LegL": Euler((.38,0,0)), "LegR": Euler((-.38,0,0)),
         "ArmL": Euler((-.25,0,0)), "ArmR": Euler((.25,0,0)), "Cape": Euler((-.20,0,0)),
@@ -267,7 +275,7 @@ def preview(output):
     bg = scene.world.node_tree.nodes["Background"]
     bg.inputs["Color"].default_value = (.29,.38,.57,1)
     bg.inputs["Strength"].default_value = .34
-    target = Vector((0,.04,1.14))
+    target = Vector((0,.04,1.14 if name == "RoyalGuard" else 1.43))
     def aim(obj, focal_point):
         obj.rotation_euler = (focal_point-obj.location).to_track_quat("-Z","Y").to_euler()
 
@@ -289,7 +297,7 @@ def preview(output):
     obj.location = (2.08,7.2,2.69)
     aim(obj,target)
     camera.type = "ORTHO"
-    camera.ortho_scale = 4.85
+    camera.ortho_scale = 4.85 if name == "RoyalGuard" else 5.35
     scene.camera = obj
     scene.render.engine = "CYCLES"
     scene.cycles.samples = 16
@@ -297,8 +305,9 @@ def preview(output):
     scene.render.resolution_x,scene.render.resolution_y = 1440,940
     scene.render.resolution_percentage = 100
     scene.view_settings.view_transform = "AgX"
-    scene.render.filepath = str(output/"royal-guard.png")
-    bpy.ops.wm.save_as_mainfile(filepath=str(output/"royal-guard.blend"))
+    stem = "royal-guard" if name == "RoyalGuard" else "castle-guard"
+    scene.render.filepath = str(output/f"{stem}.png")
+    bpy.ops.wm.save_as_mainfile(filepath=str(output/f"{stem}.blend"))
     bpy.ops.render.render(write_still=True)
 
 

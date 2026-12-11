@@ -4,7 +4,7 @@ import math, xml.etree.ElementTree as E
 ROOT=Path(__file__).resolve().parents[1]/'src/SCIEPort/Assets/Models'
 ns={'c':'http://www.collada.org/2005/11/COLLADASchema'}
 checks=0
-for name in ['Fox','Rabbit','Chicken','Cat','SandScorpion','FiddlerCrab','MossbackTurtle','CloudwingRay','RoyalGuard']:
+for name in ['Fox','Rabbit','Chicken','Cat','SandScorpion','FiddlerCrab','MossbackTurtle','CloudwingRay','RoyalGuard','CastleGuard']:
     r=E.parse(ROOT/(name+'.dae')).getroot()
     assert r.find('c:asset/c:up_axis',ns).text=='Y_UP'
     for mesh in r.findall('.//c:geometry/c:mesh',ns):
@@ -71,3 +71,6 @@ print(f'Scorpion rest bounds {sx:.3f} x {sy:.3f} x {sz:.3f}; crab {cx:.3f} x {cy
 gx, gy, gz = dimensions('RoyalGuard')
 assert .90 <= gx <= 1.05 and 2.2 <= gy <= 2.35 and .55 <= gz <= .75, 'standing royal guard envelope'
 print(f'Royal guard rest bounds {gx:.3f} x {gy:.3f} x {gz:.3f}')
+gx, gy, gz = dimensions('CastleGuard')
+assert 1.15 <= gx <= 1.40 and 2.8 <= gy <= 3.0 and .70 <= gz <= .90, 'castle guard and equipment envelope'
+print(f'Castle guard rest bounds {gx:.3f} x {gy:.3f} x {gz:.3f}')

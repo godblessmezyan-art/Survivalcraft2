@@ -8,15 +8,16 @@ using TemplatesDatabase;
 
 namespace SCIEPort.Features.Creatures
 {
-    public sealed class RoyalGuardSpawnBlock : Block
+    public class RoyalGuardSpawnBlock : Block
     {
         public const int Index = 864;
         private readonly BlockMesh mesh = new BlockMesh();
         private Texture2D texture;
+        protected virtual string AssetName => "RoyalGuard";
 
         public override void Initialize()
         {
-            Model model = ContentManager.Get<Model>("Models/RoyalGuard");
+            Model model = ContentManager.Get<Model>("Models/" + AssetName);
             foreach (ModelMesh partMesh in model.Meshes)
             {
                 Matrix transform = BlockMesh.GetBoneAbsoluteTransform(partMesh.ParentBone)
@@ -24,7 +25,7 @@ namespace SCIEPort.Features.Creatures
                 foreach (ModelMeshPart part in partMesh.MeshParts)
                     mesh.AppendModelMeshPart(part, transform, false, false, false, false, Color.White);
             }
-            texture = ContentManager.Get<Texture2D>("Textures/RoyalGuard");
+            texture = ContentManager.Get<Texture2D>("Textures/" + AssetName);
             base.Initialize();
         }
 
@@ -36,10 +37,17 @@ namespace SCIEPort.Features.Creatures
             => BlocksManager.DrawMeshBlock(renderer, mesh, texture, color, size, ref matrix, environment);
     }
 
+    public sealed class CastleGuardSpawnBlock : RoyalGuardSpawnBlock
+    {
+        public new const int Index = 863;
+        protected override string AssetName => "CastleGuard";
+    }
+
     public sealed class SubsystemRoyalGuardSpawnBehavior : SubsystemBlockBehavior
     {
         internal const string TemplateName = "SCIEPortRoyalGuard";
-        public override int[] HandledBlocks => new[] { RoyalGuardSpawnBlock.Index };
+        internal const string CastleTemplateName = "SCIEPortCastleGuard";
+        public override int[] HandledBlocks => new[] { RoyalGuardSpawnBlock.Index, CastleGuardSpawnBlock.Index };
         private SubsystemTerrain terrain;
         private SubsystemBodies bodies;
 
@@ -53,7 +61,9 @@ namespace SCIEPort.Features.Creatures
         public override bool OnUse(Ray3 ray, ComponentMiner miner)
         {
             int value = miner.ActiveBlockValue;
-            if (Terrain.ExtractContents(value) != RoyalGuardSpawnBlock.Index) return false;
+            int contents = Terrain.ExtractContents(value);
+            bool castleGuard = contents == CastleGuardSpawnBlock.Index;
+            if (!castleGuard && contents != RoyalGuardSpawnBlock.Index) return false;
             if (CommonLib.WorkType == WorkType.Client || Terrain.ExtractData(value) != 0) return true;
             TerrainRaycastResult? hit = miner.Raycast<TerrainRaycastResult>(ray, RaycastMode.Digging);
             if (!hit.HasValue || hit.Value.CellFace.Face != 4) return true;
@@ -77,7 +87,9 @@ namespace SCIEPort.Features.Creatures
             foreach (ComponentBody body in nearby)
                 if (space.Intersection(body.BoundingBox)) return true;
 
-            Entity entity = DatabaseManager.CreateEntity(Project, TemplateName, true);
+            Entity entity = DatabaseManager.CreateEntity(Project, castleGuard ? CastleTemplateName : TemplateName, true);
+            if (castleGuard && miner.ComponentCreature is ComponentPlayer player)
+                entity.FindComponent<ComponentCastleGuard>(true).AssignCreator(player.PlayerGuid);
             ComponentBody guard = entity.FindComponent<ComponentBody>(true);
             guard.Position = position;
             guard.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw);

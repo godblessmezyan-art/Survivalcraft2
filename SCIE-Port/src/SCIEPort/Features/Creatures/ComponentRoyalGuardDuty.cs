@@ -26,11 +26,15 @@ namespace SCIEPort.Features.Creatures
         private SubsystemTime time;
         private SubsystemTerrain terrain;
         private SubsystemAbyssReaper abyss;
+        private ComponentCastleGuard patrol;
+        private SubsystemPlayers players;
         private Vector3 post;
         private Quaternion postRotation;
         private bool postSaved, returning;
         private double nextScan, nextRoute, strikeAt, nextStrike, lastProgress, retryEnemyAt;
         private Vector3 lastPosition;
+        private double nextStopAt, patrolProgressTime;
+        private Vector3 lastPatrolPosition;
 
         public UpdateOrder UpdateOrder => UpdateOrder.Default;
         internal bool OnPost => enemy == null && !returning && AtPost();
@@ -46,6 +50,8 @@ namespace SCIEPort.Features.Creatures
             time = Project.FindSubsystem<SubsystemTime>(true);
             terrain = Project.FindSubsystem<SubsystemTerrain>(true);
             abyss = Project.FindSubsystem<SubsystemAbyssReaper>(false);
+            patrol = Entity.FindComponent<ComponentCastleGuard>(false);
+            if (patrol != null) players = Project.FindSubsystem<SubsystemPlayers>(true);
             postSaved = values.GetValue("PostSaved", false);
             if (postSaved)
             {
@@ -79,10 +85,22 @@ namespace SCIEPort.Features.Creatures
         {
             if (CommonLib.WorkType == WorkType.Client || guard.ComponentHealth.Health <= 0f) return;
             double now = time.GameTime;
-            if (enemy != null && !IsEnemy(enemy)) EndPursuit();
+            CastleGuardRoute route = patrol?.Route;
+            if (enemy != null && (!IsEnemy(enemy) || route != null && !route.Contains(body.Position))) EndPursuit();
             if (enemy != null)
             {
                 Engage(now);
+                return;
+            }
+
+            if (route != null)
+            {
+                if (route.Contains(body.Position) && now >= nextScan)
+                {
+                    nextScan = now + .50;
+                    PickEnemy(now);
+                }
+                if (enemy == null) Patrol(route, now);
                 return;
             }
 
@@ -100,7 +118,7 @@ namespace SCIEPort.Features.Creatures
                 body.Velocity = new Vector3(0f, velocity.Y, 0f);
                 returning = false;
             }
-            if (now < nextScan) return;
+            if (patrol != null || now < nextScan) return;
             nextScan = now + .30;
             PickEnemy(now);
         }
@@ -118,27 +136,28 @@ namespace SCIEPort.Features.Creatures
             return CreatureTargetRules.IsHostile((int)candidate.Category, candidate is ComponentPlayer, candidate == guard,
                 candidate.ComponentHealth.Health <= 0f, false)
                 && !VoidSpaceDamage.IsPlayerCarrier(candidate.ComponentBody)
-                && abyss?.Death?.IsFriendly(candidate) != true;
+                && abyss?.Death?.IsFriendly(candidate) != true
+                && (patrol == null || patrol.Route?.Contains(candidate.ComponentBody.Position) == true);
         }
 
         private void PickEnemy(double now)
         {
-            nearby.Clear();
-            bodies.FindBodiesAroundPoint(body.Position.XZ, DetectionRange, nearby);
-            float bestDistance = DetectionRange * DetectionRange;
+            float radius = patrol == null ? DetectionRange : 24f;
+            float bestScore = float.PositiveInfinity;
             ComponentCreature best = null;
-            foreach (ComponentBody candidateBody in nearby)
+            Scan(body.Position.XZ, radius, null, now, ref best, ref bestScore);
+            if (patrol?.Route is CastleGuardRoute route)
             {
-                var candidate = candidateBody.Entity.FindComponent<ComponentCreature>(false);
-                if (!IsEnemy(candidate) || candidate.ComponentBody != candidateBody
-                    || (candidate == unreachable && now < retryEnemyAt)) continue;
-                Vector3 delta = candidateBody.Position - body.Position;
-                float distance = delta.LengthSquared();
-                if (distance > bestDistance || MathUtils.Abs(delta.Y) > 2.5f || !Visible(candidateBody)) continue;
-                best = candidate;
-                bestDistance = distance;
+                int checkedPlayers = 0;
+                foreach (ComponentPlayer player in players.ComponentPlayers)
+                {
+                    if (!player.IsAddedToProject || player.ComponentHealth.Health <= 0 ||
+                        !route.Contains(player.ComponentBody.Position) ||
+                        Vector3.DistanceSquared(player.ComponentBody.Position, body.Position) > 48f * 48f) continue;
+                    Scan(player.ComponentBody.Position.XZ, 8f, player, now, ref best, ref bestScore);
+                    if (++checkedPlayers == 8) break;
+                }
             }
-            nearby.Clear();
             if (best == null) return;
             enemy = best;
             unreachable = null;
@@ -148,11 +167,75 @@ namespace SCIEPort.Features.Creatures
             model.InterruptBow();
         }
 
+        private void Scan(Vector2 center, float radius, ComponentPlayer protectedPlayer, double now,
+            ref ComponentCreature best, ref float bestScore)
+        {
+            nearby.Clear();
+            bodies.FindBodiesAroundPoint(center, radius, nearby);
+            foreach (ComponentBody candidateBody in nearby)
+            {
+                var candidate = candidateBody.Entity.FindComponent<ComponentCreature>(false);
+                if (!IsEnemy(candidate) || candidate.ComponentBody != candidateBody
+                    || (candidate == unreachable && now < retryEnemyAt)) continue;
+                Vector3 delta = candidateBody.Position - body.Position;
+                float distance = delta.LengthSquared();
+                bool threateningPlayer = patrol != null &&
+                    candidate.Entity.FindComponent<ComponentChaseBehavior>(false)?.Target is ComponentPlayer victim &&
+                    patrol.Route.Contains(victim.ComponentBody.Position);
+                if (protectedPlayer == null)
+                {
+                    if (distance > radius * radius || (patrol == null && MathUtils.Abs(delta.Y) > 2.5f) ||
+                        !Visible(candidateBody)) continue;
+                }
+                else if (!threateningPlayer || distance > 48f * 48f ||
+                    Vector3.DistanceSquared(candidateBody.Position, protectedPlayer.ComponentBody.Position) > radius * radius)
+                    continue;
+                float score = threateningPlayer ? distance : distance + (patrol == null ? 0 : 48f * 48f);
+                if (score >= bestScore) continue;
+                best = candidate;
+                bestScore = score;
+            }
+            nearby.Clear();
+        }
+
+        internal void ResetPatrol()
+        {
+            EndPursuit();
+            nextStopAt = 0;
+            patrolProgressTime = time.GameTime;
+            lastPatrolPosition = body.Position;
+        }
+
+        private void Patrol(CastleGuardRoute route, double now)
+        {
+            if (now < nextStopAt) return;
+            Point3 stop = route.Stops[patrol.NextStop];
+            if ((body.Position - lastPatrolPosition).LengthSquared() > .20f * .20f)
+            {
+                lastPatrolPosition = body.Position;
+                patrolProgressTime = now;
+            }
+            bool valid = SubsystemCastleGuardRoutes.TryFooting(terrain, stop, out Vector3 feet);
+            bool arrived = valid && (body.Position - feet).LengthSquared() <= .65f * .65f;
+            if (arrived || now - patrolProgressTime > 6)
+            {
+                StopPath();
+                patrol.AdvanceStop();
+                nextRoute = 0;
+                nextStopAt = now + (arrived ? .55 : .25);
+                patrolProgressTime = now;
+                return;
+            }
+            if (valid) Navigate(feet, .67f, .48f, null, now);
+            else StopPath();
+        }
+
         private void Engage(double now)
         {
             ComponentBody target = enemy.ComponentBody;
             Vector3 delta = target.Position - body.Position;
-            bool canStrike = delta.XZ.LengthSquared() <= StrikeRange * StrikeRange
+            float reach = patrol == null ? StrikeRange : 2.7f;
+            bool canStrike = delta.XZ.LengthSquared() <= reach * reach
                 && MathUtils.Abs(delta.Y) <= 1.25f && Visible(target);
             if (canStrike)
             {
@@ -173,7 +256,9 @@ namespace SCIEPort.Features.Creatures
                 if (swingTarget == enemy && canStrike)
                 {
                     ComponentHealth health = enemy.ComponentHealth;
-                    health.Injure(StrikePower / MathUtils.Max(health.AttackResilience, .001f), guard, false, "皇家禁卫军");
+                    float power = patrol == null ? StrikePower : 16f;
+                    health.Injure(power / MathUtils.Max(health.AttackResilience, .001f), guard, false,
+                        patrol == null ? "皇家禁卫军" : "城堡巡逻禁卫军");
                     if (!IsEnemy(enemy))
                     {
                         EndPursuit();
@@ -230,6 +315,8 @@ namespace SCIEPort.Features.Creatures
             windingUp = null;
             nextRoute = 0;
             nextScan = time.GameTime + .30;
+            patrolProgressTime = time.GameTime;
+            lastPatrolPosition = body.Position;
             StopPath();
             returning = true;
         }

@@ -12,7 +12,7 @@ namespace SCIEPort.Features.Creatures
     {
         private const float EnterDistance = 2.5f;
         private const float LeaveDistance = 3.25f;
-        private const double BowDuration = 1.66;
+        private const double BowReleaseDuration = .46;
         private const float DefenseReach = 2.4f;
         private const double BraceDuration = .95;
         private SubsystemPlayers players;
@@ -20,10 +20,12 @@ namespace SCIEPort.Features.Creatures
         private bool greeted;
         private double nextCheck;
         private double bowStarted = double.NegativeInfinity;
+        private double bowReleased = double.NegativeInfinity, nextBowSync, bowExpires;
+        private float releasedWeight;
         private double braceStarted, braceUntil, strikeStarted = double.NegativeInfinity;
         private float gaitPhase, gaitStrength;
         private ComponentRoyalGuardDuty duty;
-        private int torso, head, armLeft, armRight, forearmRight, cape, legLeft, legRight;
+        private int torso, head, armLeft, armRight, forearmRight, cape, legLeft, legRight, spear = -1;
 
         public override void Load(ValuesDictionary values, IdToEntityMap map)
         {
@@ -48,6 +50,7 @@ namespace SCIEPort.Features.Creatures
         public override void SetModel(Model model)
         {
             base.SetModel(model);
+            spear = -1;
             if (model == null) return;
             torso = model.FindBone("Torso").Index;
             head = model.FindBone("Head").Index;
@@ -57,18 +60,28 @@ namespace SCIEPort.Features.Creatures
             cape = model.FindBone("Cape").Index;
             legLeft = model.FindBone("LegL").Index;
             legRight = model.FindBone("LegR").Index;
+            spear = model.FindBone("Spear", false)?.Index ?? -1;
         }
 
         public override void Update(float dt)
         {
             base.Update(dt);
             float speed = m_componentCreature.ComponentBody.Velocity.XZ.Length();
-            if (speed > .2f) InterruptBow();
             gaitPhase = MathUtils.Remainder(gaitPhase + speed * dt * 4.8f, MathUtils.PI * 2f);
             gaitStrength = MathUtils.Lerp(gaitStrength, MathUtils.Saturate(speed / 2.2f), MathUtils.Saturate(12f * dt));
-            if (CommonLib.WorkType == WorkType.Client || m_componentCreature.ComponentHealth.Health <= 0f) return;
+            if (spear >= 0) return;
             double now = m_subsystemTime.GameTime;
-            if (now < braceUntil || duty?.OnPost == false) return;
+            if (CommonLib.WorkType == WorkType.Client)
+            {
+                if (greeted && now >= bowExpires) SetBow(false, now);
+                return;
+            }
+            if (speed > .2f || m_componentCreature.ComponentHealth.Health <= 0f ||
+                now < braceUntil || duty?.OnPost == false)
+            {
+                InterruptBow();
+                return;
+            }
             if (now < nextCheck) return;
             nextCheck = now + .15;
 
@@ -76,10 +89,15 @@ namespace SCIEPort.Features.Creatures
             if (greeted)
             {
                 foreach (ComponentPlayer player in players.ComponentPlayers)
-                    if (Nearby(player, position, LeaveDistance)) return;
-                greeted = false;
+                {
+                    if (!Nearby(player, position, LeaveDistance)) continue;
+                    if (now >= nextBowSync) SyncBow(now);
+                    return;
+                }
+                SetBow(false, now);
+                SyncBow(now);
+                return;
             }
-            if (now - bowStarted < BowDuration) return;
 
             foreach (ComponentPlayer player in players.ComponentPlayers)
             {
@@ -87,10 +105,8 @@ namespace SCIEPort.Features.Creatures
                 Vector3 chest = position + new Vector3(0f, 1.40f, 0f);
                 Vector3 visitor = player.ComponentBody.Position + new Vector3(0f, 1.30f, 0f);
                 if (!ClearLine(chest, visitor)) continue;
-                greeted = true;
-                BeginBow();
-                if (CommonLib.WorkType == WorkType.Server)
-                    CommonLib.Net?.QueuePackage(new RoyalGuardBowPackage { EntityId = Entity.EntityId });
+                SetBow(true, now);
+                SyncBow(now);
                 break;
             }
         }
@@ -127,8 +143,11 @@ namespace SCIEPort.Features.Creatures
 
         internal void InterruptBow()
         {
-            if (m_subsystemTime.GameTime - bowStarted < BowDuration) greeted = false;
+            bool wasGreeting = greeted;
+            greeted = false;
             bowStarted = double.NegativeInfinity;
+            bowReleased = double.NegativeInfinity;
+            if (wasGreeting) SyncBow(m_subsystemTime.GameTime);
         }
 
         internal void BeginStrike()
@@ -138,11 +157,34 @@ namespace SCIEPort.Features.Creatures
             strikeStarted = m_subsystemTime.GameTime;
         }
 
-        internal void BeginBow()
+        internal void ReceiveBow(bool active)
         {
             double now = m_subsystemTime.GameTime;
-            if (now >= braceUntil && now - bowStarted >= BowDuration && m_componentCreature.ComponentHealth.Health > 0f)
-                bowStarted = now;
+            bowExpires = now + 6;
+            SetBow(active && m_componentCreature.ComponentHealth.Health > 0f, now);
+        }
+
+        private void SetBow(bool active, double now)
+        {
+            if (greeted == active) return;
+            if (!active)
+            {
+                releasedWeight = BowWeight(now);
+                bowReleased = now;
+            }
+            greeted = active;
+            bowStarted = active ? now : double.NegativeInfinity;
+        }
+
+        private float BowWeight(double now) => greeted
+            ? Ease((float)((now - bowStarted) / .69))
+            : releasedWeight * (1f - Ease((float)((now - bowReleased) / BowReleaseDuration)));
+
+        private void SyncBow(double now)
+        {
+            nextBowSync = now + 2;
+            if (CommonLib.WorkType == WorkType.Server)
+                CommonLib.Net?.QueuePackage(new RoyalGuardBowPackage { EntityId = Entity.EntityId, IsBowing = greeted });
         }
 
         private static float Ease(float value)
@@ -157,11 +199,10 @@ namespace SCIEPort.Features.Creatures
             if (Model == null) return;
             ComponentBody body = m_componentCreature.ComponentBody;
             double now = m_subsystemTime.GameTime;
-            float t = (float)(now - bowStarted);
             float live = 1f - DeathPhase;
-            float lift = live * Ease(t / .25f) * Ease((1.66f - t) / .30f);
-            float hand = live * Ease((t - .20f) / .27f) * Ease((1.46f - t) / .38f);
-            float bend = live * Ease((t - .23f) / .46f) * Ease((1.51f - t) / .62f);
+            float bend = live * BowWeight(now);
+            float lift = Ease(1.8f * bend);
+            float hand = Ease(1.45f * bend);
             float yaw = body.Rotation.ToYawPitchRoll().X;
             float swingTime = (float)(now - strikeStarted);
             float swing = live * Ease(swingTime / .23f) * Ease((.56f - swingTime) / .30f);
@@ -182,6 +223,13 @@ namespace SCIEPort.Features.Creatures
             SetBoneTransform(legLeft, Matrix.CreateRotationX(step));
             SetBoneTransform(legRight, Matrix.CreateRotationX(-step));
             SetBoneTransform(cape, Matrix.CreateRotationX(.48f * bend - .20f * gaitStrength));
+            if (spear >= 0)
+            {
+                SetBoneTransform(armLeft, Matrix.CreateRotationX(.45f * brace + .36f * swing - .14f * step));
+                SetBoneTransform(armRight, Matrix.CreateRotationX(.82f * swing - .27f * drawBack + .24f * step));
+                SetBoneTransform(forearmRight, Matrix.CreateRotationX(-.30f * swing + .32f * drawBack));
+                SetBoneTransform(spear, Matrix.CreateRotationX(-1.86f * swing - .62f * drawBack - .19f * step));
+            }
         }
     }
 }

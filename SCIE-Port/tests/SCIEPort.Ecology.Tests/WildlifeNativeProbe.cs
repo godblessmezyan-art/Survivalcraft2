@@ -15,7 +15,7 @@ public static class WildlifeNativeProbe
 {
     static int checks;
     static void Check(bool ok, string label) { checks++; if (!ok) throw new Exception("Wildlife: " + label); }
-    public static int Run(XElement xml, Assembly mod, ModelData guardModel, ModelData scorpionModel)
+    public static int Run(XElement xml, Assembly mod, ModelData guardModel, ModelData scorpionModel, ModelData patrolModel)
     {
         var db = XmlDatabaseSerializer.LoadDatabase(xml);
         var gd = new GameDatabase(db);
@@ -62,7 +62,7 @@ public static class WildlifeNativeProbe
         int data=EggBlock.SetIsLaid(EggBlock.SetEggType(0,50),true);
         Check(nativeEgg.GetEggType(data).TemplateName=="SCIEPortChicken" && !EggBlock.GetIsCooked(data),"native laid-egg data roundtrip");
         CheckArthropods(gd, mod);
-        CheckWorldModelCapacity(mod, guardModel, scorpionModel);
+        CheckWorldModelCapacity(mod, guardModel, scorpionModel, patrolModel);
         CheckLargeWildlife(gd, mod);
         CheckRoyalGuard(gd, mod);
         var flags=BindingFlags.Static|BindingFlags.NonPublic;
@@ -83,7 +83,7 @@ public static class WildlifeNativeProbe
 
     sealed class StockModelLoader : ModLoader { }
 
-    static void CheckWorldModelCapacity(Assembly mod, ModelData guardModel, ModelData scorpionModel)
+    static void CheckWorldModelCapacity(Assembly mod, ModelData guardModel, ModelData scorpionModel, ModelData patrolModel)
     {
         const string hook = "GetMaxInstancesCount";
         var stock = new StockModelLoader();
@@ -107,7 +107,7 @@ public static class WildlifeNativeProbe
             "native world renderer obtains the expanded capacity through the loader's registered hook");
 
         shader.Transforms = new ShaderTransforms(capacity);
-        foreach (ModelData model in new[] { guardModel, scorpionModel })
+        foreach (ModelData model in new[] { guardModel, scorpionModel, patrolModel })
         {
             shader.InstancesCount = model.Bones.Count;
             Check(shader.InstancesCount == model.Bones.Count &&
@@ -165,7 +165,7 @@ public static class WildlifeNativeProbe
         const BindingFlags members = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
         var project = (Project)FormatterServices.GetUninitializedObject(typeof(Project));
         typeof(Project).GetField("m_subsystems", members).SetValue(project,
-            new List<Subsystem> { new SubsystemPlayerStats(), bodies, terrain, time });
+            new List<Subsystem> { new SubsystemPlayerStats(), bodies, terrain, time, players });
         Action<ushort, Component[]> addEntity = (id, components) =>
         {
             var entity = (Entity)FormatterServices.GetUninitializedObject(typeof(Entity));
@@ -185,6 +185,7 @@ public static class WildlifeNativeProbe
         addEntity(61, new Component[] { creature, creature.ComponentBody, creature.ComponentHealth, model,
             new ComponentSpawn(), new ComponentCreatureSounds(), new ComponentLocomotion(), path, path.m_componentPilot, duty });
         addEntity(62, new Component[] { animal, animal.ComponentBody, animal.ComponentHealth, chase });
+        addEntity(63, new Component[] { visitor, visitor.ComponentBody, visitor.ComponentHealth });
         creature.Load(values.GetValue<ValuesDictionary>("Creature"), null);
         typeof(SubsystemTerrain).GetProperty("Terrain").SetValue(terrain, new Terrain(), null);
         typeof(ComponentCreatureModel).GetField("m_componentCreature", members).SetValue(model, creature);
@@ -245,10 +246,20 @@ public static class WildlifeNativeProbe
             terrain.Terrain.SetCellValueFast(6, 64, 5, 0);
             tick(5, 2.5f, 0);
             Check(lastBow() == 5, "player arriving triggers bow");
+            var weight = model.GetType().GetMethod("BowWeight", members);
+            var anotherVisitor = new ComponentPlayer { ComponentBody = new ComponentBody
+                { Position = creature.ComponentBody.Position + new Vector3(3f, 0, 0) }, ComponentHealth = new ComponentHealth { Health = 1 } };
+            players.m_componentPlayers.Add(anotherVisitor);
+            tick(7, 4, 0);
+            Check(lastBow() == 5 && (float)weight.Invoke(model, new object[] { 7d }) > .99f,
+                "a remaining visitor keeps the guard bowed beyond the old animation length");
+            players.m_componentPlayers.Remove(anotherVisitor);
             tick(8, 3.1f, 0);
             tick(9, 2, 0);
             Check(lastBow() == 5, "lingering player does not repeat bow");
             tick(10, 3.3f, 0);
+            Check(double.IsNegativeInfinity(lastBow()) && (float)weight.Invoke(model, new object[] { 10.5d }) == 0,
+                "last visitor leaving the outer radius releases the bow");
             Game.NetWork.CommonLib.WorkType = Game.NetWork.WorkType.Server;
             tick(11, 2, 0);
             Check(lastBow() == 11, "host greets on re-entry");
@@ -317,12 +328,83 @@ public static class WildlifeNativeProbe
             tick(18.2, 2, 0);
             Check(lastBow() == 18.2, "guard greets again after returning to its post");
             model.OnEntityRemoved();
+            CheckCastlePatrol(gd, mod, creature, model, animal, terrain, time, members);
         }
         finally
         {
             Game.NetWork.CommonLib.WorkType = role;
             terrain.Terrain.Dispose();
         }
+    }
+
+    static void CheckCastlePatrol(GameDatabase gd, Assembly mod, ComponentCreature guard,
+        ComponentCreatureModel model, ComponentCreature tiger, SubsystemTerrain terrain, SubsystemTime time, BindingFlags members)
+    {
+        const string prefix = "SCIEPort.Features.Creatures.";
+        var template = gd.Database.FindDatabaseObject("SCIEPortCastleGuard", gd.EntityTemplateType, true);
+        var values = new ValuesDictionary();
+        values.PopulateFromDatabaseObject(template);
+        Check(values.GetValue<ValuesDictionary>("RoyalGuardModel").GetValue<string>("ModelName") == "Models/CastleGuard"
+            && values.GetValue<ValuesDictionary>("CastlePatrol").GetValue<string>("Class") == prefix + "ComponentCastleGuard",
+            "patrol template resolves separate equipped model and saved patrol component");
+        var block = mod.GetType(prefix + "CastleGuardSpawnBlock", true);
+        Check((int)block.GetField("Index").GetRawConstantValue() == 863, "patrol spawner keeps its own block ID");
+
+        var routeType = mod.GetType(prefix + "CastleGuardRoute", true);
+        var create = routeType.GetMethod("Create", BindingFlags.Static | BindingFlags.NonPublic);
+        var first = new Point3(3, 62, 3);
+        var last = new Point3(10, 62, 10);
+        var one = new Point3(6, 62, 7);
+        var two = new Point3(8, 62, 8);
+        Func<Point3[], object> routeFor = stops => create.Invoke(null, new object[] { first, last, stops });
+        object route = routeFor(new[] { one, two });
+        Check(route != null && routeFor(new[] { one, one }) == null && routeFor(new[] { first, new Point3(11, 62, 10) }) == null,
+            "patrol accepts a bounded loop and rejects duplicate or out-of-zone stops");
+        terrain.Terrain.SetCellValueFast(one.X, one.Y, one.Z, GraniteBlock.Index);
+        terrain.Terrain.SetCellValueFast(two.X, two.Y, two.Z, GraniteBlock.Index);
+
+        var components = (List<Component>)typeof(Entity).GetField("m_components", members).GetValue(guard.Entity);
+        var old = components.Single(c => c.GetType().Name == "ComponentRoyalGuardDuty");
+        components.Remove(old);
+        var duty = (Component)Activator.CreateInstance(old.GetType());
+        var config = (Component)Activator.CreateInstance(mod.GetType(prefix + "ComponentCastleGuard", true));
+        foreach (Component component in new[] { duty, config })
+        {
+            component.m_entity = guard.Entity;
+            components.Add(component);
+        }
+        duty.Load(new ValuesDictionary(), null);
+        config.Load(new ValuesDictionary(), null);
+        duty.OnEntityAdded();
+        model.GetType().GetField("duty", members).SetValue(model, duty);
+        config.GetType().GetMethod("ReplaceRoute", members).Invoke(config, new[] { route });
+        var path = guard.Entity.FindComponent<ComponentPathfinding>(true);
+        tiger.ComponentHealth.Health = 1;
+        tiger.Category = CreatureCategory.LandPredator;
+        tiger.ComponentBody.Position = new Vector3(11.8f, 63, 7.5f);
+        Action<double> tick = now => { time.m_gameTime = now; ((IUpdateable)duty).Update(.16f); };
+        tick(19);
+        Check(path.Destination.HasValue && Terrain.ToCell(path.Destination.Value.X) == one.X,
+            "patrol walks to first stop and ignores a predator outside its defense area");
+        guard.ComponentBody.Position = path.Destination.Value;
+        tick(19.7);
+        tick(20.3);
+        Check(path.Destination.HasValue && Terrain.ToCell(path.Destination.Value.X) == two.X,
+            "patrol advances to the next waypoint in order");
+        tiger.ComponentBody.Position = new Vector3(9.5f, 63, 7.5f);
+        tick(21.1);
+        tick(21.6);
+        Check(path.Destination == tiger.ComponentBody.Position, "patrol proactively chases an in-zone predator");
+        tiger.ComponentBody.Position = new Vector3(11.8f, 63, 7.5f);
+        tick(22.1);
+        Check(path.Destination.HasValue && Terrain.ToCell(path.Destination.Value.X) == two.X &&
+            tiger.ComponentHealth.Health == 1f, "crossing the defense boundary aborts pursuit and resumes the loop");
+        var saved = new ValuesDictionary();
+        config.Save(saved, null);
+        config.Load(saved, null);
+        Check(saved.GetValue<ValuesDictionary>("Patrol").GetValue<Point3>("Stop1") == two &&
+            (int)config.GetType().GetProperty("NextStop", members).GetValue(config, null) == 1,
+            "route and resume waypoint survive native component save/load");
     }
 
     static void CheckArthropods(GameDatabase gd, Assembly mod)

@@ -45,6 +45,7 @@ $large=@{
     MossbackTurtle=@('Body','Head','Tail','LegL1','LegR1','LegL2','LegR2')
     CloudwingRay=@('Body','WingL','WingR','WingTipL','WingTipR','Tail1','Tail2')
     RoyalGuard=@('Body','Torso','Head','ArmL','ArmR','ForearmR','Cape','LegL','LegR')
+    CastleGuard=@('Body','Torso','Head','ArmL','ArmR','ForearmR','Cape','LegL','LegR','Spear')
 }
 foreach($name in $large.Keys){
     $file=Join-Path $assets ('Models/'+$name+'.dae')
@@ -56,11 +57,12 @@ foreach($name in $large.Keys){
     foreach($bone in $large[$name]){if($model.Bones.Name -notcontains $bone){throw "Missing $name/$bone"}}
     [xml]$dae=Get-Content -LiteralPath $file -Raw -Encoding UTF8
     $triangleCount=($dae.SelectNodes("//*[local-name()='triangles']") | ForEach-Object {[int]$_.count} | Measure-Object -Sum).Sum
-    if($triangleCount -lt 900 -or $triangleCount -gt 2750){throw "Large wildlife triangle budget failed: $name/$triangleCount"}
+    $limit=if($name -eq 'CastleGuard'){3900}else{2750}
+    if($triangleCount -lt 900 -or $triangleCount -gt $limit){throw "Large wildlife triangle budget failed: $name/$triangleCount"}
     Write-Host "Wildlife native import: $name, $requiredBones bones, $triangleCount triangles"
 }
 if($all.ContainsKey(891)){throw 'Large wildlife spawner ID 891 conflicts with native target'}
-if($all.ContainsKey(864)){throw 'Royal guard spawner ID 864 conflicts with native target'}
+if($all.ContainsKey(864) -or $all.ContainsKey(863)){throw 'Guard spawner conflict with native target'}
 foreach($id in 887..889){if($all.ContainsKey($id)){throw "Arthropod block ID $id conflicts with native target"}}
 $rows=@(Import-Csv -LiteralPath (Join-Path $assets 'Blocks/Creatures.csv') -Delimiter ';' -Encoding UTF8)
 foreach($name in $models.Keys){$row=@($rows|Where-Object {$_.'Class Name' -eq ($name+'SpawnBlock')});if($row.Count -ne 1 -or $row[0].DefaultCategory -ne 'SCIEPort.Nature' -or $row[0].Behaviors -ne ('SCIEPort'+$name+'SpawnBehavior')){throw "Creative item mapping failed $name"}}
@@ -73,6 +75,10 @@ $guardSpawner=@($rows|Where-Object {$_.'Class Name' -eq 'RoyalGuardSpawnBlock'})
 if($guardSpawner.Count -ne 1 -or $guardSpawner[0].DefaultCategory -ne 'SCIEPort.Nature' -or
     $guardSpawner[0].Behaviors -ne 'SCIEPortRoyalGuardSpawnBehavior' -or $guardSpawner[0].IsPlaceable -ne 'FALSE' -or
     $guardSpawner[0].DefaultCreativeData -ne '0'){throw 'Royal guard creative entry failed'}
+$patrolSpawner=@($rows|Where-Object {$_.'Class Name' -eq 'CastleGuardSpawnBlock'})
+if($patrolSpawner.Count -ne 1 -or $patrolSpawner[0].DefaultCategory -ne 'SCIEPort.Nature' -or
+    $patrolSpawner[0].Behaviors -ne 'SCIEPortRoyalGuardSpawnBehavior' -or $patrolSpawner[0].IsPlaceable -ne 'FALSE' -or
+    $patrolSpawner[0].DefaultCreativeData -ne '0'){throw 'Castle guard creative entry failed'}
 Add-Type -AssemblyName System.Drawing
 $largeImage=[Drawing.Bitmap]::FromFile((Join-Path $assets 'Textures/LargeWildlife.png'))
 try{
@@ -97,7 +103,7 @@ if($AssemblyPath){
     try{
         $reader=[IO.StreamReader]::new($zip.GetEntry('Assets/Database.xml').Open());try{$xml=[System.Xml.Linq.XElement]::Parse($reader.ReadToEnd())}finally{$reader.Dispose()}
         foreach($xdb in Get-ChildItem (Join-Path $assets 'Database') -Filter *.xdb){$s=$xdb.OpenRead();try{[ModsManager]::CombineDataBase($xml,$s)}finally{$s.Dispose()}}
-        $checks=$result.CompiledAssembly.GetType('WildlifeNativeProbe').GetMethod('Run').Invoke($null,@($xml,$mod,$worldModels['RoyalGuard'],$worldModels['SandScorpion']))
+        $checks=$result.CompiledAssembly.GetType('WildlifeNativeProbe').GetMethod('Run').Invoke($null,@($xml,$mod,$worldModels['RoyalGuard'],$worldModels['SandScorpion'],$worldModels['CastleGuard']))
         Write-Host "Wildlife native database, behavior and world shader capacity checks: $checks"
     }finally{$zip.Dispose();$stream.Dispose()}
 }
@@ -108,7 +114,7 @@ if($Package){
         foreach($name in @($models.Keys) + @($arthropods.Keys) + @($large.Keys)){
             if(-not $zip.GetEntry('Assets/Models/'+$name+'.dae')){throw "Packaged wildlife missing $name"}
         }
-        foreach($entry in @('Assets/Textures/WildlifePalette.png','Assets/Textures/WildArthropods.png','Assets/Database/WildArthropods.xdb','Assets/Textures/LargeWildlife.png','Assets/Database/LargeWildlife.xdb','Assets/Textures/RoyalGuard.png','Assets/Database/RoyalGuard.xdb')){
+        foreach($entry in @('Assets/Textures/WildlifePalette.png','Assets/Textures/WildArthropods.png','Assets/Database/WildArthropods.xdb','Assets/Textures/LargeWildlife.png','Assets/Database/LargeWildlife.xdb','Assets/Textures/RoyalGuard.png','Assets/Database/RoyalGuard.xdb','Assets/Textures/CastleGuard.png')){
             if(-not $zip.GetEntry($entry)){throw "Packaged wildlife missing $entry"}
         }
     }finally{$zip.Dispose()}
