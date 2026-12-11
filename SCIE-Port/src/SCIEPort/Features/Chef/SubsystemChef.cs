@@ -162,8 +162,8 @@ namespace SCIEPort.Features.Chef
             foreach (Point3 side in Sides)
             {
                 Point3 feet = stove + side;
-                if (!CanStand(feet)) continue;
-                Vector3 candidate = Ground(feet);
+                if (!TryWorkFooting(feet, stove.Y, out Vector3 candidate) &&
+                    !TryWorkFooting(feet + new Point3(0, 1, 0), stove.Y, out candidate)) continue;
                 float distance = Vector3.DistanceSquared(origin, candidate);
                 if (!Visible(origin + new Vector3(0f, .9f, 0f), candidate + new Vector3(0f, .9f, 0f)))
                     distance += 32f;
@@ -172,6 +172,19 @@ namespace SCIEPort.Features.Chef
                 position = candidate;
             }
             return !float.IsPositiveInfinity(best);
+        }
+
+        private bool TryWorkFooting(Point3 feet, int stoveY, out Vector3 position)
+        {
+            position = default;
+            if (!CanStand(feet)) return false;
+            Vector3 center = Ground(feet);
+            var hit = SubsystemTerrain.Raycast(center + Vector3.UnitY * .04f, center - Vector3.UnitY,
+                false, true, (value, _) => BlocksManager.Blocks[Terrain.ExtractContents(value)].IsCollidable_(value));
+            if (!hit.HasValue || hit.Value.CellFace.Face != 4 ||
+                hit.Value.CellFace.Point != feet - new Point3(0, 1, 0)) return false;
+            position = hit.Value.HitPoint(.015f);
+            return MathUtils.Abs(position.Y - stoveY) <= .65f;
         }
 
         internal Point3? FindStove(ComponentChef chef)

@@ -42,7 +42,7 @@ namespace SCIEPort.Features.Santa
         internal static void HandleInput(ComponentInput input)
         {
             ComponentPlayer p = input?.m_componentPlayer;
-            if (p == null || p.ComponentGui.ModalPanelWidget != null) return;
+            if (p?.ComponentGui == null || p.ComponentGui.ModalPanelWidget != null) return;
             if (input.m_playerInput.ToggleMount && p.ComponentRider.Mount == null)
             {
                 var mount = p.ComponentRider.FindNearestMount();
@@ -57,8 +57,10 @@ namespace SCIEPort.Features.Santa
             input.m_playerInput.Interact = null;
             input.m_playerInput.Hit = null;
             var service = p.Project.FindSubsystem<SubsystemSantaVisit>(false);
-            if (service?.CanOpen(p, target) == true)
+            if (service?.CanOpen(p, target) == true && p.ComponentMiner.Inventory != null)
                 p.ComponentGui.ModalPanelWidget = new SantaCargoWidget(p, target, service);
+            else if (!target.IsParked)
+                p.ComponentGui.DisplaySmallMessage("雪橇尚未停稳", Color.White, false, false);
         }
 
         private sealed class GiftSlot : InventorySlotWidget, IDragTargetWidget
@@ -78,8 +80,9 @@ namespace SCIEPort.Features.Santa
 
             public override void Update()
             {
-                if (!Input.Click.HasValue) return;
-                var click = Input.Click.Value;
+                var completed = Input.Click ?? Input.SpecialClick;
+                if (!completed.HasValue) return;
+                var click = completed.Value;
                 if (HitTestGlobal(click.Start) != this || HitTestGlobal(click.End) != this) return;
                 Input.Clear();
                 int value = cart.Inventory.GetSlotValue(slot);

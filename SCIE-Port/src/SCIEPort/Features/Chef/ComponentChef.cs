@@ -23,7 +23,7 @@ namespace SCIEPort.Features.Chef
         private Vector3? destination;
         private double nextRoute;
         private double nextSync;
-        private bool seekInitialStove;
+        private double nextStoveSearch;
 
         internal Guid ResidentId { get; private set; }
         internal ComponentBody Body => creature.ComponentBody;
@@ -44,7 +44,7 @@ namespace SCIEPort.Features.Chef
             ResidentId = values.GetValue("ResidentId", Guid.Empty);
             if (ResidentId == Guid.Empty) ResidentId = Guid.NewGuid();
             if (values.GetValue("HasStove", false)) workstation = values.GetValue<Point3>("Stove");
-            seekInitialStove = values.GetValue("SeekInitialStove", true);
+            nextStoveSearch = time.GameTime + random.Float(0f, 1f);
             Pose = (byte)MathUtils.Clamp(values.GetValue("Pose", 0), 0, 2);
             meals.Load(values.GetValue("Work", 0f), values.GetValue("Meals", ""));
             creature.ComponentHealth.Attacked += Retaliate;
@@ -56,7 +56,6 @@ namespace SCIEPort.Features.Chef
             values.SetValue("ResidentId", ResidentId);
             values.SetValue("HasStove", workstation.HasValue);
             if (workstation.HasValue) values.SetValue("Stove", workstation.Value);
-            values.SetValue("SeekInitialStove", seekInitialStove);
             values.SetValue("Pose", (int)Pose);
             meals.Save(out float progress, out string stock);
             values.SetValue("Work", progress);
@@ -83,7 +82,6 @@ namespace SCIEPort.Features.Chef
         {
             if (!Alive || !kitchen.TryClaim(this, workstation, point)) return false;
             workstation = point;
-            seekInitialStove = false;
             nextRoute = 0;
             destination = null;
             return true;
@@ -136,9 +134,16 @@ namespace SCIEPort.Features.Chef
                 return;
             }
 
-            if (seekInitialStove)
+            if (workstation.HasValue && kitchen.IsReady(workstation.Value) && !kitchen.IsStove(workstation.Value))
             {
-                seekInitialStove = false;
+                kitchen.Release(ResidentId, workstation.Value);
+                workstation = null;
+                StopRoute();
+                nextStoveSearch = time.GameTime;
+            }
+            if (!workstation.HasValue && time.GameTime >= nextStoveSearch)
+            {
+                nextStoveSearch = time.GameTime + random.Float(5f, 8f);
                 Point3? closest = kitchen.FindStove(this);
                 if (closest.HasValue) AssignStove(closest.Value);
             }
@@ -157,15 +162,11 @@ namespace SCIEPort.Features.Chef
             }
 
             Point3 stove = workstation.Value;
-            if (kitchen.IsReady(stove) && !kitchen.IsStove(stove))
+            if (kitchen.TryGetWorkPosition(stove, Body.Position, out Vector3 spot))
             {
-                kitchen.Release(ResidentId, stove);
-                workstation = null;
-                StopRoute();
-            }
-            if (workstation.HasValue && kitchen.TryGetWorkPosition(stove, Body.Position, out Vector3 spot))
-            {
-                if (Vector3.DistanceSquared(spot, Body.Position) <= .48f * .48f && Body.StandingOnValue.HasValue)
+                Vector3 offset = spot - Body.Position;
+                if (offset.XZ.LengthSquared() <= .48f * .48f && MathUtils.Abs(offset.Y) <= .22f &&
+                    Body.StandingOnValue.HasValue && Body.ImmersionFactor <= 0f)
                 {
                     StopRoute();
                     Vector3 direction = SubsystemChef.Center(stove) - Body.Position;
@@ -213,6 +214,7 @@ namespace SCIEPort.Features.Chef
         {
             if (destination.HasValue && time.GameTime < nextRoute) return;
             if (path.Destination.HasValue && !path.IsStuck && destination == spot) return;
+            if (path.IsStuck) path.Stop();
             destination = spot;
             nextRoute = time.GameTime + 2;
             path.SetDestination(spot, .63f, .28f, 180, false, false, true, null);

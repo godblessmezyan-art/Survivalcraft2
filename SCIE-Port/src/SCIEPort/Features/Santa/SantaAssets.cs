@@ -5,6 +5,7 @@ using Engine;
 using Engine.Graphics;
 using Game;
 using SCIEPort.Features.Chef;
+using SCIEPort.Features.Inventory;
 using SCIEPort.Features.MountainShelter;
 using SCIEPort.Features.OffroadVehicles;
 
@@ -13,11 +14,20 @@ namespace SCIEPort.Features.Santa
     public sealed class SantaEggBlock : FlatBlock
     {
         public const int Index = 825;
+        private Texture2D icon;
+
+        public override void Initialize()
+        {
+            if (icon == null) icon = BlockTextureAtlas.Load("Textures/SantaEgg");
+            base.Initialize();
+        }
+
+        public override int GetTextureSlotCount(int value) => 1;
+        public override int GetFaceTextureSlot(int face, int value) => 0;
 
         public override void DrawBlock(PrimitivesRenderer3D renderer, int value, Color color, float size,
             ref Matrix matrix, DrawBlockEnvironmentData environment)
-            => BlocksManager.DrawFlatBlock(renderer, value, size, ref matrix,
-                ContentManager.Get<Texture2D>("Textures/SantaEgg"), color, false, environment);
+            => BlocksManager.DrawFlatBlock(renderer, value, size, ref matrix, icon, color, false, environment);
     }
 
     internal static class SantaGifts

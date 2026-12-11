@@ -69,6 +69,7 @@ foreach ($id in 820..824) {
 }
 $blocks = [Game.BlocksManager]::Blocks
 $air = [Game.AirBlock]::new()
+$air.IsCollidable = $false
 for ($i = 0; $i -lt $blocks.Length; $i++) { $blocks[$i] = $air }
 $wanted = @('DiamondChunkBlock', 'RawFishBlock', 'RawBirdBlock', 'DoughBlock', 'ShellLimestoneBlock',
     'BandedGlacierIceBlock', 'LayeredKarstBlock', 'SaltCrystalItemBlock', 'WildMushroomBlock', 'AppleBlock',
@@ -155,6 +156,109 @@ if ($count.GetValue($stock) -ne 4) { throw 'Full stock incorrectly continued coo
 [void]$run.Invoke($stock, @([float]1, $menu))
 if ($count.GetValue($stock) -ne 5) { throw 'Did not resume when there was room.' }
 
+# Run the real chef component through selection, assignment and cooking over native collision geometry.
+$flags = [Reflection.BindingFlags]'Instance,Public,NonPublic'
+$terrain = [Runtime.Serialization.FormatterServices]::GetUninitializedObject([Game.SubsystemTerrain])
+$memory = [Game.Terrain]::new()
+[Game.SubsystemTerrain].GetProperty('Terrain').SetValue($terrain, $memory)
+$kitchen = [Activator]::CreateInstance($mod.GetType('SCIEPort.Features.Chef.SubsystemChef', $true))
+[Game.SubsystemBlockBehavior].GetProperty('SubsystemTerrain', $flags).SetValue($kitchen, $terrain)
+$clock = [Game.SubsystemTime]::new()
+$world = [Runtime.Serialization.FormatterServices]::GetUninitializedObject([Game.WorldSettings])
+$world.TimeOfDayMode = [Game.TimeOfDayMode]::Day
+$info = [Game.SubsystemGameInfo]::new()
+$info.WorldSettings = $world
+$daylight = [Game.SubsystemTimeOfDay]::new()
+$daylight.m_subsystemGameInfo = $info
+$project = [Runtime.Serialization.FormatterServices]::GetUninitializedObject([GameEntitySystem.Project])
+$subsystems = [Collections.Generic.List[GameEntitySystem.Subsystem]]::new()
+foreach ($s in @($kitchen, $terrain, $clock, $daylight)) { $subsystems.Add($s) }
+[GameEntitySystem.Project].GetField('m_subsystems', $flags).SetValue($project, $subsystems)
+$resident = [Activator]::CreateInstance($mod.GetType('SCIEPort.Features.Chef.ComponentChef', $true))
+$creature = [Game.ComponentCreature]::new()
+$creature.ComponentHealth = [Game.ComponentHealth]::new()
+$creature.ComponentHealth.Health = 1
+$creature.ComponentLocomotion = [Game.ComponentLocomotion]::new()
+$creature.ComponentBody = [Game.ComponentBody]::new()
+$creature.ComponentBody.Position = [Engine.Vector3]::new(7.5, 62.515, 8.5)
+$creature.ComponentBody.Rotation = [Engine.Quaternion]::Identity
+$creature.ComponentBody.StandingOnValue = [Game.StoneSlabBlock]::Index
+$creature.ComponentCreatureModel = [Game.ComponentCreatureModel]::new()
+$path = [Game.ComponentPathfinding]::new()
+$path.m_componentPilot = [Game.ComponentPilot]::new()
+$selector = [Game.ComponentBehaviorSelector]::new()
+$entity = [Runtime.Serialization.FormatterServices]::GetUninitializedObject([GameEntitySystem.Entity])
+[GameEntitySystem.Entity].GetField('m_project', $flags).SetValue($entity, $project)
+[GameEntitySystem.Entity].GetField('m_isAddedToProject', $flags).SetValue($entity, $true)
+$components = [Collections.Generic.List[GameEntitySystem.Component]]::new()
+foreach ($c in @($resident, $creature, $creature.ComponentBody, $creature.ComponentHealth, $creature.ComponentLocomotion,
+    $creature.ComponentCreatureModel, $path, [Game.ComponentChaseBehavior]::new(), $selector)) {
+    $c.m_entity = $entity
+    $components.Add($c)
+}
+[GameEntitySystem.Entity].GetField('m_components', $flags).SetValue($entity, $components)
+$legacy = [TemplatesDatabase.ValuesDictionary]::new()
+$legacy.SetValue('SeekInitialStove', $false)
+$role = [Game.NetWork.CommonLib]::WorkType
+try {
+    [Game.NetWork.CommonLib]::WorkType = [Game.NetWork.WorkType]::Local
+    $memory.AllocateChunk(0, 0).State = [Game.TerrainChunkState]::Valid
+    $slab = [Game.StoneSlabBlock]::new()
+    $slab.IsCollidable = $true
+    $slab.m_collisionBoxes[0] = [Engine.BoundingBox[]]@([Engine.BoundingBox]::new(
+        [Engine.Vector3]::Zero, [Engine.Vector3]::new(1, .5, 1)))
+    $blocks[[Game.StoneSlabBlock]::Index] = $slab
+    foreach ($block in @([Game.FurnaceBlock]::new(), [Game.LitFurnaceBlock]::new())) {
+        $block.IsCollidable = $true
+        $index = $block.GetType().GetField('Index', [Reflection.BindingFlags]'Public,Static,DeclaredOnly').GetRawConstantValue()
+        $blocks[$index] = $block
+    }
+    for ($x = 6; $x -le 11; $x++) {
+        for ($z = 6; $z -le 10; $z++) { $memory.SetCellValueFast($x, 62, $z, [Game.StoneSlabBlock]::Index) }
+    }
+    $resident.Load($legacy, $null)
+    $selector.Load([TemplatesDatabase.ValuesDictionary]::new(), $null)
+    $selector.Update(.05)
+    $clock.m_gameTime = 2
+    $resident.Update(.05)
+    $memory.SetCellValueFast(8, 63, 8, [Game.FurnaceBlock]::Index)
+    $clock.m_gameTime = 12
+    $resident.Update(30)
+    $saved = [TemplatesDatabase.ValuesDictionary]::new()
+    $resident.Save($saved, $null)
+    if ($saved['Work'] -ne 30 -or $saved['Stove'] -ne [Engine.Point3]::new(8, 63, 8)) {
+        throw "Chef did not rediscover a stove or start cooking on a bottom slab. Stove = $($saved['Stove']), work = $($saved['Work'])."
+    }
+    $memory.SetCellValueFast(8, 63, 8, [Game.LitFurnaceBlock]::Index)
+    $world.TimeOfDayMode = [Game.TimeOfDayMode]::Night
+    $resident.Update(30)
+    $resident.Save($saved, $null)
+    if ($saved['Work'] -ne 30 -or $saved['Meals'] -ne '') { throw 'Chef cooked during the night.' }
+    $world.TimeOfDayMode = [Game.TimeOfDayMode]::Day
+    $clock.m_gameTime = 45
+    $resident.Update(30)
+    $resident.Save($saved, $null)
+    if ($saved['Work'] -ne 0 -or $saved['Meals'] -notmatch '^[0-2]$') {
+        throw 'Chef did not resume and finish a meal after the stove was lit and daylight returned.'
+    }
+    $memory.SetCellValueFast(8, 63, 8, [Game.AirBlock]::Index)
+    $memory.SetCellValueFast(6, 63, 8, [Game.FurnaceBlock]::Index)
+    $clock.m_gameTime = 50
+    $resident.Update(1)
+    $resident.Save($saved, $null)
+    if ($saved['Stove'] -ne [Engine.Point3]::new(6, 63, 8) -or $saved['Work'] -ne 1) {
+        throw 'Chef did not release a removed stove and continue at the replacement.'
+    }
+    [Game.NetWork.CommonLib]::WorkType = [Game.NetWork.WorkType]::Client
+    $resident.Update(60)
+    $resident.Save($saved, $null)
+    if ($saved['Work'] -ne 1 -or $saved['Meals'].Length -ne 1) { throw 'Client mutated the chef work queue.' }
+} finally {
+    [Game.NetWork.CommonLib]::WorkType = $role
+    $resident.Dispose()
+    $memory.Dispose()
+}
+
 if ($Package) {
     $zip = [IO.Compression.ZipFile]::OpenRead([IO.Path]::GetFullPath($Package))
     try {
@@ -163,4 +267,4 @@ if ($Package) {
         }
     } finally { $zip.Dispose() }
 }
-Write-Host 'Chef native DB, six model bones, four crafting recipes, immortal meal items, hidden material, and saved work/stock passed.'
+Write-Host 'Chef native database, recipes, slab work cycle, old-save recovery, nighttime pause and replacement stove passed.'

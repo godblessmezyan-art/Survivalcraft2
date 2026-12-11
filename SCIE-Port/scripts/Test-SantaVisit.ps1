@@ -132,6 +132,54 @@ if ($second.GetSlotCount(0) -ne 2 -or $inventory.GetSlotCount(0) -ne 0) {
 
 $block = $mod.GetType('SCIEPort.Features.Santa.SantaEggBlock', $true)
 $id = $block.GetField('Index').GetRawConstantValue()
+$egg = [Activator]::CreateInstance($block)
+$egg.BlockIndex = $id
+$value = [Game.Terrain]::MakeBlockValue($id)
+if ($egg.GetTextureSlotCount($value) -ne 1 -or $egg.GetFaceTextureSlot(-1, $value) -ne 0) {
+    throw 'Santa egg must draw the full standalone PNG, not a tile of a block atlas.'
+}
+$eggFile = [IO.File]::OpenRead((Join-Path $assets 'Textures/SantaEgg.png'))
+try { $eggImage = [Engine.Media.Image]::Load($eggFile) } finally { $eggFile.Dispose() }
+if ($eggImage.Width -ne 64 -or $eggImage.Height -ne 64 -or $eggImage.GetPixel(32, 32).A -eq 0) {
+    throw 'Santa egg PNG has lost its visible center.'
+}
+
+$terrain = [Runtime.Serialization.FormatterServices]::GetUninitializedObject([Game.SubsystemTerrain])
+$map = [Game.Terrain]::new()
+[Game.SubsystemTerrain].GetProperty('Terrain').SetValue($terrain, $map)
+$visit = [Activator]::CreateInstance($mod.GetType('SCIEPort.Features.Santa.SubsystemSantaVisit', $true))
+$visit.GetType().GetField('terrain', $member).SetValue($visit, $terrain)
+$visit.GetType().GetField('bodies', $member).SetValue($visit, [Game.SubsystemBodies]::new())
+$tryLanding = $visit.GetType().GetMethod('TryLanding', $member)
+$checkFlight = $visit.GetType().GetMethod('FlightClear', $member)
+$air = [Game.AirBlock]::new()
+$air.IsCollidable = $false
+[Game.BlocksManager]::Blocks[[Game.AirBlock]::Index] = $air
+[Game.BlocksManager]::Blocks[[Game.GraniteBlock]::Index] = [Game.GraniteBlock]::new()
+try {
+    for ($z = -2; $z -le 2; $z++) { $map.AllocateChunk(0, $z).State = [Game.TerrainChunkState]::Valid }
+    for ($x = 5; $x -le 11; $x++) {
+        for ($z = 6; $z -le 10; $z++) {
+            $map.SetCellValueFast($x, 62, $z, [Game.GraniteBlock]::Index)
+        }
+    }
+    [object[]]$landingArgs = @([Engine.Point3]::new(8, 62, 8), [Engine.Vector3]::Zero)
+    if (!$tryLanding.Invoke($visit, $landingArgs) -or [Math]::Abs($landingArgs[1].Y - 63.045) -gt .001 -or
+        !$checkFlight.Invoke($visit, @($landingArgs[1], [Engine.Vector3]::UnitZ))) {
+        throw 'Flat ground does not admit the original route and manual placement.'
+    }
+    for ($x = 5; $x -le 11; $x++) {
+        for ($z = 6; $z -le 10; $z++) {
+            $map.SetCellValueFast($x, 66, $z, [Game.GraniteBlock]::Index)
+        }
+    }
+    if (!$tryLanding.Invoke($visit, $landingArgs) -or $checkFlight.Invoke($visit, @($landingArgs[1], [Engine.Vector3]::UnitZ))) {
+        throw 'Under a roof, manual placement should use the clicked floor and airborne travel should be blocked.'
+    }
+    $map.SetCellValueFast(8, 64, 8, [Game.GraniteBlock]::Index)
+    if ($tryLanding.Invoke($visit, $landingArgs)) { throw 'Manual placement would intersect a solid block.' }
+} finally { $map.Dispose() }
+
 foreach ($type in @($game.GetTypes()) + @($mod.GetTypes())) {
     if (!$type.IsSubclassOf([Game.Block]) -or $type -eq $block) { continue }
     $index = $type.GetField('Index', [Reflection.BindingFlags]'Public,Static,DeclaredOnly')
@@ -172,4 +220,4 @@ if ($Package) {
         }
     } finally { $archive.Dispose() }
 }
-Write-Host "Santa native probe passed: merged templates, 6/1 bones, bell PCM, bounded flight, egg 825, packet 224, 1000 prize draws ($jackpots jackpots), guarded stock and lossless shared inventory transfer."
+Write-Host "Santa native probe passed: merged templates, full egg texture, manual landing under roof, bounded flight, packet 224, 1000 prize draws ($jackpots jackpots) and guarded stock."

@@ -69,12 +69,20 @@ namespace SCIEPort.Features.Santa
             if (Terrain.ExtractContents(miner.ActiveBlockValue) != SantaEggBlock.Index) return false;
             ComponentPlayer player = miner.ComponentPlayer;
             if (!IsAuthority || player == null || player.ComponentHealth.Health <= 0f ||
-                info.WorldSettings.GameMode != GameMode.Creative || Cargo != null) return true;
+                info.WorldSettings.GameMode != GameMode.Creative) return true;
+            if (Cargo != null)
+            {
+                player.ComponentGui?.DisplaySmallMessage("已有雪橇", Color.White, false, false);
+                return true;
+            }
             TerrainRaycastResult? hit = miner.Raycast<TerrainRaycastResult>(ray, RaycastMode.Digging);
-            if (!hit.HasValue || hit.Value.CellFace.Face != 4) return true;
-            Point3 ground = hit.Value.CellFace.Point;
-            if (!TryVisit(ground.X, ground.Z, false))
-                player.ComponentGui.DisplaySmallMessage("雪橇需要开阔地", Color.White, false, false);
+            if (!hit.HasValue || hit.Value.CellFace.Face != 4 ||
+                !TryLanding(hit.Value.CellFace.Point, out Vector3 landing))
+            {
+                player.ComponentGui?.DisplaySmallMessage("雪橇需要平坦空地", Color.White, false, false);
+                return true;
+            }
+            StartVisit(landing, ray.Direction.Z >= 0f ? Vector3.UnitZ : -Vector3.UnitZ, false);
             return true;
         }
 
@@ -118,47 +126,63 @@ namespace SCIEPort.Features.Santa
                 float radius = random.Next(16, 38);
                 int x = Terrain.ToCell(center.X + radius * MathUtils.Cos(angle));
                 int z = Terrain.ToCell(center.Z + radius * MathUtils.Sin(angle));
-                if (TryVisit(x, z, true)) return;
+                if (TryNaturalVisit(x, z)) return;
             }
         }
 
-        private bool TryVisit(int x, int z, bool natural)
+        private bool TryNaturalVisit(int x, int z)
         {
             if (Cargo != null || !Loaded(x, z)) return false;
             Terrain map = terrain.Terrain;
             int top = map.GetTopHeight(x, z);
-            if (top <= 4 || top >= 239) return false;
-            if (natural && (map.GetCellContents(x, top, z) != SnowBlock.Index ||
-                seasons.Season != Season.Winter && map.GetTemperature(x, z) > 4)) return false;
+            if (top <= 4 || top >= 239 || map.GetCellContents(x, top, z) != SnowBlock.Index ||
+                seasons.Season != Season.Winter && map.GetTemperature(x, z) > 4) return false;
             var upper = new Vector3(x + .5f, top + 1.05f, z + .5f);
-            TerrainRaycastResult? hit = terrain.Raycast(upper, upper - Vector3.UnitY * 2f, false, true,
-                (v, _) => IsSolid(v));
+            var hit = terrain.Raycast(upper, upper - Vector3.UnitY * 2f, false, true, (v, _) => IsSolid(v));
             if (!hit.HasValue) return false;
             Vector3 landing = hit.Value.HitPoint(.045f);
-            if (!LandingClear(landing)) return false;
+            if (!LandingClear(landing, true)) return false;
             Vector3 forward = random.Next(2) == 0 ? Vector3.UnitZ : -Vector3.UnitZ;
             if (!FlightClear(landing, forward)) return false;
+            StartVisit(landing, forward, true);
+            return true;
+        }
 
+        private bool TryLanding(Point3 ground, out Vector3 landing)
+        {
+            landing = default;
+            if (ground.Y < 1 || ground.Y > 250 || !Loaded(ground.X, ground.Z)) return false;
+            Vector3 center = new Vector3(ground) + new Vector3(.5f, 0f, .5f);
+            var hit = terrain.Raycast(center + Vector3.UnitY * 1.05f, center, false, true, (v, _) => IsSolid(v));
+            if (!hit.HasValue || hit.Value.CellFace.Point != ground || hit.Value.CellFace.Face != 4) return false;
+            landing = hit.Value.HitPoint(.045f);
+            return LandingClear(landing, false);
+        }
+
+        private void StartVisit(Vector3 landing, Vector3 forward, bool flyIn)
+        {
             Entity sleighEntity = DatabaseManager.CreateEntity(Project, SleighTemplate, true);
             Entity santaEntity = DatabaseManager.CreateEntity(Project, GuestTemplate, true);
             var cart = sleighEntity.FindComponent<ComponentWinterSleigh>(true);
             var santa = santaEntity.FindComponent<ComponentSantaGuest>(true);
             cart.Landing = landing;
             cart.Forward = forward;
-            cart.Stage = ComponentWinterSleigh.Approaching;
+            cart.Stage = flyIn ? ComponentWinterSleigh.Approaching : ComponentWinterSleigh.Parked;
             cart.StageStarted = info.TotalElapsedGameTime;
-            cart.Body.Position = cart.PositionAt(0f, false);
+            cart.Body.Position = flyIn ? cart.PositionAt(0f, false) : landing;
             cart.Body.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, forward.Z > 0f ? MathUtils.PI : 0f);
-            santa.Body.Position = cart.Body.Position + Vector3.Transform(cart.Mount.MountOffset, cart.Body.Rotation);
+            santa.Body.Position = flyIn
+                ? cart.Body.Position + Vector3.Transform(cart.Mount.MountOffset, cart.Body.Rotation)
+                : cart.CampSpot;
             santa.Body.Rotation = cart.Body.Rotation;
             cart.Inventory.Seed(random);
             santa.Equip(random.Next(2) == 0);
             Project.AddEntity(sleighEntity);
             Project.AddEntity(santaEntity);
-            Mount(santa.Rider, cart.Mount);
+            if (flyIn) Mount(santa.Rider, cart.Mount);
             cart.Present(SantaVisitPackage.Arrive);
             SendPresentation(sleighEntity, SantaVisitPackage.Arrive);
-            return true;
+            if (!flyIn) Park(cart, cart.StageStarted);
         }
 
         private void AdvanceVisit(ComponentWinterSleigh cart, double now)
@@ -287,10 +311,11 @@ namespace SCIEPort.Features.Santa
             return pending;
         }
 
-        private bool LandingClear(Vector3 position)
+        private bool LandingClear(Vector3 position, bool flyIn)
         {
             if (!ClearBody(position)) return false;
-            for (int dx = -3; dx <= 3; dx++)
+            // Checked floor extends past the cart on its east side for the guest's camp spot.
+            for (int dx = flyIn ? -3 : -1; dx <= 3; dx++)
             for (int dz = -2; dz <= 2; dz++)
             {
                 Vector3 floor = position + new Vector3(dx, 0f, dz);
@@ -299,11 +324,17 @@ namespace SCIEPort.Features.Santa
                 for (int y = 0; y <= 1; y++)
                     if (!Open(Terrain.ToCell(floor.X), Terrain.ToCell(floor.Y + .87f) + y, Terrain.ToCell(floor.Z))) return false;
             }
+            int head = Terrain.ToCell(position.Y + 2.05f);
+            int campZ = Terrain.ToCell(position.Z);
+            if (!Open(Terrain.ToCell(position.X + 1.85f), head, campZ) ||
+                !Open(Terrain.ToCell(position.X + 2.75f), head, campZ)) return false;
             nearby.Clear();
             bodies.FindBodiesAroundPoint(position.XZ, 4f, nearby);
             var bounds = new BoundingBox(position - new Vector3(1.1f, 0f, 2f), position + new Vector3(1.1f, 2.2f, 2f));
+            var camp = new BoundingBox(position + new Vector3(1.85f, 0f, -.35f),
+                position + new Vector3(2.75f, 2.06f, .35f));
             foreach (ComponentBody body in nearby)
-                if (body.BoundingBox.Intersection(bounds)) return false;
+                if (body.BoundingBox.Intersection(bounds) || body.BoundingBox.Intersection(camp)) return false;
             return true;
         }
 
