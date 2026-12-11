@@ -41,3 +41,6 @@ SCIE-Port/src/SCIEPort/Assets/Blocks/AzureArchitecture.csv text eol=lf
 SCIE-Port/src/SCIEPort/Assets/Models/T34Tank.dae text eol=lf
 SCIE-Port/src/SCIEPort/Assets/Models/CastleGuard.dae text eol=lf
 SCIE-Port/src/SCIEPort/Assets/Models/RoyalArcher.dae text eol=lf
+# Preserve the documented Santa and sleigh asset hashes on Windows checkouts.
+SCIE-Port/src/SCIEPort/Assets/Models/WinterSanta.dae text eol=lf
+SCIE-Port/src/SCIEPort/Assets/Models/WinterSleigh.dae text eol=lf

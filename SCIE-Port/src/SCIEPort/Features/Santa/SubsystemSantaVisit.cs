@@ -1,0 +1,384 @@
+#pragma warning disable CS1591
+using System;
+using System.Collections.Generic;
+using Engine;
+using Game;
+using Game.NetWork;
+using GameEntitySystem;
+using TemplatesDatabase;
+
+namespace SCIEPort.Features.Santa
+{
+    public sealed class SubsystemSantaVisit : SubsystemBlockBehavior, IUpdateable
+    {
+        internal const string GuestTemplate = "SCIEPortWinterSanta", SleighTemplate = "SCIEPortWinterSleigh";
+        private const float GiftReach = 6.5f;
+        private readonly System.Random random = new System.Random();
+        private readonly Queue<(Client Client, ComponentPlayer Player, SantaVisitPackage Request)> requests =
+            new Queue<(Client, ComponentPlayer, SantaVisitPackage)>();
+        private readonly HashSet<ComponentPlayer> queued = new HashSet<ComponentPlayer>();
+        private readonly DynamicArray<ComponentBody> nearby = new DynamicArray<ComponentBody>();
+        private SubsystemTerrain terrain;
+        private SubsystemBodies bodies;
+        private SubsystemGameInfo info;
+        private SubsystemSeasons seasons;
+        private SubsystemPlayers players;
+        private ComponentSantaGuest guest;
+        private double nextVisit, nextSearch;
+
+        internal static bool IsAuthority => CommonLib.WorkType != WorkType.Client;
+        internal ComponentWinterSleigh Cargo { get; private set; }
+        public override int[] HandledBlocks => new[] { SantaEggBlock.Index };
+        public UpdateOrder UpdateOrder => UpdateOrder.Default;
+
+        public override void Load(ValuesDictionary values)
+        {
+            base.Load(values);
+            terrain = Project.FindSubsystem<SubsystemTerrain>(true);
+            bodies = Project.FindSubsystem<SubsystemBodies>(true);
+            info = Project.FindSubsystem<SubsystemGameInfo>(true);
+            seasons = Project.FindSubsystem<SubsystemSeasons>(true);
+            players = Project.FindSubsystem<SubsystemPlayers>(true);
+            nextVisit = values.GetValue("NextVisit", 0d);
+        }
+
+        public override void Save(ValuesDictionary values)
+        {
+            base.Save(values);
+            values.SetValue("NextVisit", nextVisit);
+        }
+
+        public override void OnEntityAdded(Entity entity)
+        {
+            base.OnEntityAdded(entity);
+            var cart = entity.FindComponent<ComponentWinterSleigh>(false);
+            if (cart != null) Cargo = cart;
+            var visitor = entity.FindComponent<ComponentSantaGuest>(false);
+            if (visitor != null) guest = visitor;
+        }
+
+        public override void OnEntityRemoved(Entity entity)
+        {
+            if (Cargo?.Entity == entity) Cargo = null;
+            if (guest?.Entity == entity) guest = null;
+            base.OnEntityRemoved(entity);
+        }
+
+        public override bool OnUse(Ray3 ray, ComponentMiner miner)
+        {
+            if (Terrain.ExtractContents(miner.ActiveBlockValue) != SantaEggBlock.Index) return false;
+            ComponentPlayer player = miner.ComponentPlayer;
+            if (!IsAuthority || player == null || player.ComponentHealth.Health <= 0f ||
+                info.WorldSettings.GameMode != GameMode.Creative || Cargo != null) return true;
+            TerrainRaycastResult? hit = miner.Raycast<TerrainRaycastResult>(ray, RaycastMode.Digging);
+            if (!hit.HasValue || hit.Value.CellFace.Face != 4) return true;
+            Point3 ground = hit.Value.CellFace.Point;
+            if (!TryVisit(ground.X, ground.Z, false))
+                player.ComponentGui.DisplaySmallMessage("雪橇需要开阔地", Color.White, false, false);
+            return true;
+        }
+
+        public void Update(float dt)
+        {
+            if (!IsAuthority) return;
+            double now = info.TotalElapsedGameTime;
+            if (Cargo == null)
+            {
+                if (guest != null && guest.IsAddedToProject) Project.RemoveEntity(guest.Entity, true);
+                Search(now);
+            }
+            else AdvanceVisit(Cargo, now);
+            for (int i = 0; i < 12; i++)
+            {
+                (Client Client, ComponentPlayer Player, SantaVisitPackage Request) entry;
+                lock (requests)
+                {
+                    if (requests.Count == 0) break;
+                    entry = requests.Dequeue();
+                    queued.Remove(entry.Player);
+                }
+                if (ReferenceEquals(entry.Client.PlayerData?.ComponentPlayer, entry.Player) &&
+                    Cargo?.Entity.EntityId == entry.Request.EntityId)
+                    Collect(entry.Player, Cargo, entry.Request.Slot, entry.Request.ExpectedValue, entry.Client);
+            }
+        }
+
+        private void Search(double now)
+        {
+            if (now < nextVisit || now < nextSearch) return;
+            nextSearch = now + 20d;
+            bool winter = seasons.Season == Season.Winter;
+            if (random.NextDouble() >= (winter ? .15 : .02) || players.ComponentPlayers.Count == 0) return;
+            ComponentPlayer player = players.ComponentPlayers[random.Next(players.ComponentPlayers.Count)];
+            if (player.ComponentHealth.Health <= 0f || player.ComponentBody.ImmersionFactor > .5f) return;
+            Vector3 center = player.ComponentBody.Position;
+            for (int i = 0; i < 12; i++)
+            {
+                float angle = (float)(random.NextDouble() * 2d * Math.PI);
+                float radius = random.Next(16, 38);
+                int x = Terrain.ToCell(center.X + radius * MathUtils.Cos(angle));
+                int z = Terrain.ToCell(center.Z + radius * MathUtils.Sin(angle));
+                if (TryVisit(x, z, true)) return;
+            }
+        }
+
+        private bool TryVisit(int x, int z, bool natural)
+        {
+            if (Cargo != null || !Loaded(x, z)) return false;
+            Terrain map = terrain.Terrain;
+            int top = map.GetTopHeight(x, z);
+            if (top <= 4 || top >= 239) return false;
+            if (natural && (map.GetCellContents(x, top, z) != SnowBlock.Index ||
+                seasons.Season != Season.Winter && map.GetTemperature(x, z) > 4)) return false;
+            var upper = new Vector3(x + .5f, top + 1.05f, z + .5f);
+            TerrainRaycastResult? hit = terrain.Raycast(upper, upper - Vector3.UnitY * 2f, false, true,
+                (v, _) => IsSolid(v));
+            if (!hit.HasValue) return false;
+            Vector3 landing = hit.Value.HitPoint(.045f);
+            if (!LandingClear(landing)) return false;
+            Vector3 forward = random.Next(2) == 0 ? Vector3.UnitZ : -Vector3.UnitZ;
+            if (!FlightClear(landing, forward)) return false;
+
+            Entity sleighEntity = DatabaseManager.CreateEntity(Project, SleighTemplate, true);
+            Entity santaEntity = DatabaseManager.CreateEntity(Project, GuestTemplate, true);
+            var cart = sleighEntity.FindComponent<ComponentWinterSleigh>(true);
+            var santa = santaEntity.FindComponent<ComponentSantaGuest>(true);
+            cart.Landing = landing;
+            cart.Forward = forward;
+            cart.Stage = ComponentWinterSleigh.Approaching;
+            cart.StageStarted = info.TotalElapsedGameTime;
+            cart.Body.Position = cart.PositionAt(0f, false);
+            cart.Body.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, forward.Z > 0f ? MathUtils.PI : 0f);
+            santa.Body.Position = cart.Body.Position + Vector3.Transform(cart.Mount.MountOffset, cart.Body.Rotation);
+            santa.Body.Rotation = cart.Body.Rotation;
+            cart.Inventory.Seed(random);
+            santa.Equip(random.Next(2) == 0);
+            Project.AddEntity(sleighEntity);
+            Project.AddEntity(santaEntity);
+            Mount(santa.Rider, cart.Mount);
+            cart.Present(SantaVisitPackage.Arrive);
+            SendPresentation(sleighEntity, SantaVisitPackage.Arrive);
+            return true;
+        }
+
+        private void AdvanceVisit(ComponentWinterSleigh cart, double now)
+        {
+            float elapsed = (float)(now - cart.StageStarted);
+            if (cart.Stage == ComponentWinterSleigh.Approaching || cart.Stage == ComponentWinterSleigh.Departing)
+            {
+                bool leaving = cart.Stage == ComponentWinterSleigh.Departing;
+                if (HasPlayerPassenger(cart))
+                {
+                    // A native mount request can arrive during the same update as liftoff.
+                    // Finish dismounting that passenger at the landing point.
+                    cart.Body.Position = cart.Landing;
+                    cart.Body.Velocity = Vector3.Zero;
+                    if (!leaving)
+                    {
+                        Park(cart, now);
+                        return;
+                    }
+                    cart.Stage = ComponentWinterSleigh.Boarding;
+                    cart.StageStarted = now;
+                    DismountPassengers(cart, false);
+                    return;
+                }
+                float fraction = MathUtils.Saturate(elapsed / ComponentWinterSleigh.FlightSeconds);
+                Vector3 next = cart.PositionAt(fraction, leaving);
+                if (!ClearBody(next) || fraction >= 1f && leaving)
+                {
+                    EndVisit(cart, now);
+                    return;
+                }
+                cart.Body.Velocity = Vector3.Zero;
+                cart.Body.Position = next;
+                if (guest?.Alive == true && guest.Rider.Mount == null &&
+                    Vector3.DistanceSquared(guest.Body.Position, next) <= 7f)
+                    Mount(guest.Rider, cart.Mount);
+                if (fraction < 1f) return;
+                Park(cart, now);
+                return;
+            }
+
+            cart.Body.Position = cart.Landing;
+            cart.Body.Velocity = Vector3.Zero;
+            if (cart.Stage == ComponentWinterSleigh.Parked)
+            {
+                if (guest?.Rider.Mount == cart.Mount) Dismount(guest.Rider);
+                DismountPassengers(cart, true);
+                if (elapsed < ComponentWinterSleigh.VisitSeconds) return;
+                cart.Stage = ComponentWinterSleigh.Boarding;
+                cart.StageStarted = now;
+                cart.Present(SantaVisitPackage.Depart);
+                SendPresentation(cart.Entity, SantaVisitPackage.Depart);
+                return;
+            }
+            if (DismountPassengers(cart, false)) return;
+            if (elapsed < 1.1f) return;
+            if (guest?.Alive == true && guest.Rider.Mount != cart.Mount)
+            {
+                if (Vector3.DistanceSquared(guest.Body.Position, cart.CampSpot) <= 4.5f &&
+                    ClearSight(guest.Body.Position + Vector3.UnitY, cart.Landing + Vector3.UnitY))
+                {
+                    guest.Stop();
+                    Mount(guest.Rider, cart.Mount);
+                    return;
+                }
+                if (elapsed < 12f)
+                {
+                    guest.ReturnToSleigh(cart.CampSpot);
+                    return;
+                }
+                Project.RemoveEntity(guest.Entity, true);
+            }
+            cart.Stage = ComponentWinterSleigh.Departing;
+            cart.StageStarted = now;
+        }
+
+        private void Park(ComponentWinterSleigh cart, double now)
+        {
+            if (guest?.Rider.Mount == cart.Mount) Dismount(guest.Rider);
+            cart.Stage = ComponentWinterSleigh.Parked;
+            cart.StageStarted = now;
+            cart.Present(SantaVisitPackage.Land);
+            SendPresentation(cart.Entity, SantaVisitPackage.Land);
+        }
+
+        private void EndVisit(ComponentWinterSleigh cart, double now)
+        {
+            if (guest?.IsAddedToProject == true) Project.RemoveEntity(guest.Entity, true);
+            Project.RemoveEntity(cart.Entity, true);
+            nextVisit = now + 2400d * Math.Max(.1f, info.WorldSettings.DaySpeed);
+        }
+
+        private static void Mount(ComponentRider rider, ComponentMount mount)
+        {
+            if (CommonLib.WorkType == WorkType.Local) rider.StartNetMounting(mount);
+            else rider.StartMounting(mount);
+        }
+
+        private static void Dismount(ComponentRider rider)
+        {
+            // The native dismount animation must finish before the cart starts to climb.
+            if (rider.m_isAnimating) return;
+            if (CommonLib.WorkType == WorkType.Local) rider.StartNetDismounting();
+            else rider.StartDismounting();
+        }
+
+        private static bool HasPlayerPassenger(ComponentWinterSleigh cart)
+        {
+            foreach (ComponentBody child in cart.Body.ChildBodies)
+                if (child.Entity.FindComponent<ComponentPlayer>(false) != null) return true;
+            return false;
+        }
+
+        private static bool DismountPassengers(ComponentWinterSleigh cart, bool keepFirst)
+        {
+            bool pending = false;
+            foreach (ComponentBody child in cart.Body.ChildBodies)
+            {
+                ComponentPlayer player = child.Entity.FindComponent<ComponentPlayer>(false);
+                ComponentRider rider = player?.Entity.FindComponent<ComponentRider>(false);
+                if (rider == null) continue;
+                if (keepFirst) { keepFirst = false; continue; }
+                pending = true;
+                Dismount(rider);
+            }
+            return pending;
+        }
+
+        private bool LandingClear(Vector3 position)
+        {
+            if (!ClearBody(position)) return false;
+            for (int dx = -3; dx <= 3; dx++)
+            for (int dz = -2; dz <= 2; dz++)
+            {
+                Vector3 floor = position + new Vector3(dx, 0f, dz);
+                if (!terrain.Raycast(floor + Vector3.UnitY * .22f, floor - Vector3.UnitY * .48f,
+                    false, true, (v, _) => IsSolid(v)).HasValue) return false;
+                for (int y = 0; y <= 1; y++)
+                    if (!Open(Terrain.ToCell(floor.X), Terrain.ToCell(floor.Y + .87f) + y, Terrain.ToCell(floor.Z))) return false;
+            }
+            nearby.Clear();
+            bodies.FindBodiesAroundPoint(position.XZ, 4f, nearby);
+            var bounds = new BoundingBox(position - new Vector3(1.1f, 0f, 2f), position + new Vector3(1.1f, 2.2f, 2f));
+            foreach (ComponentBody body in nearby)
+                if (body.BoundingBox.Intersection(bounds)) return false;
+            return true;
+        }
+
+        private bool FlightClear(Vector3 landing, Vector3 forward)
+        {
+            for (int i = -23; i <= 23; i++)
+            {
+                float height = ComponentWinterSleigh.Height * Math.Abs(i) / ComponentWinterSleigh.Run;
+                if (!ClearBody(landing + forward * i + Vector3.UnitY * height)) return false;
+            }
+            return true;
+        }
+
+        private bool ClearBody(Vector3 position)
+        {
+            int minX = Terrain.ToCell(position.X - .82f), maxX = Terrain.ToCell(position.X + .82f);
+            int minY = Terrain.ToCell(position.Y), maxY = Terrain.ToCell(position.Y + 2.65f);
+            int minZ = Terrain.ToCell(position.Z - 1.96f), maxZ = Terrain.ToCell(position.Z + 1.96f);
+            for (int x = minX; x <= maxX; x++)
+            for (int z = minZ; z <= maxZ; z++)
+            for (int y = minY; y <= maxY; y++)
+            {
+                if (y < 1 || y > 254 || !Loaded(x, z)) return false;
+                int value = terrain.Terrain.GetCellValue(x, y, z);
+                Block block = BlocksManager.Blocks[Terrain.ExtractContents(value)];
+                if (block is FluidBlock || block is FireBlock) return false;
+                if (!block.IsCollidable_(value)) continue;
+                foreach (BoundingBox box in block.GetCustomCollisionBoxes(terrain, value))
+                    if (box.Max.Y + y > position.Y + .006f) return false;
+            }
+            return true;
+        }
+
+        private bool Loaded(int x, int z) => terrain.Terrain.GetChunkAtCell(x, z)?.State >= TerrainChunkState.InvalidLight;
+
+        private bool Open(int x, int y, int z)
+        {
+            if (y < 1 || y > 254 || !Loaded(x, z)) return false;
+            Block block = BlocksManager.Blocks[terrain.Terrain.GetCellContents(x, y, z)];
+            return !block.IsCollidable && !(block is FluidBlock) && !(block is FireBlock);
+        }
+
+        private static bool IsSolid(int value) => BlocksManager.Blocks[Terrain.ExtractContents(value)].IsCollidable_(value);
+
+        internal bool ClearSight(Vector3 from, Vector3 to)
+            => !terrain.Raycast(from, to, false, true, (v, _) => IsSolid(v)).HasValue;
+
+        internal bool CanOpen(ComponentPlayer player, ComponentWinterSleigh cart)
+            => cart?.IsParked == true && player.IsAddedToProject && player.ComponentHealth.Health > 0f
+            && Vector3.DistanceSquared(player.ComponentBody.Position, cart.Body.Position) <= GiftReach * GiftReach
+            && ClearSight(player.ComponentCreatureModel.EyePosition, cart.Body.Position + Vector3.UnitY * .9f);
+
+        internal void Enqueue(Client client, ComponentPlayer player, SantaVisitPackage request)
+        {
+            lock (requests)
+            {
+                if (requests.Count < 32 && queued.Add(player)) requests.Enqueue((client, player, request));
+            }
+        }
+
+        internal void Collect(ComponentPlayer player, ComponentWinterSleigh cart, byte slot, int value, Client client = null)
+        {
+            if (!IsAuthority || slot >= 16 || !CanOpen(player, cart) || player.ComponentMiner.Inventory == null) return;
+            if (cart.Inventory.MoveGift(player.ComponentMiner.Inventory, slot, value)) return;
+            if (client == null) ShowFull(player);
+            else SendPresentation(player.Entity, SantaVisitPackage.Full, client);
+        }
+
+        internal static void ShowFull(ComponentPlayer player)
+            => player?.ComponentGui.DisplaySmallMessage("背包已满", Color.White, false, false);
+
+        internal void SendPresentation(Entity entity, byte action, Client recipient = null)
+        {
+            if (CommonLib.WorkType == WorkType.Server && entity.EntityId != 0)
+                CommonLib.Net?.QueuePackage(new SantaVisitPackage { EntityId = entity.EntityId, Action = action, To = recipient });
+        }
+    }
+}

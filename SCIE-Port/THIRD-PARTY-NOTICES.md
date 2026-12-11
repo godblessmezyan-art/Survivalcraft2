@@ -1,5 +1,17 @@
 # Third-party notices
 
+## Original Santa visit assets (2026-12-11)
+
+The user-supplied WonderfulEra 2.0.0 by Tp16b was examined as a design reference for the deer-headed sleigh, boarding and gift presentation. Reference archive SHA-256 is `5c15e8731f72d6d9099753abecf200bb00fe4ab504cfd1742852329feb5f0468`. The release contains the original implementations and artwork generated in this repository by `scripts/New-SantaAssets.py`. [WonderfulEra author release](https://www.scbbs.top/post/1059/)
+
+| Asset | SHA-256 |
+|---|---|
+| `WinterSanta.dae` | `32f8ef4ffb54588a5794c353f8929930c61cd6df769f62a07aaec7a8a8dd65f2` |
+| `WinterSleigh.dae` | `ffce95ee55716ed956589cab5aa488abefa96daf2a77d6a73f4d2247f430784a` |
+| `SantaVisit.png` | `544e65634bdb2e3011a6724cceefb67017a570b957d5515ea4b0fe6d93823a15` |
+| `SantaEgg.png` | `aa8690583e534672de3601e2ae84746ebfeb11c65b5fd1abde14643f4d429f47` |
+| `SCIESantaBell.wav` | `d1afc1f2874a12f0b7c8347f5e5272bd2fd4d84d6dd3b4aba8fdb2de6a1de057` |
+
 ## Original Android document picker (2026-11-17)
 
 `tools/codex-picker/CodexDocumentPicker.java` and its 5-class DEX are original project code. The DEX is embedded in the existing SCIEPort.dll solely to bridge the trimmed Android host to the platform document picker; no game assembly, APK, Android SDK class, AndroidX or second managed DLL is included. The compiler-only Android API jar and R8 are pinned in `tools/codex-picker/manifest.json` and are not redistributed. Source, executable resource hashes, reproduction command and checks are recorded there and in `docs/CODEX-PICKER-APPLE-0.89.1.md`.

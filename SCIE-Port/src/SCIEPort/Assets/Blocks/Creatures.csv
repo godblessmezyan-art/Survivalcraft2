@@ -10,3 +10,4 @@ LargeWildlifeSpawnBlock;大型生物生成器;SCIEPort.Nature;SCIEPortLargeWildl
 RoyalGuardSpawnBlock;皇家禁卫军生成器;SCIEPort.Nature;SCIEPortRoyalGuardSpawnBehavior;893;0,0,0;-0.42,0.21,-1;1;0.35;0.35,-0.35,-0.6;0,35,0;0.35;0,0,0;90,0,0;scieport-royal-guard-spawner;0;FALSE;FALSE;TRUE;TRUE;16;
 CastleGuardSpawnBlock;城堡巡逻禁卫军生成器;SCIEPort.Nature;SCIEPortRoyalGuardSpawnBehavior;894;0,0,0;-0.42,0.31,-1;0.86;0.35;0.35,-0.35,-0.6;0,35,0;0.35;0,0,0;90,0,0;scieport-castle-guard-spawner;0;FALSE;FALSE;TRUE;TRUE;16;
 RoyalArcherSpawnBlock;皇家弓箭手生成器;SCIEPort.Nature;SCIEPortRoyalGuardSpawnBehavior;895;0,0,0;-0.42,0.21,-1;1;0.35;0.35,-0.35,-0.6;0,35,0;0.35;0,0,0;90,0,0;scieport-royal-archer-spawner;0;FALSE;FALSE;TRUE;TRUE;16;
+SantaEggBlock;圣诞老人生成蛋;SCIEPort.Nature;SantaVisitBehavior;825;0,0,0;-0.55,0.2,-0.9;1;0.35;0.4,-0.4,-0.6;0,35,0;0.35;0,0,0;90,0,0;scieport-santa-egg;0;FALSE;FALSE;TRUE;TRUE;16;
