@@ -7,13 +7,25 @@ using Engine.Graphics;
 using Game;
 using SCIEPort.Features.Apple;
 using SCIEPort.Features.Geology;
+using SCIEPort.Features.Inventory;
 using SCIEPort.Features.KellyPlants;
 
 namespace SCIEPort.Features.Chef
 {
     public abstract class ChefItemBlock : FlatBlock
     {
-        internal static Texture2D Atlas => ContentManager.Get<Texture2D>("Textures/ChefItems");
+        internal static Texture2D Atlas { get; private set; }
+
+        internal static void InitializeAtlas()
+        {
+            if (Atlas == null) Atlas = BlockTextureAtlas.Load("Textures/ChefItems");
+        }
+
+        public override void Initialize()
+        {
+            InitializeAtlas();
+            base.Initialize();
+        }
 
         public override void DrawBlock(PrimitivesRenderer3D renderer, int value, Color color, float size,
             ref Matrix matrix, DrawBlockEnvironmentData environment)
@@ -48,6 +60,12 @@ namespace SCIEPort.Features.Chef
     public sealed class MiracleBlock : CubeBlock
     {
         public const int Index = 821;
+        public override void Initialize()
+        {
+            ChefItemBlock.InitializeAtlas();
+            base.Initialize();
+        }
+
 
         public override IEnumerable<int> GetCreativeValues() => Array.Empty<int>();
 

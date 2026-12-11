@@ -417,11 +417,53 @@ public static class WildlifeNativeProbe
         target.Category = CreatureCategory.LandOther;
         Check(!shoot(), "passive wildlife does not qualify for archery");
         target.Category = CreatureCategory.LandPredator;
+        Vector3 post = archer.ComponentBody.Position;
+        target.ComponentBody.Position = post + new Vector3(1.1f, 0, 0);
+        tick(33);
+        tick(34);
+        Check(!shoot() && target.ComponentHealth.Health == 1f, "a close creature is not hit by unsafe bow fire");
+        archer.ComponentBody.Position = post - new Vector3(.35f, 0, 0);
+        archer.ComponentHealth.Injure(.01f, target, false, "test bite");
+        tick(34.1);
+        Check(target.ComponentHealth.Health == 1f && flightList.Count == 0, "counterattack has a windup before melee damage");
+        tick(34.4);
+        Check(target.ComponentHealth.Health < 1f && flightList.Count == 0 && visitor.ComponentHealth.Health == 1f,
+            "archer counters the attacker after knockback without harming the visitor or firing an arrow");
+
+        target.ComponentHealth.Health = 1f;
+        archer.ComponentBody.Position = post;
+        tick(36);
+        archer.ComponentHealth.Injure(.01f, target, false, "test bite");
+        tick(36.1);
+        terrain.Terrain.SetCellValueFast(4, 63, 5, GraniteBlock.Index);
+        terrain.Terrain.SetCellValueFast(4, 64, 5, GraniteBlock.Index);
+        tick(36.4);
+        Check(target.ComponentHealth.Health == 1f, "terrain added during the counterattack prevents damage");
+        terrain.Terrain.SetCellValueFast(4, 63, 5, AirBlock.Index);
+        terrain.Terrain.SetCellValueFast(4, 64, 5, AirBlock.Index);
+
+        visitor.ComponentHealth.m_componentCreature = visitor;
+        visitor.ComponentHealth.AttackResilience = 40f;
+        visitor.ComponentMiner = new ComponentMiner();
+        visitor.PlayerData = (PlayerData)FormatterServices.GetUninitializedObject(typeof(PlayerData));
+        visitor.m_subsystemPlayerStats = project.FindSubsystem<SubsystemPlayerStats>(true);
+        visitor.ComponentBody.Position = post + new Vector3(0, 0, -1.35f);
+        tick(38);
+        archer.ComponentHealth.Injure(.01f, visitor, false, "test player strike");
+        tick(38.1);
+        tick(38.4);
+        Check(visitor.ComponentHealth.Health < 1f && target.ComponentHealth.Health == 1f,
+            "archer retaliates against a player who hit him without switching to a bystander");
+
         var previous = Game.NetWork.CommonLib.WorkType;
         try
         {
             Game.NetWork.CommonLib.WorkType = Game.NetWork.WorkType.Client;
             Check(!shoot(), "client cannot launch an authoritative arrow");
+            archer.ComponentHealth.NetInjure(.01f, target, "host injury notification");
+            tick(40);
+            tick(40.4);
+            Check(target.ComponentHealth.Health == 1f, "client does not retaliate after the injury notification");
         }
         finally { Game.NetWork.CommonLib.WorkType = previous; }
     }
@@ -466,12 +508,19 @@ public static class WildlifeNativeProbe
         config.Load(new ValuesDictionary(), null);
         duty.OnEntityAdded();
         model.GetType().GetField("duty", members).SetValue(model, duty);
-        config.GetType().GetMethod("ReplaceRoute", members).Invoke(config, new[] { route });
         var path = guard.Entity.FindComponent<ComponentPathfinding>(true);
         tiger.ComponentHealth.Health = 1;
         tiger.Category = CreatureCategory.LandPredator;
-        tiger.ComponentBody.Position = new Vector3(11.8f, 63, 7.5f);
         Action<double> tick = now => { time.m_gameTime = now; ((IUpdateable)duty).Update(.16f); };
+        tiger.ComponentBody.Position = guard.ComponentBody.Position + new Vector3(1.6f, 0, 0);
+        tick(18);
+        tick(18.1);
+        tick(18.4);
+        Check(tiger.ComponentHealth.Health < 1f, "newly placed patrol guard defends its post before a route is assigned");
+
+        config.GetType().GetMethod("ReplaceRoute", members).Invoke(config, new[] { route });
+        tiger.ComponentHealth.Health = 1f;
+        tiger.ComponentBody.Position = new Vector3(11.8f, 63, 7.5f);
         tick(19);
         Check(path.Destination.HasValue && Terrain.ToCell(path.Destination.Value.X) == one.X,
             "patrol walks to first stop and ignores a predator outside its defense area");
@@ -484,10 +533,15 @@ public static class WildlifeNativeProbe
         tick(21.1);
         tick(21.6);
         Check(path.Destination == tiger.ComponentBody.Position, "patrol proactively chases an in-zone predator");
+        guard.ComponentBody.Position = new Vector3(7.5f, 63, 7.5f);
+        tick(21.65);
+        tick(21.95);
+        float injured = tiger.ComponentHealth.Health;
+        Check(injured < 1f, "configured patrol lands the spear strike after closing on the predator");
         tiger.ComponentBody.Position = new Vector3(11.8f, 63, 7.5f);
         tick(22.1);
         Check(path.Destination.HasValue && Terrain.ToCell(path.Destination.Value.X) == two.X &&
-            tiger.ComponentHealth.Health == 1f, "crossing the defense boundary aborts pursuit and resumes the loop");
+            tiger.ComponentHealth.Health == injured, "crossing the defense boundary aborts pursuit and resumes the loop");
         var saved = new ValuesDictionary();
         config.Save(saved, null);
         config.Load(saved, null);

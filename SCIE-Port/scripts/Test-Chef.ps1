@@ -96,6 +96,12 @@ foreach ($csv in @('Apple.csv', 'Geology.csv', 'SaltCrafting.csv', 'KellyPlants.
 foreach ($name in $wanted) {
     if ([string]::IsNullOrEmpty($usedNames[$name].CraftingId)) { throw "Missing real crafting ID for $name." }
 }
+foreach ($id in @(820, 822, 823, 824)) {
+    $value = [Game.Terrain]::MakeBlockValue($id)
+    if ($blocks[$id].GetIconViewScale($value, [Game.DrawBlockEnvironmentData]::new()) -ne 1) {
+        throw "Chef item $id must fit the native inventory slot at unit scale."
+    }
+}
 $contract = @($blocks[820].GetProceduralCraftingRecipes())[0]
 [string[]]$pattern = $contract.Ingredients | ForEach-Object { "${_}:0" }
 if ($contract.ResultCount -ne 1 -or $contract.RequiredHeatLevel -ne 0 -or

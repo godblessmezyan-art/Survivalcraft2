@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using Engine;
 using Engine.Graphics;
 using Game;
+using SCIEPort.Features.Inventory;
 
 namespace SCIEPort.Features.Scenery
 {
@@ -26,16 +27,11 @@ namespace SCIEPort.Features.Scenery
         public const int Brass = 8;
         public const int Sail = 9;
 
-        public static Texture2D Atlas
+        internal static Texture2D Atlas => s_atlas;
+
+        internal static void Initialize()
         {
-            get
-            {
-                if (s_atlas == null)
-                {
-                    s_atlas = ContentManager.Get<Texture2D>("Textures/Scenery");
-                }
-                return s_atlas;
-            }
+            if (s_atlas == null) s_atlas = BlockTextureAtlas.Load("Textures/Scenery");
         }
 
         public static BlockDebrisParticleSystem CreateDebris(
@@ -57,6 +53,12 @@ namespace SCIEPort.Features.Scenery
 
     public abstract class SceneryCubeBlock : Block
     {
+        public override void Initialize()
+        {
+            SceneryTextures.Initialize();
+            base.Initialize();
+        }
+
         public override int GetFaceTextureSlot(int face, int value)
         {
             return Textures(face, Terrain.ExtractData(value));

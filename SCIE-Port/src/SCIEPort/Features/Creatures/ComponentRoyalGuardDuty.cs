@@ -17,9 +17,12 @@ namespace SCIEPort.Features.Creatures
         private const double StrikeDelay = .23;
         private const double StrikeCooldown = .86;
         private const float StrikePower = 14f;
+        private const float CounterReach = 1.95f;
+        private const float CounterPower = 8f;
         private readonly DynamicArray<ComponentBody> nearby = new DynamicArray<ComponentBody>();
         private ComponentRoyalGuardModel model;
         private ComponentCreature guard, enemy, windingUp, unreachable;
+        private ComponentCreature counterTarget;
         private ComponentBody body;
         private ComponentPathfinding path;
         private SubsystemBodies bodies;
@@ -33,6 +36,7 @@ namespace SCIEPort.Features.Creatures
         private Quaternion postRotation;
         private bool postSaved, returning;
         private double nextScan, nextRoute, strikeAt, nextStrike, lastProgress, retryEnemyAt;
+        private double counterAt, counterExpires;
         private Vector3 lastPosition;
         private double nextStopAt, patrolProgressTime;
         private Vector3 lastPatrolPosition;
@@ -72,6 +76,15 @@ namespace SCIEPort.Features.Creatures
                 postSaved = true;
             }
             returning = !AtPost();
+            if (arrows != null) guard.ComponentHealth.Attacked += NoteCloseAttack;
+        }
+
+        public override void OnEntityRemoved()
+        {
+            if (arrows != null) guard.ComponentHealth.Attacked -= NoteCloseAttack;
+            counterTarget = null;
+            counterAt = 0;
+            base.OnEntityRemoved();
         }
 
         public override void Save(ValuesDictionary values, EntityToIdMap map)
@@ -87,8 +100,9 @@ namespace SCIEPort.Features.Creatures
         {
             if (CommonLib.WorkType == WorkType.Client || guard.ComponentHealth.Health <= 0f) return;
             double now = time.GameTime;
+            if (arrows != null && CounterAtPost(now)) return;
             CastleGuardRoute route = patrol?.Route;
-            if (enemy != null && (!IsEnemy(enemy) || route != null && !route.Contains(body.Position) ||
+            if (enemy != null && (!IsEnemy(enemy) || !WithinPatrolArea(body.Position) ||
                 arrows != null && !AtPost())) EndPursuit();
             if (enemy != null)
             {
@@ -122,7 +136,7 @@ namespace SCIEPort.Features.Creatures
                 body.Velocity = new Vector3(0f, velocity.Y, 0f);
                 returning = false;
             }
-            if (patrol != null || now < nextScan) return;
+            if (now < nextScan) return;
             nextScan = now + .30;
             PickEnemy(now);
         }
@@ -135,18 +149,30 @@ namespace SCIEPort.Features.Creatures
 
         private bool IsEnemy(ComponentCreature candidate)
         {
-            if (candidate == null || !candidate.IsAddedToProject || candidate.ComponentBody == null
-                || candidate.ComponentBody.ImmersionFactor > .65f) return false;
-            return CreatureTargetRules.IsHostile((int)candidate.Category, candidate is ComponentPlayer, candidate == guard,
-                candidate.ComponentHealth.Health <= 0f, false)
-                && !VoidSpaceDamage.IsPlayerCarrier(candidate.ComponentBody)
-                && abyss?.Death?.IsFriendly(candidate) != true
-                && (patrol == null || patrol.Route?.Contains(candidate.ComponentBody.Position) == true);
+            if (!AvailableOpponent(candidate)) return false;
+            return CreatureTargetRules.IsHostile((int)candidate.Category, candidate is ComponentPlayer, false, false, false)
+                && WithinPatrolArea(candidate.ComponentBody.Position);
+        }
+
+        private bool AvailableOpponent(ComponentCreature candidate)
+            => candidate != null && candidate != guard && candidate.IsAddedToProject && candidate.Project == Project &&
+                candidate.ComponentHealth.Health > 0f && candidate.ComponentBody != null &&
+                candidate.ComponentBody.ImmersionFactor <= .65f &&
+                !VoidSpaceDamage.IsPlayerCarrier(candidate.ComponentBody) &&
+                abyss?.Death?.IsFriendly(candidate) != true;
+
+        private bool WithinPatrolArea(Vector3 position)
+        {
+            if (patrol == null) return true;
+            if (patrol.Route != null) return patrol.Route.Contains(position);
+            // Before a loop is saved, the patrol guard defends the area around its spawn post.
+            Vector3 delta = position - post;
+            return delta.XZ.LengthSquared() <= DetectionRange * DetectionRange && MathUtils.Abs(delta.Y) <= 2.5f;
         }
 
         private void PickEnemy(double now)
         {
-            float radius = arrows != null ? SubsystemRoyalArrows.Range : patrol == null ? DetectionRange : 24f;
+            float radius = arrows != null ? SubsystemRoyalArrows.Range : patrol?.Route != null ? 24f : DetectionRange;
             float bestScore = float.PositiveInfinity;
             ComponentCreature best = null;
             Scan(body.Position.XZ, radius, null, now, ref best, ref bestScore);
@@ -185,7 +211,8 @@ namespace SCIEPort.Features.Creatures
                 float distance = delta.LengthSquared();
                 bool threateningPlayer = patrol != null &&
                     candidate.Entity.FindComponent<ComponentChaseBehavior>(false)?.Target is ComponentPlayer victim &&
-                    patrol.Route.Contains(victim.ComponentBody.Position);
+                    patrol.Route?.Contains(victim.ComponentBody.Position) == true &&
+                    (protectedPlayer == null || victim == protectedPlayer);
                 if (protectedPlayer == null)
                 {
                     if (distance > radius * radius) continue;
@@ -243,14 +270,12 @@ namespace SCIEPort.Features.Creatures
             ComponentBody target = enemy.ComponentBody;
             Vector3 delta = target.Position - body.Position;
             float reach = patrol == null ? StrikeRange : 2.7f;
-            bool canStrike = delta.XZ.LengthSquared() <= reach * reach
-                && MathUtils.Abs(delta.Y) <= 1.25f && Visible(target);
+            bool canStrike = InMeleeReach(target, reach);
             if (canStrike)
             {
                 lastProgress = now;
                 StopPath();
-                if (delta.XZ.LengthSquared() > .001f)
-                    body.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathUtils.Atan2(-delta.X, -delta.Z));
+                Face(delta);
             }
             else if ((body.Position - lastPosition).LengthSquared() > .18f * .18f)
             {
@@ -280,9 +305,7 @@ namespace SCIEPort.Features.Creatures
                 windingUp = enemy;
                 strikeAt = now + StrikeDelay;
                 nextStrike = now + StrikeCooldown;
-                model.BeginStrike();
-                if (CommonLib.WorkType == WorkType.Server)
-                    CommonLib.Net?.QueuePackage(new RoyalGuardStrikePackage { EntityId = Entity.EntityId });
+                BeginMelee();
                 return;
             }
             if (now - lastProgress >= 5.0)
@@ -295,6 +318,74 @@ namespace SCIEPort.Features.Creatures
             Navigate(target.Position, .92f, 1.15f, target, now);
         }
 
+        private void NoteCloseAttack(ComponentCreature attacker)
+        {
+            if (CommonLib.WorkType == WorkType.Client || guard.ComponentHealth.Health <= 0f ||
+                !CanCounter(attacker) || counterAt > 0 && attacker != counterTarget) return;
+            counterTarget = attacker;
+            counterExpires = time.GameTime + 2.5;
+        }
+
+        private bool CanCounter(ComponentCreature attacker)
+        {
+            Vector3 fromPost = body.Position - post;
+            return fromPost.XZ.LengthSquared() <= 2.5f * 2.5f && MathUtils.Abs(fromPost.Y) <= 1.25f &&
+                AvailableOpponent(attacker) && attacker.Entity.FindComponent<ComponentRoyalGuardDuty>(false) == null &&
+                InMeleeReach(attacker.ComponentBody, CounterReach);
+        }
+
+        private bool CounterAtPost(double now)
+        {
+            if (counterTarget == null) return false;
+            if (now >= counterExpires || !CanCounter(counterTarget))
+            {
+                counterTarget = null;
+                counterAt = 0;
+                return false;
+            }
+            if (windingUp != null)
+            {
+                windingUp = null;
+                arrows.Pose(guard, RoyalArcherShotPackage.Cancel);
+            }
+            StopPath();
+            Face(counterTarget.ComponentBody.Position - body.Position);
+            if (counterAt > 0)
+            {
+                if (now < counterAt) return true;
+                ComponentHealth health = counterTarget.ComponentHealth;
+                counterTarget = null;
+                counterAt = 0;
+                health.Injure(CounterPower / MathUtils.Max(health.AttackResilience, .001f), guard, false, "皇家弓箭手");
+            }
+            else if (now >= nextStrike)
+            {
+                counterAt = now + StrikeDelay;
+                nextStrike = now + StrikeCooldown;
+                BeginMelee();
+            }
+            return true;
+        }
+
+        private bool InMeleeReach(ComponentBody target, float reach)
+        {
+            Vector3 delta = target.Position - body.Position;
+            return delta.XZ.LengthSquared() <= reach * reach && MathUtils.Abs(delta.Y) <= 1.25f && Visible(target);
+        }
+
+        private void Face(Vector3 delta)
+        {
+            if (delta.XZ.LengthSquared() > .001f)
+                body.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathUtils.Atan2(-delta.X, -delta.Z));
+        }
+
+        private void BeginMelee()
+        {
+            model.BeginStrike();
+            if (CommonLib.WorkType == WorkType.Server)
+                CommonLib.Net?.QueuePackage(new RoyalGuardStrikePackage { EntityId = Entity.EntityId });
+        }
+
         private void ShootFromPost(double now)
         {
             ComponentBody target = enemy.ComponentBody;
@@ -305,7 +396,7 @@ namespace SCIEPort.Features.Creatures
                 return;
             }
             Vector3 delta = target.Position - body.Position;
-            body.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathUtils.Atan2(-delta.X, -delta.Z));
+            Face(delta);
             if (windingUp != null)
             {
                 if (now < strikeAt) return;

@@ -289,7 +289,7 @@ namespace SCIEPort.Features.Creatures
                 SetBoneTransform(forearmRight, Matrix.CreateRotationX(-.30f * swing + .32f * drawBack));
                 SetBoneTransform(spear, Matrix.CreateRotationX(-1.86f * swing - .62f * drawBack - .19f * step));
             }
-            else if (archerBow >= 0) AimBow(live * DrawWeight(now), step);
+            else if (archerBow >= 0 && swingTime >= .56f) AimBow(live * DrawWeight(now), step);
         }
     }
 }
