@@ -1,5 +1,12 @@
 # 测试结果
 
+## 2026-12-11 · 1.19.0 城堡巡逻禁卫军与持续行礼
+
+- 构建提交 `cc54ab051d644cadc3d51a037032b9ace3af86c5`。使用 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir SCIE-Port/artifacts/castle-guard/release` 完成固定目标环境、Release（0 警告、0 错误）、全量回归及包校验。
+- 原生生物夹具 211 项通过，覆盖巡逻路标顺序、越界停追、路线和路标游标存读、多玩家留场持续行礼、离场结束和受袭打断。用原生网络读写器验证路标保存往返、超长路线拒绝和两种行礼状态，验证放置者及访客编辑权限。Android 7723 触屏与真实联机待验证。
+- Blender 5.1.1 检查了站姿、步态和持矛刺击效果。目标版引擎导入 10 骨骼、10 网格、3,606 三角面，原生 OpenGL 世界渲染夹具绘出 11,351 个模型像素。
+- 统一包及其版本副本均为 285 条目、14,383,618 字节，SHA-256 为 `48c40069a7b25be13c34a1e2097f2e82bcd2456e756dbfd94f062f7b8abeda23`。保留 1.18.2 的全部路径，两份巡逻兵模型资源新增，皇家禁卫军原模型和图集与 1.18.2 一致。云天幻境公开目录预发布标记、大小、摘要和完整下载安装包已核对。用 1.18.2 包内更新器在 Windows 隔离目录验证发现、下载、安装和旧包备份。[公开安装包](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.19.0/netmod)
+
 ## 2026-12-11 · 1.18.2 皇家禁卫军世界模型
 
 - 构建提交 `7fa45a4ac8c7565f9efb3f0d6ed1ca8fd2cc9f69`。通过 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir SCIE-Port/artifacts/royal-guard-visibility/release` 完成固定版环境检查、Release（0 警告、0 错误）、全量回归及包校验。原生生物夹具 200 项通过。
