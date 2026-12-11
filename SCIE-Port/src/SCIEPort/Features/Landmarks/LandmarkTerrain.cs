@@ -4,13 +4,19 @@ using Engine;
 using Game;
 using SCIEPort.Features.Geology;
 using SCIEPort.Features.KellyPlants;
+using SCIEPort.Features.Miracles;
 using SCIEPort.Features.Plants;
+using SCIEPort.Features.SpecialTrees;
 
 namespace SCIEPort.Features.Landmarks
 {
     internal static class NaturalLandmarks
     {
         internal static void Generate(TerrainChunk chunk, ITerrainContentsGenerator generator, int worldSeed, TerrainGenerationMode mode)
+            => GenerateWithMiracles(chunk, generator, worldSeed, mode, false);
+
+        internal static void GenerateWithMiracles(TerrainChunk chunk, ITerrainContentsGenerator generator, int worldSeed,
+            TerrainGenerationMode mode, bool withMiracle)
         {
             if (chunk.IsLoaded || !GeologySites.Enabled(mode)) return;
             bool hasCandidates = LandmarkDeck.Choose(worldSeed, chunk.Coords, out LandmarkKind? first, out LandmarkKind? second);
@@ -21,11 +27,15 @@ namespace SCIEPort.Features.Landmarks
             int seed = KellyPlantRules.GetChunkSeed(worldSeed ^ 0x42d5961, chunk.Coords.X, chunk.Coords.Y);
             var random = new Game.Random(seed);
             var terrain = new LandmarkTerrain(chunk, generator, worldSeed, random.Int(0, 255), random.Int(0, 3));
-            LandmarkPlan plan = Plan(first, terrain, random) ?? Plan(second, terrain, random);
+            LandmarkPlan plan = Accept(Plan(first, terrain, random), withMiracle) ??
+                Accept(Plan(second, terrain, random), withMiracle);
             if (plan == null && hasWaterfallAttempt && first != LandmarkKind.Waterfall && second != LandmarkKind.Waterfall)
-                plan = StreamLandmarks.Waterfall(terrain, random.Bool(.18f));
+                plan = Accept(StreamLandmarks.Waterfall(terrain, random.Bool(.18f)), withMiracle);
             plan?.Commit();
         }
+
+        private static LandmarkPlan Accept(LandmarkPlan plan, bool withMiracle)
+            => plan != null && (!withMiracle || plan.AddMiracle()) ? plan : null;
 
         private static LandmarkPlan Plan(LandmarkKind? kind, LandmarkTerrain terrain, Game.Random random)
         {
@@ -157,10 +167,52 @@ namespace SCIEPort.Features.Landmarks
     internal sealed class LandmarkPlan
     {
         private const int MaxWrites = 640;
+        private static readonly Point2[] TreeSides =
+        {
+            new Point2(1, 0), new Point2(-1, 0), new Point2(0, 1), new Point2(0, -1)
+        };
         private readonly TerrainChunk chunk;
         private readonly Dictionary<Point3, int> writes = new Dictionary<Point3, int>();
 
         internal LandmarkPlan(LandmarkTerrain terrain) { chunk = terrain.Chunk; }
+
+        internal bool AddMiracle()
+        {
+            if (!MiracleDeposit.Registered) return true;
+            var focus = new Point3(8, chunk.CalculateTopmostCellHeight(8, 8), 8);
+            MiracleDeposit? deposit = MiracleDeposit.Choose(chunk, writes, 1, true, focus);
+            if (!deposit.HasValue) return TryAddBySakuraRoot();
+            Point3 local = new Point3(deposit.Value.Start.X & 15, deposit.Value.Start.Y, deposit.Value.Start.Z & 15);
+            return (writes.Count < MaxWrites || writes.ContainsKey(local)) && deposit.Value.TryAdd(chunk, writes, true);
+        }
+
+        // Creek plans may contain trees without the optional masonry terrace.
+        // Set the reward beside one newly planted root, using only empty space.
+        private bool TryAddBySakuraRoot()
+        {
+            if (writes.Count >= MaxWrites) return false;
+            Point3? best = null;
+            int bestOrder = int.MaxValue;
+            foreach (var edit in writes)
+            {
+                if (Terrain.ExtractContents(edit.Value) != TreeSpecies.Sakura.Wood ||
+                    (Terrain.ExtractData(edit.Value) & TreeSpecies.RootFlag) == 0) continue;
+                foreach (Point2 side in TreeSides)
+                {
+                    Point3 p = edit.Key + new Point3(side.X, 0, side.Y);
+                    var column = new Point2(p.X, p.Z);
+                    if (Read(column, p.Y) != 0 || Read(column, p.Y + 1) != 0 ||
+                        Read(column, p.Y + 2) != 0 || !LandmarkTerrain.Ground(Read(column, p.Y - 1))) continue;
+                    int order = TerrainChunk.CalculateCellIndex(p.X, p.Y, p.Z);
+                    if (order >= bestOrder) continue;
+                    bestOrder = order;
+                    best = p;
+                }
+            }
+            if (!best.HasValue) return false;
+            writes[best.Value] = MiracleDeposit.Value;
+            return true;
+        }
 
         internal int Read(Point2 column, int y)
         {

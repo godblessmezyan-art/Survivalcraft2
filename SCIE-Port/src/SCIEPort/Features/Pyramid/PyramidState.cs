@@ -1,10 +1,12 @@
 using System;
+using SCIEPort.Features.Miracles;
 
 namespace SCIEPort.Features.Pyramid
 {
     internal sealed class PyramidState
     {
         internal readonly PyramidSite Site;
+        internal MiracleDeposit? Miracle { get; set; }
         internal volatile int Slices;
         internal int Progress { get; private set; }
         internal bool Stocked { get; private set; }

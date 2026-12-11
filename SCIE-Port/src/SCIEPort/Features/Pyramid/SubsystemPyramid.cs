@@ -3,6 +3,7 @@ using Engine;
 using Game;
 using Game.NetWork;
 using SCIEPort.Features.Geology;
+using SCIEPort.Features.Miracles;
 using SCIEPort.Features.Shrines;
 using TemplatesDatabase;
 
@@ -19,6 +20,7 @@ namespace SCIEPort.Features.Pyramid
         private readonly HashSet<PyramidState> scheduled = new HashSet<PyramidState>();
         private SubsystemBlockEntities entities;
         private PyramidGuardians guardians;
+        private bool withMiracles;
 
         /// <inheritdoc/>
         public override int[] HandledBlocks => new int[0]; // Pyramid.csv supplies the native named binding.
@@ -31,6 +33,7 @@ namespace SCIEPort.Features.Pyramid
             base.Load(values);
             entities = Project.FindSubsystem<SubsystemBlockEntities>(true);
             if (CommonLib.WorkType == WorkType.Client) return;
+            withMiracles = Project.FindSubsystem<SubsystemMiracleSites>(false) != null;
             guardians = new PyramidGuardians(SubsystemTerrain, Find);
             foreach (object entry in values.GetValue("Pyramids", new ValuesDictionary()).Values)
             {
@@ -45,7 +48,10 @@ namespace SCIEPort.Features.Pyramid
                         row.GetValue("Monumental", false), row.GetValue("Dressed", false))
                     : new PyramidSite(origin, baseY, order, reward);
                 sites[PyramidSite.Region(origin)] = new PyramidState(site, row.GetValue("Slices", 0),
-                    row.GetValue("Progress", 0), row.GetValue("Stocked", false), row.GetValue("GuardiansSpawned", 0));
+                    row.GetValue("Progress", 0), row.GetValue("Stocked", false), row.GetValue("GuardiansSpawned", 0))
+                {
+                    Miracle = MiracleDeposit.Read(row)
+                };
             }
         }
 
@@ -77,6 +83,7 @@ namespace SCIEPort.Features.Pyramid
                     row.SetValue("Progress", state.Progress);
                     row.SetValue("Stocked", state.Stocked);
                     row.SetValue("GuardiansSpawned", state.GuardiansSpawned);
+                    state.Miracle?.Save(row);
                     records.SetValue("Pyramid" + records.Count, row);
                 }
             }
@@ -108,6 +115,15 @@ namespace SCIEPort.Features.Pyramid
                         return null;
                     }
                     state = new PyramidState(candidate);
+                    if (withMiracles && MiracleDeposit.Registered)
+                    {
+                        state.Miracle = TempleMiracles.Pyramid(candidate);
+                        if (!state.Miracle.HasValue)
+                        {
+                            candidates[region] = null;
+                            return null;
+                        }
+                    }
                 }
                 int slice = state.Site.ChunkBit(chunk.Origin);
                 if (slice == 0) return null;
@@ -127,6 +143,8 @@ namespace SCIEPort.Features.Pyramid
             lock (gate)
             {
                 PyramidTerrain.Write(chunk, placement.State.Site, placement.Layout);
+                if ((placement.State.Slices & placement.Slice) == 0)
+                    placement.State.Miracle?.Stamp(chunk);
                 placement.State.Slices |= placement.Slice;
             }
         }

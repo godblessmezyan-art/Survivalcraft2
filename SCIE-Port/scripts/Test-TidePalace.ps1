@@ -2,7 +2,8 @@
 param(
     [Parameter(Mandatory = $true)][string]$GameDir,
     [Parameter(Mandatory = $true)][string]$AssemblyPath,
-    [string]$Package
+    [string]$Package,
+    [switch]$MiracleOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -21,7 +22,7 @@ if ($Package) {
         foreach ($name in @('Blocks/TidePalace.csv', 'Database/TidePalace.xdb', 'Textures/TidePalace.png',
                 'Blocks/Pyramid.csv', 'Database/Pyramid.xdb', 'Textures/PyramidMechanism.png',
                 'Database/PyramidGuardians.xdb', 'Models/PyramidMummy.dae', 'Models/PyramidPharaoh.dae',
-                'Textures/PyramidGuardians.png') + $decorAssets) {
+                'Textures/PyramidGuardians.png', 'Database/Miracles.xdb') + $decorAssets) {
             $entry = $archive.GetEntry("Assets/$name")
             if (!$entry) { throw "Missing palace asset $name" }
             $stream = $entry.Open()
@@ -54,6 +55,7 @@ $compiler = New-Object Microsoft.CSharp.CSharpCodeProvider
     (Join-Path $root 'tests/SCIEPort.Geology.NativeTests/VolcanoNativeProbe.cs'),
     (Join-Path $root 'tests/SCIEPort.Geology.NativeTests/SpecialTerrainNativeProbe.cs'),
     (Join-Path $root 'tests/SCIEPort.Geology.NativeTests/CloudfallNativeProbe.cs'),
+    (Join-Path $root 'tests/SCIEPort.Geology.NativeTests/MiracleNativeProbe.cs'),
     (Join-Path $root 'tests/SCIEPort.Pyramid.NativeTests/PyramidNativeProbe.cs'),
     (Join-Path $root 'tests/SCIEPort.Pyramid.NativeTests/PyramidGuardianProbe.cs')
 )
@@ -77,7 +79,7 @@ try {
     if (!$nativeTable) { throw "Native block CSV not found. Candidate names: $($zip.Entries.Name -like '*Block*' -join ', ')." }
     $nativeBlocks = Read-Text $nativeTable
 } finally { $zip.Dispose() }
-foreach ($name in @('Geology', 'SuspendedItem', 'TidePalace', 'Pyramid', 'PyramidGuardians')) {
+foreach ($name in @('Geology', 'SuspendedItem', 'TidePalace', 'Pyramid', 'PyramidGuardians', 'Miracles')) {
     $xdb = [IO.File]::OpenRead((Join-Path $assets "Database/$name.xdb"))
     try { [ModsManager]::CombineDataBase($xml, $xdb) } finally { $xdb.Dispose() }
 }
@@ -88,5 +90,10 @@ $pyramidDecor = [IO.File]::ReadAllText((Join-Path $assets 'Blocks/PyramidDecor.c
 [string[]]$artifactTables = Get-ChildItem -LiteralPath (Join-Path $assets 'Blocks') -Filter '*.csv' |
     Where-Object { Select-String -LiteralPath $_.FullName -Pattern ';SCIEPort.Artifacts;' -Quiet } |
     ForEach-Object { [IO.File]::ReadAllText($_.FullName) }
-try { $compiled.CompiledAssembly.GetType('TidePalaceProbe').GetMethod('Run').Invoke($null, @($mod, $xml, $nativeBlocks, $geology, $palace, $pyramid, $pyramidDecor, $artifactTables, $assets.PSObject.BaseObject)) }
+try {
+    $probe = $compiled.CompiledAssembly.GetType('TidePalaceProbe')
+    $args = @($mod, $xml, $nativeBlocks, $geology, $palace, $pyramid, $pyramidDecor, $artifactTables, $assets.PSObject.BaseObject)
+    if (!$MiracleOnly) { $probe.GetMethod('Run').Invoke($null, $args) }
+    $probe.GetMethod('RunMiracles').Invoke($null, $args)
+}
 catch { Write-Host $_.Exception.ToString(); throw }

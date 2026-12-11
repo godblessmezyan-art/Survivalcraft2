@@ -104,7 +104,8 @@ public static class TidePalaceProbe
     private static void RegisterBlocks(Assembly mod, string native, string geology, string palace,
         string pyramid, string pyramidDecor, string[] artifactTables)
     {
-        var artifacts = new HashSet<string>(artifactTables.Select(table => table.Split('\n')[1].Split(';')[0]));
+        var artifacts = new HashSet<string>(artifactTables.SelectMany(table => table.Split('\n').Skip(1))
+            .Select(row => row.Split(';')[0]));
         var geologyClasses = new HashSet<string>(geology.Split('\n').Skip(1).Select(row => row.Split(';')[0]));
         for (int i = 0; i < BlocksManager.Blocks.Length; i++) BlocksManager.Blocks[i] = new AirBlock();
         foreach (var assembly in new[] { typeof(Block).Assembly, mod })
@@ -130,6 +131,26 @@ public static class TidePalaceProbe
         foreach (string table in artifactTables) BlocksManager.LoadBlocksData(table);
         BlocksManager.FluidBlocks[WaterBlock.Index].Initialize();
         BlocksManager.Blocks[951].MaxStacking = 1;
+    }
+
+    public static void RunMiracles(Assembly mod, XElement xml, string nativeBlocks, string geologyBlocks, string palaceBlocks,
+        string pyramidBlocks, string pyramidDecor, string[] artifactTables, string assets)
+    {
+        CommonLib.WorkType = WorkType.Local;
+        ModsManager.ModHooks = new Dictionary<string, ModsManager.ModHook>();
+        behaviorType = mod.GetType("SCIEPort.Features.TidePalace.SubsystemTidePalace", true);
+        var tables = new[] { "Chef.csv", "Scenery.csv", "SpecialTrees.csv" }
+            .Select(name => System.IO.File.ReadAllText(System.IO.Path.Combine(assets, "Blocks", name)));
+        RegisterBlocks(mod, nativeBlocks, geologyBlocks, palaceBlocks, pyramidBlocks, pyramidDecor,
+            artifactTables.Concat(tables).ToArray());
+        BlocksManager.FluidBlocks[MagmaBlock.Index].Initialize();
+        var game = new GameDatabase(XmlDatabaseSerializer.LoadDatabase(xml));
+        MiracleNativeProbe.Run(mod, (mode, seed) =>
+        {
+            Project project;
+            SubsystemBlockBehavior behavior;
+            return Fixture(game, mode, out project, out behavior, seed);
+        });
     }
 
     private static void CheckRegistration(Assembly mod, XElement xml)
