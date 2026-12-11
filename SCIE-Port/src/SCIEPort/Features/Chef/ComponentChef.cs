@@ -112,8 +112,8 @@ namespace SCIEPort.Features.Chef
 
         public void Update(float dt)
         {
-            if (!SubsystemChef.Authority) return;
-            if (!Alive)
+            if (!SubsystemChef.Authority || !IsAddedToProject) return;
+            if (creature.ComponentHealth.Health <= 0f)
             {
                 if (workstation.HasValue)
                 {
