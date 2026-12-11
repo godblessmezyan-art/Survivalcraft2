@@ -1,5 +1,12 @@
 # 测试结果
 
+## 2026-12-11 · 1.17.0 厨师
+
+- 构建源码为 `fe06e03664d3f7c1d1d394966496f65e552954b8`。命令为 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir <TEMP>/SCNET-x250117-fountain-fixture -Configuration Release -OutputDir E:/Survivalcraft2/SCIE-Port/artifacts/chef-1.17.0/validated`。固定目标环境检查、net472 编译、完整回归、统一包与版本副本校验通过。首次全量回归发现 GUID 解析引用，改为保存强类型 GUID 后重新执行完整构建。
+- 目标引擎导入厨师的 6 骨、6 网格、924 三角面。厨师专项通过原生合并数据库、四个配方匹配、奇迹方块隐藏、三种菜品免腐坏、工作计时存读和五份库存验证。额外内存地形夹具通过平地休息、邻火与水中拒绝休息、普通和点燃熔炉的工作位、四面堵塞拒绝出菜。
+- 校验已发布的 1.16.3 安装包后确认，厨师使用的方块 820–824 和包 227 与皇家禁卫军的方块 864 和包 228/229 无冲突。Android 7723 触屏、实际游戏读档和真实联机待验证。
+- 本地 `荒野探险家.netmod` 与 `荒野探险家-1.17.0.netmod` 逐字节一致，均为 14,234,666 字节，SHA-256 `F1BD7B40FC0CAA798C6A7F6156B6EE385179381F30BAD7C281350C0CF79A7CA2`。按用户当次要求，源码推送至 GitHub，云天幻境发行由用户在另一台机器合入皇家禁卫军后处理。
+
 ## 2026-12-10 · 1.16.5 蓝色双人越野车
 
 - 构建提交为 `c0b357f38b3e7645b905c68938ef0966ff06d1f1`。以 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir <TEMP>/SCNET-x250117-fountain-fixture -Configuration Release -OutputDir E:/Survivalcraft2/SCIE-Port/artifacts/offroad-blue/1.16.5-local` 完成统一构建、离线回归和包校验。
