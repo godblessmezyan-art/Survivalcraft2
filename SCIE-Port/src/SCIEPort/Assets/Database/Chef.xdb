@@ -1,0 +1,73 @@
+<?xml version='1.0' encoding='utf-8'?>
+<DatabaseObjects>
+  <Folder Name="Entities" Guid="5fcdf35f-7001-442c-883e-e0502b15d291">
+    <EntityTemplate Name="SCIEPortChef" Guid="892aad01-7c4a-5c75-8ca0-3dc90d4f00c4" InheritanceParent="e4275171-a39f-413f-8888-4c472868364d">
+      <MemberComponentTemplate Name="Creature" Guid="873500b2-76e1-53a1-8a65-5fc1f40ab7b6">
+        <Parameter Name="DisplayName" Guid="b3a437fb-7c21-53e7-9d18-8be0d606b4dd" Value="厨师" Type="string" />
+        <Parameter Name="Category" Guid="7de69d0d-b254-550d-9979-9d6ae9359c9e" Value="LandOther" Type="Game.CreatureCategory" />
+        <Parameter Name="ConstantSpawn" Guid="3beb185e-071e-5f3b-b73d-2b013f414599" Value="True" Type="bool" />
+        <Parameter Name="KillVerbs" Guid="bf342722-34cd-556b-8699-2ca5881a8965" Value="struck" Type="string" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="HumanModel" Guid="3844d1f6-8365-5abf-baac-30a503db4fbb" InheritanceParent="0566662e-bb24-45f9-84d8-f3c1e5d083df">
+        <Parameter Name="ModelName" Guid="e727bcf8-e659-5d4e-aded-f744fc8c53fd" Value="Models/Chef" Type="string" />
+        <Parameter Name="TextureOverride" Guid="176dc045-4b61-5b88-86da-ca26785c64d7" Value="Textures/Chef" Type="string" />
+        <Parameter Name="WalkAnimationSpeed" Guid="1bdcf573-e033-5d82-92f2-d00824d8668f" Value="0.62" Type="float" />
+        <Parameter Name="WalkLegsAngle" Guid="cf0e023f-c3c7-5842-8530-629728e35e06" Value="0.46" Type="float" />
+        <Parameter Name="BoundingSphereRadius" Guid="12cdedd6-47bb-543c-b7ed-14ddfef123f4" Value="2.2" Type="float" />
+        <Parameter Name="Class" Guid="21f09ff6-24e8-5265-bcc8-53fd8e2b7b23" Value="SCIEPort.Features.Chef.ComponentChefModel" Type="string" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="Body" Guid="bb0a2989-fbb5-5115-8edb-74f94e3e94c4">
+        <Parameter Name="BoxSize" Guid="c5ded9a9-55f3-56d2-b3f8-2844cb36d927" Value="0.66,1.96,0.57" Type="Vector3" />
+        <Parameter Name="Mass" Guid="51b927f5-ceba-55ef-9ce0-2568369064f2" Value="68" Type="float" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="Locomotion" Guid="7ce43b9d-e36b-54e0-bf53-935888680a6d">
+        <Parameter Name="WalkSpeed" Guid="d35f8fb8-ec4d-585a-bfc2-ce2995233627" Value="2.7" Type="float" />
+        <Parameter Name="FlySpeed" Guid="6d556704-0e73-50df-8971-114dcd8d95c4" Value="0" Type="float" />
+        <Parameter Name="LadderSpeed" Guid="40312a32-6de0-580d-b352-3128004fdb95" Value="0" Type="float" />
+        <Parameter Name="TurnSpeed" Guid="c93948e2-a78d-56a8-896d-fedd8cd4ecc1" Value="6" Type="float" />
+        <Parameter Name="JumpSpeed" Guid="0faeaed9-db6c-5d60-b994-7369786d7d05" Value="5" Type="float" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="Health" Guid="6cc1d771-5bed-57d5-a73d-984db12b4208">
+        <Parameter Name="AttackResilience" Guid="a95a2558-a3e0-5a1b-8d9b-9183f55a1a5a" Value="32" Type="float" />
+        <Parameter Name="FireResilience" Guid="f3000352-3e42-5e4d-84cf-f0fc12bc47a5" Value="6" Type="float" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="OnFire" Guid="bf849764-135a-55ce-86e3-4edb23b73ec4" InheritanceParent="93590d78-63b9-4cd6-bc41-e66864cbb050" />
+      <MemberComponentTemplate Name="Miner" Guid="42350202-fb26-5650-aee0-04ba8fe4a6a3" InheritanceParent="8acca888-ba39-464f-bcf5-6ae15e448c62">
+        <Parameter Name="AttackPower" Guid="9cfc0227-3012-56e0-a6fc-42d48f669c07" Value="4" Type="float" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="ChaseBehavior" Guid="324c9668-be55-56f8-a475-9bf92d40e475" InheritanceParent="31894441-d90a-4549-9264-db9dbe20e234">
+        <Parameter Name="AutoChaseMask" Guid="f4cc813c-b3c6-59ad-98ba-713953fdfb78" Value="0" Type="Game.CreatureCategory" />
+        <Parameter Name="ChaseNonPlayerProbability" Guid="e56696a2-929e-5dc6-b95c-137f8375736e" Value="0" Type="float" />
+        <Parameter Name="DayChaseRange" Guid="7f9058af-ba98-5c29-b1ee-76df32f4658a" Value="4" Type="float" />
+        <Parameter Name="NightChaseRange" Guid="3527be5f-587c-5fad-8f3a-7ab3a8e37569" Value="4" Type="float" />
+        <Parameter Name="DayChaseTime" Guid="c46b3e5c-196d-588d-ae01-ed18c69183f4" Value="2" Type="float" />
+        <Parameter Name="NightChaseTime" Guid="c47848d1-f6d5-5e44-8614-67d8fad033e0" Value="2" Type="float" />
+        <Parameter Name="ChaseWhenAttackedProbability" Guid="dceac407-aa47-5982-b5f5-deb789599d50" Value="0" Type="float" />
+        <Parameter Name="ChaseOnTouchProbability" Guid="62c74aa4-fa18-5055-aeb1-793a258bb95c" Value="0" Type="float" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="CreatureSounds" Guid="29bc8899-15e8-545e-9431-b4e9e4b346a7">
+        <Parameter Name="IdleSound" Guid="b17e9c34-1070-5e9e-abfb-cd8e4d861163" Value="Audio/Creatures/MaleMoan" Type="string" />
+        <Parameter Name="PainSound" Guid="d508e239-3986-5f84-aa06-aa2edf17790c" Value="Audio/Creatures/MalePain" Type="string" />
+        <Parameter Name="AttackSound" Guid="72b4dc96-bdb8-5bce-a139-27b14b226d9c" Value="Audio/Creatures/MaleYellFast" Type="string" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="Spawn" Guid="978b9189-6ff8-564a-9c6f-541d6ca050c2">
+        <Parameter Name="AutoDespawn" Guid="299075d3-5839-5bd8-925b-cf30cd871b1b" Value="False" Type="bool" />
+      </MemberComponentTemplate>
+      <ParameterSet Name="CreatureEggData" Guid="e7721a95-5f44-5030-b953-6efb829e9c26">
+        <Parameter Name="EggTypeIndex" Guid="705e3feb-1e5d-51c9-8e10-2a97868fd259" Value="-1" Type="int" />
+        <Parameter Name="ShowEgg" Guid="7a76a2ed-e92e-56c7-89f9-ff5ef96f573f" Value="False" Type="bool" />
+      </ParameterSet>
+      <MemberComponentTemplate Name="ChefWork" Guid="7ad871b3-3bfc-53f2-adbc-3897f3231823" InheritanceParent="6cc7245f-56f2-4a77-a3db-5f628b6369b3">
+        <Parameter Name="Class" Guid="fb8ac500-0263-550b-a54f-9c693b2577c6" Value="SCIEPort.Features.Chef.ComponentChef" Type="string" />
+      </MemberComponentTemplate>
+    </EntityTemplate>
+  </Folder>
+  <Folder Name="ChefBehaviors" Guid="bea4ad97-0ad1-517d-b92f-73efa8e81cc8">
+    <SubsystemTemplate Name="ChefBehavior" Guid="59616588-87c7-5a52-9e82-48241d149c97" InheritanceParent="fefb9590-4972-4893-b02a-76063611b745">
+      <Parameter Name="Class" Guid="01c9f78e-2d6b-506a-952f-2dc3a2d68438" Value="SCIEPort.Features.Chef.SubsystemChef" Type="string" />
+    </SubsystemTemplate>
+  </Folder>
+  <ProjectTemplate Name="Project" Guid="85023bf8-1c90-4dd1-9442-e6c13691d078">
+    <MemberSubsystemTemplate Name="ChefBehavior" Guid="bf79291a-9304-5370-af9d-3327f00a9e3a" InheritanceParent="59616588-87c7-5a52-9e82-48241d149c97" />
+  </ProjectTemplate>
+</DatabaseObjects>

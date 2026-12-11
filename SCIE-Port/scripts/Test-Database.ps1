@@ -73,6 +73,7 @@ $KnownVanillaParents = @{
     'e4275171-a39f-413f-8888-4c472868364d' = 'LandAnimal (EntityTemplate)'
     '0566662e-bb24-45f9-84d8-f3c1e5d083df' = 'HumanModel (ComponentTemplate)'
     '31894441-d90a-4549-9264-db9dbe20e234' = 'ChaseBehavior (ComponentTemplate)'
+    '6cc7245f-56f2-4a77-a3db-5f628b6369b3' = 'Creature behavior base (ComponentTemplate)'
     '8acca888-ba39-464f-bcf5-6ae15e448c62' = 'Miner (ComponentTemplate)'
 }
 
