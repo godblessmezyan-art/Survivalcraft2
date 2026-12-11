@@ -95,6 +95,8 @@ namespace SCIEPort.Features.Home
             foreach (Particle drop in Particles)
             {
                 drop.IsActive = true;
+                drop.TextureSlot = 0;
+                drop.BillboardingMode = ParticleBillboardingMode.Camera;
                 drop.Size = new Vector2(.07f);
                 drop.Color = new Color(173, 226, 255, 205);
             }

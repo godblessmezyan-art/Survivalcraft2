@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using Engine;
 using Game;
+using SCIEPort.Features.Miracles;
 
 namespace SCIEPort.Features.Geology
 {
@@ -11,15 +13,78 @@ namespace SCIEPort.Features.Geology
         private const int MagmaBasinRadius = 7;
 
         internal static void Generate(TerrainChunk chunk, ITerrainContentsGenerator generator, int seed, TerrainGenerationMode mode)
-        {
-            if (chunk.IsLoaded || !GeologySites.Enabled(mode) || !GeologyCube.Registered) return;
-            GeologySite site = GeologySites.Choose(generator, seed, chunk.Origin);
-            if (site == null || !site.Touches(chunk)) return;
+            => GenerateWithMiracles(chunk, generator, seed, mode, null);
 
+        internal static MiraclePlacement GenerateWithMiracles(TerrainChunk chunk, ITerrainContentsGenerator generator, int seed,
+            TerrainGenerationMode mode, SubsystemMiracleSites miracles)
+        {
+            if (chunk.IsLoaded || !GeologySites.Enabled(mode) || !GeologyCube.Registered) return null;
+            GeologySite site = GeologySites.Choose(generator, seed, chunk.Origin);
+            if (site == null || !site.Touches(chunk)) return null;
+            var key = new Point3(0, site.X, site.Z);
+            MiracleDeposit? deposit = null;
+            int extent = site.Extent;
+            if (miracles != null && !miracles.Admit(key, new Point2(site.X - extent, site.Z - extent),
+                new Point2(site.X + extent, site.Z + extent), () => FindDeposit(generator, site), out deposit)) return null;
+
+            List<CellEdit> writes = Plan(chunk, site);
+            if (writes.Count == 0)
+            {
+                if (deposit.HasValue && deposit.Value.Origin == chunk.Origin) miracles.Reject(key);
+                return null;
+            }
+            foreach (CellEdit edit in writes) chunk.SetCellValueFast(edit.Index, edit.Value);
+            // The native serializer normally skips untouched generated chunks. Persist geology
+            // once encountered so a later world generator revision cannot reshape it on reload.
+            chunk.ModificationCounter++;
+            return deposit.HasValue && deposit.Value.Origin == chunk.Origin
+                ? new MiraclePlacement(key, site, ToPlan(writes), deposit.Value) : null;
+        }
+
+        internal sealed class MiraclePlacement
+        {
+            private readonly Point3 key;
+            private readonly GeologySite site;
+            private readonly Dictionary<Point3, int> plan;
+            private readonly MiracleDeposit deposit;
+
+            internal MiraclePlacement(Point3 key, GeologySite site, Dictionary<Point3, int> plan, MiracleDeposit deposit)
+            {
+                this.key = key;
+                this.site = site;
+                this.plan = plan;
+                this.deposit = deposit;
+            }
+
+            internal void Finish(TerrainChunk chunk, SubsystemMiracleSites miracles)
+            {
+                if (chunk.IsLoaded) return;
+                RetainOwned(chunk, plan);
+                MiracleDeposit group = deposit;
+                if (!group.TryAdd(chunk, plan, Wet(site)))
+                {
+                    MiracleDeposit? fallback = ChooseDeposit(chunk, site, plan);
+                    if (!fallback.HasValue || !fallback.Value.TryAdd(chunk, plan, Wet(site)))
+                    {
+                        miracles.Reject(key);
+                        return;
+                    }
+                    group = fallback.Value;
+                    miracles.UpdateDeposit(key, group);
+                }
+                group.Stamp(chunk);
+                chunk.ModificationCounter++;
+            }
+
+            internal void Reject(SubsystemMiracleSites miracles) => miracles.Reject(key);
+        }
+
+        private static List<CellEdit> Plan(TerrainChunk chunk, GeologySite site)
+        {
             var writes = new List<CellEdit>();
             bool cloudfallCore = site.Kind == GeologyKind.CloudfallPeaks && chunk.Origin.X == (site.X & ~15) &&
                 chunk.Origin.Y == (site.Z & ~15);
-            if (cloudfallCore && !PlanCloudfallCore(chunk, site, writes)) return;
+            if (cloudfallCore && !PlanCloudfallCore(chunk, site, writes)) return new List<CellEdit>();
             bool hasBasin = site.Kind == GeologyKind.MagmaCrater && (site.X & ~15) == chunk.Origin.X &&
                 (site.Z & ~15) == chunk.Origin.Y;
             if (hasBasin && !PlanMagmaBasin(chunk, site, writes)) writes.Clear();
@@ -36,11 +101,71 @@ namespace SCIEPort.Features.Geology
                 if (profile.Weight > .02f) PlanColumn(chunk, x, z, profile, site.Kind, writes);
             }
 
-            if (writes.Count == 0) return;
-            foreach (CellEdit edit in writes) chunk.SetCellValueFast(edit.Index, edit.Value);
-            // The native serializer normally skips untouched generated chunks. Persist geology
-            // once encountered so a later world generator revision cannot reshape it on reload.
-            chunk.ModificationCounter++;
+            return writes;
+        }
+
+        private static MiracleDeposit? FindDeposit(ITerrainContentsGenerator generator, GeologySite site)
+        {
+            var origin = new Point2(site.X & ~15, site.Z & ~15);
+            var facing = site.Facing;
+            Point2 left = new Point2(-facing.Y, facing.X);
+            Point2[] offsets = { new Point2(), facing * 16, left * 16, left * -16, facing * -16 };
+            // The center may be a lake, lava pool or void. Test the adjoining chunks in
+            // seed-defined order instead of favoring whichever chunk the player enters first.
+            for (int i = 0; i < offsets.Length; i++)
+            {
+                Point2 at = origin + offsets[i];
+                if (GeologySites.FloorDiv(at.X, GeologySites.RegionWidth) != GeologySites.FloorDiv(site.X, GeologySites.RegionWidth) ||
+                    GeologySites.FloorDiv(at.Y, GeologySites.RegionWidth) != GeologySites.FloorDiv(site.Z, GeologySites.RegionWidth))
+                    continue;
+                bool hasTerrain = false;
+                MiracleDeposit? deposit = SubsystemMiracleSites.Preview(generator, at, false, chunk =>
+                {
+                    if (!site.Touches(chunk)) return null;
+                    List<CellEdit> edits = Plan(chunk, site);
+                    hasTerrain = edits.Count > 0;
+                    if (!hasTerrain) return null;
+                    foreach (CellEdit edit in edits) chunk.SetCellValueFast(edit.Index, edit.Value);
+                    generator.GenerateChunkContentsPass4(chunk);
+                    FinishCloudfall(chunk, site);
+                    var plan = ToPlan(edits);
+                    RetainOwned(chunk, plan);
+                    return ChooseDeposit(chunk, site, plan);
+                });
+                if (deposit.HasValue) return deposit;
+                if (i == 0 && site.Kind == GeologyKind.CloudfallPeaks && !hasTerrain) return null;
+            }
+            return null;
+        }
+
+        private static MiracleDeposit? ChooseDeposit(TerrainChunk chunk, GeologySite site, Dictionary<Point3, int> plan)
+        {
+            int preferredY = site.Kind == GeologyKind.CloudfallPeaks ? site.CloudfallSpringY : site.Base;
+            var focus = new Point3(site.X - chunk.Origin.X, preferredY, site.Z - chunk.Origin.Y);
+            return MiracleDeposit.Choose(chunk, plan, MiracleDeposit.Yield(site.Kind), Wet(site), focus);
+        }
+
+        private static bool Wet(GeologySite site) => !GeologySites.IsVolcano(site.Kind) &&
+            site.Kind != GeologyKind.CloudfallPeaks && site.Kind != GeologyKind.KarstBridges;
+
+        private static Dictionary<Point3, int> ToPlan(List<CellEdit> writes)
+        {
+            var plan = new Dictionary<Point3, int>();
+            foreach (CellEdit edit in writes)
+                plan[new Point3((edit.Index >> 8) & 15, edit.Index & 255, edit.Index >> 12)] = edit.Value;
+            return plan;
+        }
+
+        private static void RetainOwned(TerrainChunk chunk, Dictionary<Point3, int> plan)
+        {
+            var replaced = new List<Point3>();
+            foreach (var pair in plan)
+            {
+                Point3 p = pair.Key;
+                if (Terrain.ReplaceLight(chunk.GetCellValueFast(p.X, p.Y, p.Z), 0) != Terrain.ReplaceLight(pair.Value, 0))
+                    replaced.Add(p);
+            }
+            foreach (Point3 p in replaced) plan.Remove(p);
         }
 
         // Native pass four plants trees after the geology pass. A trunk beside the trail can
@@ -49,7 +174,12 @@ namespace SCIEPort.Features.Geology
         {
             if (chunk.IsLoaded || !GeologySites.Enabled(mode) || !GeologyCube.Registered) return;
             GeologySite site = GeologySites.Choose(generator, seed, chunk.Origin);
-            if (site == null || site.Kind != GeologyKind.CloudfallPeaks || !site.Touches(chunk)) return;
+            if (site != null) FinishCloudfall(chunk, site);
+        }
+
+        private static void FinishCloudfall(TerrainChunk chunk, GeologySite site)
+        {
+            if (site.Kind != GeologyKind.CloudfallPeaks || !site.Touches(chunk)) return;
 
             bool changed = false;
             for (int z = 0; z < 16; z++)

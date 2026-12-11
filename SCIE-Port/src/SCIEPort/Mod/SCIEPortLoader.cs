@@ -13,6 +13,7 @@ using SCIEPort.Features.Inventory;
 using Engine;
 using Game.NetWork;
 using SCIEPort.Features.Creatures;
+using SCIEPort.Features.Chef;
 using SCIEPort.Features.Tanks;
 using SCIEPort.Features.Vehicles;
 using SCIEPort.Features.PortableFortress;
@@ -70,6 +71,7 @@ namespace SCIEPort.Mod
                 PackageManager.RegisterPackage(new MountainShelterPackage());
                 PackageManager.RegisterPackage(new ArthropodStingPackage());
                 PackageManager.RegisterPackage(new LargeWildlifePosePackage());
+                PackageManager.RegisterPackage(new ChefPackage());
                 PackageManager.RegisterPackage(new RoyalGuardBowPackage());
                 PackageManager.RegisterPackage(new RoyalGuardStrikePackage());
                 PackageManager.RegisterPackage(new FlashlightPackage());
@@ -239,6 +241,7 @@ namespace SCIEPort.Mod
         /// <inheritdoc />
         public override void GuiUpdate(ComponentGui componentGui)
         {
+            if (componentGui != null) ChefControls.Update(componentGui);
             componentGui?.m_componentPlayer?.Project.FindSubsystem<SubsystemBlueprintArtifact>(false)?.TickGui(componentGui);
             SubsystemSuspendedItem.AdaptGui(componentGui);
             SubsystemHomeFurniture.AdaptGui(componentGui);

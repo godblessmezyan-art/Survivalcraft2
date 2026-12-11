@@ -1,5 +1,5 @@
 {
-  "modVersion": "1.15.1",
+  "modVersion": "1.16.0",
   "family": "detail",
   "data": "(variant << 3) | rotation | (mirrorX ? 4 : 0)",
   "rotation": { "0": "+Z", "1": "+X", "2": "-Z", "3": "-X" },
@@ -10,7 +10,7 @@
     { "key": "AzureStoneworkBlock", "id": 872, "variants": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "dataRange": [0, 127] },
     { "key": "AzureGlazingBlock", "id": 873, "variants": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "dataRange": [0, 87] },
     {"key": "AzureSalonBlock", "id": 874, "variants": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], "dataRange": [0, 111]},
-    { "key": "AzureBotanicalBlock", "id": 875, "variants": [0, 1, 2, 3, 4, 5, 6, 7], "dataRange": [0, 63], "note": "1.15.8 重做 0/1 盛花长槽、2 藤编吊篮、4 蓝紫绣球、6 暖房蕨。吊篮上方接到真实支链或顶板。" },
+    { "key": "AzureBotanicalBlock", "id": 875, "variants": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], "dataRange": [0, 79], "note": "1.15.8 花艺；1.16.0 款式 8 为视觉粒子喷口，9 为装饰水面，不生成真实流体。" },
     { "key": "AzureLightingBlock", "id": 876, "variants": [0, 1, 2, 3, 4, 5, 6, 7], "dataRange": [0, 127], "stateBit": 64, "state": "bit 6 关闭灯光，未设置时点亮；款式 3 为无光吊链。1.15.9 起灯具开启为 15 级地形光，关闭为 0。" },
     {"key": "AzureCabinetryBlock", "id": 877, "variants": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "dataRange": [0, 127]},
     {"key": "AzureCanopyBlock", "id": 878, "variants": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "dataRanges": [[0, 103], [168, 199], [216, 231]], "state": "窗帘款式 5–8、11–12 的 bit 7 表示闭合，需荒野探险家 1.15.7；低 3 位保持朝向和镜像。"},

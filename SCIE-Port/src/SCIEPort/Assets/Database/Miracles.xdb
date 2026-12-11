@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DatabaseObjects>
+  <Folder Name="MiracleBehaviors" Guid="afb8d19d-7fb2-4c16-b210-4d2f82266c3a">
+    <SubsystemTemplate Name="SCIEPortMiracleSites" Guid="74d05fcd-3c56-4952-ac86-0c893bc53e5f" InheritanceParent="a3914c13-7801-46a6-b23a-9e2b36e9defb">
+      <Parameter Name="Class" Guid="8a675555-41ff-49ac-8d44-58782f29f1ad" Value="SCIEPort.Features.Miracles.SubsystemMiracleSites" Type="string" />
+    </SubsystemTemplate>
+  </Folder>
+  <ProjectTemplate Name="Project" Guid="85023bf8-1c90-4dd1-9442-e6c13691d078">
+    <MemberSubsystemTemplate Name="SCIEPortMiracleSites" Guid="35fd0ca1-94b4-4ae9-b82a-7e00a6a7d8d8" InheritanceParent="74d05fcd-3c56-4952-ac86-0c893bc53e5f" />
+  </ProjectTemplate>
+</DatabaseObjects>

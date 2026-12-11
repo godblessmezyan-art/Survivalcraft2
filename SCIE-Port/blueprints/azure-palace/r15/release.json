@@ -1,0 +1,16 @@
+{
+  "status": "published_and_download_verified",
+  "date": "2026-12-09",
+  "buildCommit": "a79e2db",
+  "version": "1.16.0",
+  "preview": true,
+  "filename": "荒野探险家-1.16.0.netmod",
+  "size": 14140656,
+  "sha256": "fddc83d4d3681144bb17757df674e479e79e2cf4ea1ad0a6d5c648363bcd3ee6",
+  "publicDownload": "https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.16.0/netmod",
+  "verification": "公开目录、完整下载、大小、SHA-256 及逐字节比对通过，2026-12-09 重新核验。",
+  "android7723": "待验证",
+  "multiplayer": "待验证",
+  "blueprint": "R15 已在原宫殿条目发布为公开修订 14。详见 publication.json。",
+  "updateDiscovery": "以与 1.15.9 相同的 FindCloudAssets 解析公开目录，安装版本 1.15.9.0 时发现 1.16.0.0。"
+}

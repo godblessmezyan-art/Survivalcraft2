@@ -35,5 +35,7 @@ SCIE-Port/blueprints/azure-palace/r11/*.json text eol=lf
 SCIE-Port/blueprints/azure-palace/r12/*.json text eol=lf
 SCIE-Port/blueprints/azure-palace/r13/*.json text eol=lf
 SCIE-Port/blueprints/azure-palace/r14/*.json text eol=lf
+SCIE-Port/blueprints/azure-palace/r16/*.json text eol=lf
+SCIE-Port/blueprints/azure-palace/r17/*.json text eol=lf
 SCIE-Port/src/SCIEPort/Assets/Blocks/AzureArchitecture.csv text eol=lf
 SCIE-Port/src/SCIEPort/Assets/Models/T34Tank.dae text eol=lf

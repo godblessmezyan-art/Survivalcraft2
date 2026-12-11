@@ -10,11 +10,16 @@ using SCIEPort.Features.Blueprints;
 using SCIEPort.Features.Blueprints.Core;
 using SCIEPort.Features.Blueprints.Core.Blueprints;
 using SCIEPort.Features.Blueprints.Core.BuildEngine;
+using SCIEPort.Features.Home;
 
 internal static partial class BlueprintTests
 {
     private static void ArchitectureTests()
     {
+        var rising = FountainParticles.Offset(.3f, 0f);
+        var falling = FountainParticles.Offset(1.5f, 0f);
+        Check(rising.Y > 0 && falling.Y < -1.5f && falling.X > rising.X && falling.X < 1.5f,
+            "fountain droplets rise, spread and fall within the bounded basin");
         var previous = new Dictionary<int, Block>();
         int forms = 0, meshes = 0, maxTriangles = 0;
         var cells = new List<BlueprintCell>();

@@ -56,6 +56,7 @@ namespace SCIEPort.Features.Home
         /// <inheritdoc/>
         public void Update(float dt)
         {
+            UpdateFountains();
             UpdateSeats(dt);
             UpdateFountains();
             if (CommonLib.WorkType == WorkType.Client) return;

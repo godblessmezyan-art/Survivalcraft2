@@ -53,6 +53,12 @@ using SCIEPort.Features.Blueprints.Networking;
                 string meta = "{\"apiVersion\":1,\"id\":\"11111111-1111-4111-8111-111111111111\",\"revision\":1,\"sha256\":\"" + BlueprintCloudProtocol.Hash(raw) + "\",\"name\":\"云端木屋\",\"schemaVersion\":3,\"kind\":\"builderassistant.blueprint\",\"size\":{\"x\":1,\"y\":1,\"z\":1},\"blockCount\":1,\"byteLength\":" + raw.Length + ",\"status\":\"published\"}";
                 byte[] catalog = Encoding.UTF8.GetBytes("{\"apiVersion\":1,\"page\":1,\"pageSize\":20,\"total\":1,\"items\":[" + meta + "]}");
                 var entry = BlueprintCloudProtocol.Entry(JsonValue.Parse(meta));
+                string expandedMeta = meta.Replace("\"x\":1,\"y\":1,\"z\":1", "\"x\":41,\"y\":45,\"z\":71").Replace("\"blockCount\":1,", "\"blockCount\":10860,");
+                var expandedEntry = BlueprintCloudProtocol.Entry(JsonValue.Parse(expandedMeta));
+                Check(expandedEntry.SizeZ == 71 && expandedEntry.BlockCount == 10860, "cloud catalog accepts larger supported complete blueprint");
+                bool tooLarge = false;
+                try { BlueprintCloudProtocol.Entry(JsonValue.Parse(expandedMeta.Replace("\"z\":71", "\"z\":129"))); } catch (Exception) { tooLarge = true; }
+                Check(tooLarge, "cloud catalog rejects dimensions beyond the construction limit");
                 Check(BlueprintCloudProtocol.Download(raw, entry).Blueprint.CellCount == 1, "cloud bytes use the existing BlueprintImportService");
                 byte[] escaped = Encoding.UTF8.GetBytes(json.Replace("云端木屋", "\\u4e91\\u7aef\\u6728\\u5C4B"));
                 var escapedEntry = BlueprintCloudProtocol.Entry(JsonValue.Parse(meta));escapedEntry.Sha256=BlueprintCloudProtocol.Hash(escaped);escapedEntry.ByteLength=escaped.Length;

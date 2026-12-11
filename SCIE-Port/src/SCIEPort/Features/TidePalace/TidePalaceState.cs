@@ -1,8 +1,11 @@
+using SCIEPort.Features.Miracles;
+
 namespace SCIEPort.Features.TidePalace
 {
     internal sealed class TidePalaceState
     {
         internal readonly PalaceSite Site;
+        internal MiracleDeposit? Miracle { get; set; }
         internal volatile int Slices;
         internal int Dials { get; private set; }
         internal bool East { get; private set; }

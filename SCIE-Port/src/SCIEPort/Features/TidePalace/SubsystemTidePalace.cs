@@ -4,6 +4,7 @@ using Engine;
 using Game;
 using Game.NetWork;
 using SCIEPort.Features.Geology;
+using SCIEPort.Features.Miracles;
 using SCIEPort.Features.Poseidon;
 using SCIEPort.Features.Shrines;
 using TemplatesDatabase;
@@ -20,6 +21,7 @@ namespace SCIEPort.Features.TidePalace
         private readonly Queue<TidePalaceState> pending = new Queue<TidePalaceState>();
         private readonly HashSet<TidePalaceState> scheduled = new HashSet<TidePalaceState>();
         private SubsystemBlockEntities entities;
+        private bool withMiracles;
 
         /// <inheritdoc/>
         public override int[] HandledBlocks => new int[0]; // TidePalace.csv provides the named binding.
@@ -32,6 +34,7 @@ namespace SCIEPort.Features.TidePalace
             base.Load(values);
             entities = Project.FindSubsystem<SubsystemBlockEntities>(true);
             if (CommonLib.WorkType == WorkType.Client) return;
+            withMiracles = Project.FindSubsystem<SubsystemMiracleSites>(false) != null;
             foreach (object entry in values.GetValue("Palaces", new ValuesDictionary()).Values)
             {
                 if (!(entry is ValuesDictionary row)) continue;
@@ -39,7 +42,10 @@ namespace SCIEPort.Features.TidePalace
                 int deck = row.GetValue("Deck", 0), solution = row.GetValue("Solution", 0);
                 if (!ValidOrigin(origin) || deck < 24 || deck > 224 || solution < 1 || solution > 26) continue;
                 var state = new TidePalaceState(new PalaceSite(origin, deck, solution), row.GetValue("Slices", 0),
-                    row.GetValue("Dials", 0), row.GetValue("Flags", 0));
+                    row.GetValue("Dials", 0), row.GetValue("Flags", 0))
+                {
+                    Miracle = MiracleDeposit.Read(row)
+                };
                 sites[PalaceSite.Region(origin)] = state;
             }
         }
@@ -61,6 +67,7 @@ namespace SCIEPort.Features.TidePalace
                     row.SetValue("Slices", state.Slices);
                     row.SetValue("Dials", state.Dials);
                     row.SetValue("Flags", state.SaveFlags);
+                    state.Miracle?.Save(row);
                     records.SetValue("Palace" + records.Count, row);
                 }
             }
@@ -97,10 +104,20 @@ namespace SCIEPort.Features.TidePalace
                         return false;
                     }
                     state = new TidePalaceState(candidate);
+                    if (withMiracles && MiracleDeposit.Registered)
+                    {
+                        state.Miracle = TempleMiracles.Palace(candidate);
+                        if (!state.Miracle.HasValue)
+                        {
+                            candidates[region] = null;
+                            return false;
+                        }
+                    }
                     sites.Add(region, state);
                 }
                 int slice = state.Site.ChunkBit(chunk.Origin);
                 if (slice == 0 || !PalaceTerrain.Apply(chunk, state.Site, generator.OceanLevel)) return false;
+                if ((state.Slices & slice) == 0) state.Miracle?.Stamp(chunk);
                 state.Slices |= slice;
                 return true;
             }

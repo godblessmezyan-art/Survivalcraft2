@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.CompilerServices;
 using Engine;
 using Game;
 using Game.NetWork;
@@ -9,6 +10,7 @@ using SCIEPort.Features.Flax;
 using SCIEPort.Features.Geology;
 using SCIEPort.Features.KellyPlants;
 using SCIEPort.Features.Landmarks;
+using SCIEPort.Features.Miracles;
 using SCIEPort.Features.Scenery;
 using SCIEPort.Features.Sunflower;
 using SCIEPort.Features.SpecialTrees;
@@ -26,6 +28,9 @@ namespace SCIEPort.Features.Plants
         private readonly SubsystemTidePalace tidePalace;
         private readonly SubsystemPyramid pyramid;
         private readonly SubsystemScenery scenery;
+        private readonly SubsystemMiracleSites miracles;
+        private readonly ConditionalWeakTable<TerrainChunk, GeologyTerrain.MiraclePlacement> geologyDeposits =
+            new ConditionalWeakTable<TerrainChunk, GeologyTerrain.MiraclePlacement>();
 
         internal PlantTerrainGenerator(ITerrainContentsGenerator original, SubsystemGameInfo gameInfo)
         {
@@ -34,6 +39,7 @@ namespace SCIEPort.Features.Plants
             tidePalace = gameInfo.Project?.FindSubsystem<SubsystemTidePalace>(false);
             pyramid = gameInfo.Project?.FindSubsystem<SubsystemPyramid>(false);
             scenery = gameInfo.Project?.FindSubsystem<SubsystemScenery>(false);
+            miracles = gameInfo.Project?.FindSubsystem<SubsystemMiracleSites>(false);
         }
 
         public int OceanLevel => original.OceanLevel;
@@ -51,7 +57,16 @@ namespace SCIEPort.Features.Plants
             if (CommonLib.WorkType == WorkType.Client) return;
             try
             {
-                GeologyTerrain.Generate(chunk, original, gameInfo.WorldSeed, gameInfo.WorldSettings.TerrainGenerationMode);
+                GeologyTerrain.MiraclePlacement placement = GeologyTerrain.GenerateWithMiracles(chunk, original, gameInfo.WorldSeed,
+                    gameInfo.WorldSettings.TerrainGenerationMode, miracles);
+                if (placement != null)
+                {
+                    lock (geologyDeposits)
+                    {
+                        geologyDeposits.Remove(chunk);
+                        geologyDeposits.Add(chunk, placement);
+                    }
+                }
             }
             catch (Exception error)
             {
@@ -63,6 +78,12 @@ namespace SCIEPort.Features.Plants
         {
             bool authoritative = CommonLib.WorkType != WorkType.Client &&
                 gameInfo.WorldSettings.TerrainGenerationMode != TerrainGenerationMode.Nihility;
+            GeologyTerrain.MiraclePlacement geologyDeposit;
+            lock (geologyDeposits)
+            {
+                geologyDeposits.TryGetValue(chunk, out geologyDeposit);
+                geologyDeposits.Remove(chunk);
+            }
             SubsystemPyramid.Placement pyramidPlacement = null;
             if (authoritative)
             {
@@ -81,6 +102,7 @@ namespace SCIEPort.Features.Plants
             if (pyramidPlacement != null)
             {
                 pyramid.Finish(chunk, pyramidPlacement);
+                geologyDeposit?.Reject(miracles);
                 return;
             }
 
@@ -96,11 +118,23 @@ namespace SCIEPort.Features.Plants
             try
             {
                 if (tidePalace?.Generate(chunk, original, gameInfo.WorldSeed, gameInfo.WorldSettings.TerrainGenerationMode) == true)
+                {
+                    geologyDeposit?.Reject(miracles);
                     return;
+                }
             }
             catch (Exception error)
             {
                 Log.Error("[SCIEPort] Tide Palace generation failed: " + error);
+            }
+
+            try
+            {
+                geologyDeposit?.Finish(chunk, miracles);
+            }
+            catch (Exception error)
+            {
+                Log.Error("[SCIEPort] Miracle deposit generation failed: " + error);
             }
 
             try
@@ -114,7 +148,7 @@ namespace SCIEPort.Features.Plants
 
             try
             {
-                NaturalLandmarks.Generate(chunk, original, gameInfo.WorldSeed, gameInfo.WorldSettings.TerrainGenerationMode);
+                NaturalLandmarks.GenerateWithMiracles(chunk, original, gameInfo.WorldSeed, gameInfo.WorldSettings.TerrainGenerationMode, miracles != null);
             }
             catch (Exception error)
             {
@@ -123,7 +157,7 @@ namespace SCIEPort.Features.Plants
 
             try
             {
-                SceneryGenerator.Generate(chunk, this, gameInfo.WorldSeed, scenery);
+                SceneryGenerator.GenerateWithMiracles(chunk, original, gameInfo.WorldSeed, scenery, miracles);
             }
             catch (Exception error)
             {

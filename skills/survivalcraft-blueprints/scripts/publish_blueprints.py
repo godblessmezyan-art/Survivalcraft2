@@ -107,7 +107,7 @@ class Client:
     def catalog(self, admin=False):
         items = []
         for page in range(1, 101):
-            payload = self.request((ADMIN if admin else PUBLIC) + f'?page={page}&pageSize=50', admin=admin)
+            payload = self.request((ADMIN if admin else PUBLIC) + f'?page={page}&pageSize=50' + ('' if admin else '&capacity=large'), admin=admin)
             if payload.get('apiVersion') != 1 or payload.get('page') != page or not isinstance(payload.get('items'), list):
                 raise PublishError('Unexpected blueprint catalog contract.')
             items.extend(payload['items'])
@@ -132,8 +132,8 @@ def load_item(source, receipt):
             raise PublishError('Validation receipt does not describe this JSON: ' + field)
     if proof['kind'] != 'builderassistant.blueprint' or proof['schemaVersion'] != 3:
         raise PublishError('New publications must use blueprint schema 3.')
-    if proof['blockCount'] > 10000 or any(proof['size'][axis] > 64 for axis in 'xyz'):
-        raise PublishError('The verified website contract currently permits 10000 cells and 64 per axis. Split into aligned modules.')
+    if proof['blockCount'] > 32768 or any(proof['size'][axis] > 128 for axis in 'xyz'):
+        raise PublishError('The verified website contract currently permits 32768 cells and 128 per axis.')
     if any(p.get('templateId', '').startswith('Ancient') for p in root.get('furniturePlacements', [])):
         raise PublishError('Website only knows ten legacy templates. Export expanded cells with -PortableOutput first.')
     return path, raw, proof

@@ -1,0 +1,51 @@
+{
+    "status":  "published_and_download_verified",
+    "verifiedDate":  "2026-12-09",
+    "pageUrl":  "https://wxhappylife.top/digital-study/index.html#blueprints",
+    "modVersion":  "1.16.0.0",
+    "modDllSha256":  "0785ec007ecf144a36dfd94f9d6375735b4768df93bbfba9d9b39a99e84b5827",
+    "target":  "Net_x25.01.17",
+    "android7723":  "待验证",
+    "liveMultiplayer":  "待验证",
+    "r16BaseSha256":  "d58441fdaa2cd5fdd482e1a8ab4f298b01698dc19ab7d62d9542332fb7632f38",
+    "items":  [
+                  {
+                      "file":  "azure-fairy-palace-r17.json",
+                      "id":  "800858d3-40c5-4893-9316-988997a65e9b",
+                      "revision":  17,
+                      "name":  "蔚蓝童话宫殿 · R17 湖畔庭园（需 1.16.0）",
+                      "status":  "published",
+                      "blockCount":  20352,
+                      "size":  {
+                                   "x":  71,
+                                   "y":  45,
+                                   "z":  82
+                               },
+                      "byteLength":  1141836,
+                      "sha256":  "abb69763a5bc7e367075637ccc273eae6ccbdeab78ca4d99eb1f3590b8817f34",
+                      "downloadUrl":  "https://wxhappylife.top/digital-study/api/game-blueprints/v1/blueprints/800858d3-40c5-4893-9316-988997a65e9b/json?revision=17",
+                      "catalogPage":  1,
+                      "publicDownloadVerified":  true,
+                      "clientDecoded":  true
+                  },
+                  {
+                      "file":  "azure-palace-r17-grounds.json",
+                      "id":  "eb37d47f-8a43-4f16-83e0-ff17aea3de2e",
+                      "revision":  1,
+                      "name":  "蔚蓝童话宫殿 · R17 湖畔庭园增量（R16 补建）",
+                      "status":  "published",
+                      "blockCount":  8066,
+                      "size":  {
+                                   "x":  71,
+                                   "y":  16,
+                                   "z":  82
+                               },
+                      "byteLength":  449749,
+                      "sha256":  "1ef7cd113bc124d7a57e50f920e93729f4a4db992312839772d3ff98379a3692",
+                      "downloadUrl":  "https://wxhappylife.top/digital-study/api/game-blueprints/v1/blueprints/eb37d47f-8a43-4f16-83e0-ff17aea3de2e/json?revision=1",
+                      "catalogPage":  1,
+                      "publicDownloadVerified":  true,
+                      "clientDecoded":  true
+                  }
+              ]
+}

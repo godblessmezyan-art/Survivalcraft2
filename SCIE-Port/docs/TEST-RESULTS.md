@@ -1,5 +1,38 @@
 # 测试结果
 
+## 2026-12-11 · 1.18.0 奇迹方块
+
+- 构建源码为 `1f30a1deae2baacd4ad77235423faad5286ab904`。命令为 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir <TEMP>/SCNET-x250117-fountain-fixture -Configuration Release -OutputDir E:/Survivalcraft2/SCIE-Port/artifacts/miracle-1.18.0/validated`。固定目标环境检查、net472 Release 编译、全量回归、统一包资源及版本副本检查通过。
+- 奇迹方块专项通过 289 项固定目标检查。24 种跨区块地质类型均取得实际生成样本，另验证了普通地标、樱花溪谷、沉船、飞艇、浮空岛、两座神殿、旧区块接续、站点预约存读与采尽后加载。原生第四阶段曾覆盖云瀑峰林奖励，调整写入阶段后重测通过。Android 7723、实际加载帧耗时及真实联机待验证。
+- 统一安装包及版本副本均为 14,241,464 字节，SHA-256 `89FD67237C768012CBE3850CD817603127C2C07E35232C1447C77BB4DEDBA8C6`。云天幻境当前公开版 1.16.3 含皇家禁卫军，与该功能共同发行前需合入另一台机器上的禁卫军源码。
+
+## 2026-12-11 · 1.17.0 厨师
+
+- 构建源码为 `fe06e03664d3f7c1d1d394966496f65e552954b8`。命令为 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir <TEMP>/SCNET-x250117-fountain-fixture -Configuration Release -OutputDir E:/Survivalcraft2/SCIE-Port/artifacts/chef-1.17.0/validated`。固定目标环境检查、net472 编译、完整回归、统一包与版本副本校验通过。首次全量回归发现 GUID 解析引用，改为保存强类型 GUID 后重新执行完整构建。
+- 目标引擎导入厨师的 6 骨、6 网格、924 三角面。厨师专项通过原生合并数据库、四个配方匹配、奇迹方块隐藏、三种菜品免腐坏、工作计时存读和五份库存验证。额外内存地形夹具通过平地休息、邻火与水中拒绝休息、普通和点燃熔炉的工作位、四面堵塞拒绝出菜。
+- 校验已发布的 1.16.3 安装包后确认，厨师使用的方块 820–824 和包 227 与皇家禁卫军的方块 864 和包 228/229 无冲突。Android 7723 触屏、实际游戏读档和真实联机待验证。
+- 本地 `荒野探险家.netmod` 与 `荒野探险家-1.17.0.netmod` 逐字节一致，均为 14,234,666 字节，SHA-256 `F1BD7B40FC0CAA798C6A7F6156B6EE385179381F30BAD7C281350C0CF79A7CA2`。按用户当次要求，源码推送至 GitHub，云天幻境发行由用户在另一台机器合入皇家禁卫军后处理。
+
+## 2026-12-10 · 1.16.5 蓝色双人越野车
+
+- 构建提交为 `c0b357f38b3e7645b905c68938ef0966ff06d1f1`。以 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir <TEMP>/SCNET-x250117-fountain-fixture -Configuration Release -OutputDir E:/Survivalcraft2/SCIE-Port/artifacts/offroad-blue/1.16.5-local` 完成统一构建、离线回归和包校验。
+- Blender 4.3.0 导出的蓝色车型为 2,260 个三角面。目标 Engine 实际导入为单骨骼、单网格、单网格部件，模型边界 X ±1.193、Y 0.018–1.518、Z −1.9055–1.775。图集为 128×128，方块 925 沿用原数据库绑定和双座挂点。
+- 统一包及版本副本均为 14,171,508 字节，SHA-256 `9EC6682AA27DD3C28F3D596D2511D4614C2D852476490DA378629BF7562C0F21`。游戏内验收由用户进行。云天幻境当前为 1.16.3，公开发行等待合入皇家禁卫军源码。
+
+## 2026-12-10 · 1.16.4 双人越野车装甲外观
+
+- 构建源码为 `8c006c8193dca535da7f3876a5fdaedcf30cc13b`。实际命令为 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir <TEMP>/SCNET-x250117-fountain-fixture -Configuration Release -OutputDir E:/Survivalcraft2/SCIE-Port/artifacts/offroad-model/1.16.4-local`。目标夹具与固定 Net_x25.01.17 原文件的 SHA-256 一致。统一构建、离线回归和包校验通过，越野车规则 20 项通过。
+- Blender 4.3.0 的八个建模部件导出为单骨骼、单网格、单网格部件，2,392 个三角面。目标 Engine 实际导入边界为 X ±1.191、Y 0.02–1.532、Z −1.84–1.8225，落在现有碰撞盒内。128×128 不透明图集和 DAE 可重复生成同字节导出。前后视图已渲染，现有两个座位各五个垂直采样点通过离线净空检查。
+- 本地测试包为 14,173,284 字节，SHA-256 `5F288389BBFBF2AF8821A06B69622D715A27AAAAAE63769DC475E3DF85E7E5A3`。游戏内画面、骑乘及真实联机由用户验收。云天幻境仍保留 1.16.3，待皇家禁卫军对应源码合入后才可完整构建下一次公开发行。
+
+## 蔚蓝童话宫殿 R17 · 湖畔庭园
+
+2026-12-09：完整蓝图 20,352 格，R16 庭园增量 8,066 格。根目录及 SCIE-Port 固定 Windows 目标环境检查通过。使用已发行的 1.16.0 包内 DLL 运行 `Test-BlueprintJson.ps1`，两个文件均通过实际导入和材料校验。施工夹具通过 24 组角色与方向组合，八方向增量接合与单独撤销，以及整图取消、写入故障回滚、非空气保护及高度上限检查。完整版原始朝向施工帧数为单机 215、主机 644、普通客户端 643，仅为内存夹具计数。数字书房两份公开文件及 1.16.0 绘卷解析通过。Android 7723 与真实联机待验证。 [设计与发布记录](AZURE-PALACE-R17.md)
+
+## 1.16.0 · 皇家喷泉 / R15
+
+2026-12-09：`powershell -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir <TEMP>/SCNET-x250117-fountain-fixture -OutputDir SCIE-Port/artifacts/fountain-1.16.0` 通过；临时目标程序集逐文件与目标目录 SHA-256 一致。首次构建因原 Newtonsoft.Json.dll 的 Windows 来源标记阻止加载而失败，未修改原文件。统一包 SHA-256 `FDDC83D4D3681144BB17757DF674E479E79E2CF4EA1AD0A6D5C648363BCD3EE6`。R15 10,860 格、41×45×71；真实目标导入器和 Local/Server/Client、八方向、取消、撤销、故障、不覆盖及高度边界夹具通过。喷泉粒子上升、扩散、下落公式及容量边界离线通过。Android 7723 画面、存档和真实联机待验证。
+
 ## 2026-12-10 · 1.16.3 皇家禁卫军迎敌归岗预发布
 
 - 构建提交 `03e2584928562e66742d8b85dd7a2a6b4bfe4866`。在隔离源码快照中执行 `SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir <产物目录>`。固定环境、Release（0 警告、0 错误）、完整回归与最终包校验通过。
