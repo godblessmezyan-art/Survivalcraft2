@@ -1,5 +1,12 @@
 # 测试结果
 
+## 2026-12-12 · 1.21.4 双人驯鹿雪橇
+
+- 构建提交 `26ee47ca1a9dd1e406b9724d60482034ffa08343`。使用 .NET SDK 9.0.300 和 Microsoft net472 引用程序集 1.0.3，执行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir <仓库绝对路径>/SCIE-Port/artifacts/sleigh-1.21.4/release`。固定目标环境检查、Release 编译、全量回归与包校验通过。
+- Windows 原生程序集夹具验证前后座分配和第三人拒绝、两座取礼、仅驾驶位可控制推进和升降、空中悬停、原生撞墙和碰顶、最高飞行高度、活动到时先下降，以及驾驶员离开后的自动下降。模拟普通客户端验证乘客隔离和自动下降时的车体状态来源。六组不同屏幕尺寸与左右手布局通过离线检查。Android 7723 双指触控、两名玩家乘坐姿势和真实联机会话待验证。
+- 雪橇由目标引擎导入为单骨骼、单网格，仍在原模型碰撞边界内。新增后座后共 1,968 个三角面。前后坐垫表面均为高 0.775 格，前后挂点高 0.78 格，沿车身间距 1.08 格。
+- 统一安装包和版本副本均含 293 个条目、14,587,822 字节，SHA-256 为 `7886eb568cdabed8d78586bd03618801181b728149e7d37747063837991c8e81`。与公开 1.21.3 逐条核对，只更新雪橇模型、实体数据库、统一 DLL、版本元数据和资源来源记录。云天幻境预发布目录、下载大小、SHA-256 和完整下载字节均已核对。公开 1.21.3 的内置更新器在 Windows 隔离目录发现、下载并安装 1.21.4，旧包备份与原件逐字节一致。[公开安装包](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.21.4/netmod)
+
 ## 2026-12-12 · 1.21.3 雪橇取礼与驾驶
 
 - 构建提交 `a25b55465bff330cdf04342f217ffa004e046a3b`。使用 .NET SDK 9.0.300 和 Microsoft net472 引用程序集 1.0.3，执行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir <仓库绝对路径>/SCIE-Port/artifacts/sleigh-1.21.3/release`。固定目标环境检查、Release 编译、全量回归和包校验通过。
