@@ -178,6 +178,106 @@ try {
     }
     $map.SetCellValueFast(8, 64, 8, [Game.GraniteBlock]::Index)
     if ($tryLanding.Invoke($visit, $landingArgs)) { throw 'Manual placement would intersect a solid block.' }
+    $map.SetCellValueFast(8, 64, 8, 0)
+
+    $flags = [Reflection.BindingFlags]'Instance,Public,NonPublic'
+    $fixtureProject = [Runtime.Serialization.FormatterServices]::GetUninitializedObject([GameEntitySystem.Project])
+    function Add-FixtureEntity([GameEntitySystem.Component[]]$components) {
+        $entity = [Runtime.Serialization.FormatterServices]::GetUninitializedObject([GameEntitySystem.Entity])
+        [GameEntitySystem.Entity].GetField('m_project', $flags).SetValue($entity, $fixtureProject)
+        [GameEntitySystem.Entity].GetField('m_isAddedToProject', $flags).SetValue($entity, $true)
+        $list = [Collections.Generic.List[GameEntitySystem.Component]]::new()
+        foreach ($component in $components) {
+            $component.m_entity = $entity
+            $list.Add($component)
+        }
+        [GameEntitySystem.Entity].GetField('m_components', $flags).SetValue($entity, $list)
+    }
+    $driveCart = [Activator]::CreateInstance($cartType)
+    $cartBody = [Game.ComponentBody]::new()
+    $cartBody.Position = $landingArgs[1]
+    $cartBody.m_subsystemTerrain = $terrain
+    $cartBody.Rotation = [Engine.Quaternion]::Identity
+    $cartBody.BoxSize = $cart['Body']['BoxSize']
+    $cartBody.StandingOnValue = [Game.GraniteBlock]::Index
+    $mount = [Game.ComponentMount]::new()
+    $mount.ComponentBody = $cartBody
+    Add-FixtureEntity @($driveCart, $cartBody, $mount)
+    $cartType.GetProperty('Body', $member).SetValue($driveCart, $cartBody)
+    $cartType.GetProperty('Mount', $member).SetValue($driveCart, $mount)
+    $cartType.GetProperty('Stage', $member).SetValue($driveCart, 1)
+    $cartType.GetProperty('Landing', $member).SetValue($driveCart, $landingArgs[1])
+    $driveCart.OnEntityAdded()
+    $player = [Game.ComponentPlayer]::new()
+    $player.PlayerData = [Runtime.Serialization.FormatterServices]::GetUninitializedObject([Game.PlayerData])
+    $player.ComponentHealth = [Game.ComponentHealth]::new()
+    $player.ComponentHealth.Health = 1
+    $player.ComponentBody = [Game.ComponentBody]::new()
+    $player.ComponentBody.Position = $cartBody.Position + [Engine.Vector3]::UnitY
+    $player.ComponentInput = [Game.ComponentInput]::new()
+    $player.ComponentInput.m_componentPlayer = $player
+    $player.ComponentLocomotion = [Game.ComponentLocomotion]::new()
+    $player.ComponentRider = [Game.ComponentRider]::new()
+    $player.ComponentRider.ComponentCreature = $player
+    Add-FixtureEntity @($player, $player.ComponentBody, $player.ComponentInput, $player.ComponentRider)
+    $players = [Game.SubsystemPlayers]::new()
+    $players.m_componentPlayers.Add($player)
+    $visit.GetType().GetField('players', $member).SetValue($visit, $players)
+    $visit.GetType().GetField('info', $member).SetValue($visit, [Game.SubsystemGameInfo]::new())
+    $visit.GetType().GetProperty('Cargo', $member).SetValue($visit, $driveCart)
+    if ([int]$visit.UpdateOrder -le [int]$player.ComponentInput.UpdateOrder -or
+        [int]$visit.UpdateOrder -ge [int]$player.UpdateOrder) {
+        throw 'Sleigh must read finalized input before the native player consumes the tap.'
+    }
+    $role = [Game.NetWork.CommonLib]::WorkType
+    try {
+        [Game.NetWork.CommonLib]::WorkType = [Game.NetWork.WorkType]::Local
+        $move = [Game.PlayerInput]::new()
+        $move.Move = [Engine.Vector3]::new(.8, 0, 1)
+        $player.ComponentInput.m_playerInput = $move
+        $visit.Update(.05)
+        if ($cartBody.Velocity.LengthSquared() -ne 0) { throw 'A player on foot controlled the sleigh.' }
+        $player.ComponentBody.ParentBody = $cartBody
+        $visit.Update(.05)
+        if (!$cartBody.IsGravityEnabled -or $cartBody.Velocity.LengthSquared() -le 0 -or
+            $cartBody.Rotation -eq [Engine.Quaternion]::Identity -or
+            $player.ComponentInput.m_playerInput.Move -ne [Engine.Vector3]::Zero) {
+            throw 'Mounted input did not turn and accelerate the sleigh through its native body.'
+        }
+        $canOpen = $visit.GetType().GetMethod('CanOpen', $member)
+        if (!$canOpen.Invoke($visit, @($player, $driveCart))) { throw 'Mounted gift access still requires a ray hit.' }
+        $start = $cartBody.Position
+        $cartBody.MoveWithCollision(.1, $cartBody.Velocity * .1)
+        $moved = $cartBody.Position
+        if ($moved -eq $start) { throw 'Native collision integration did not move the driven body.' }
+        $visit.Update(.05)
+        if ($cartBody.Position -ne $moved) { throw 'The parked visit would snap the driven sleigh back to the landing site.' }
+        $cartBody.SendPosition = $moved
+        $cartBody.SendVelocity = $cartBody.Velocity
+        $motion = [Game.NetWork.Packages.ComponentPlayerPackage]::new(
+            $player, [Game.NetWork.Packages.ComponentPlayerPackage+PlayerAction]::BodyUpdate)
+        if (!$motion.changFlag.HasFlag([Game.NetWork.Packages.ComponentPlayerPackage+ChangFlag]::ParentBodyChange) -or
+            !$motion.changFlag.HasFlag([Game.NetWork.Packages.ComponentPlayerPackage+ChangFlag]::PositionChange)) {
+            throw 'The native rider packet did not carry the sleigh position.'
+        }
+        for ($x = 5; $x -le 11; $x++) {
+            for ($y = 63; $y -le 65; $y++) { $map.SetCellValueFast($x, $y, 5, [Game.GraniteBlock]::Index) }
+        }
+        $move.Move = [Engine.Vector3]::UnitZ
+        for ($i = 0; $i -lt 20; $i++) {
+            $player.ComponentInput.m_playerInput = $move
+            $visit.Update(.05)
+            $cartBody.MoveWithCollision(.05, $cartBody.Velocity * .05)
+        }
+        if ($cartBody.Position.Z -ge $moved.Z -or $cartBody.BoundingBox.Min.Z -lt 5.99) {
+            throw 'Sleigh did not move toward the wall and stop at the native hull collision.'
+        }
+        $player.ComponentBody.ParentBody = $null
+        $cartBody.Velocity = [Engine.Vector3]::Zero
+        $player.ComponentInput.m_playerInput = $move
+        $visit.Update(.05)
+        if ($cartBody.Velocity.LengthSquared() -ne 0) { throw 'Dismounted movement still drove the sleigh.' }
+    } finally { [Game.NetWork.CommonLib]::WorkType = $role }
 } finally { $map.Dispose() }
 
 foreach ($type in @($game.GetTypes()) + @($mod.GetTypes())) {
@@ -220,4 +320,4 @@ if ($Package) {
         }
     } finally { $archive.Dispose() }
 }
-Write-Host "Santa native probe passed: merged templates, full egg texture, manual landing under roof, bounded flight, packet 224, 1000 prize draws ($jackpots jackpots) and guarded stock."
+Write-Host "Santa native probe passed: egg texture, landing and flight, touch update order, grounded sleigh driving, native rider sync, gift access and guarded stock."

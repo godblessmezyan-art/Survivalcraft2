@@ -29,7 +29,8 @@ namespace SCIEPort.Features.Santa
         internal static bool IsAuthority => CommonLib.WorkType != WorkType.Client;
         internal ComponentWinterSleigh Cargo { get; private set; }
         public override int[] HandledBlocks => new[] { SantaEggBlock.Index };
-        public UpdateOrder UpdateOrder => UpdateOrder.Default;
+        // Native ComponentInput finishes touch sampling at -10. ComponentPlayer consumes it at 0.
+        public UpdateOrder UpdateOrder => (UpdateOrder)(-5);
 
         public override void Load(ValuesDictionary values)
         {
@@ -59,6 +60,7 @@ namespace SCIEPort.Features.Santa
 
         public override void OnEntityRemoved(Entity entity)
         {
+            SantaCargoWidget.Remove(entity);
             if (Cargo?.Entity == entity) Cargo = null;
             if (guest?.Entity == entity) guest = null;
             base.OnEntityRemoved(entity);
@@ -88,6 +90,7 @@ namespace SCIEPort.Features.Santa
 
         public void Update(float dt)
         {
+            if (Cargo != null) UpdatePlayerControls(Cargo, dt);
             if (!IsAuthority) return;
             double now = info.TotalElapsedGameTime;
             if (Cargo == null)
@@ -108,6 +111,27 @@ namespace SCIEPort.Features.Santa
                 if (ReferenceEquals(entry.Client.PlayerData?.ComponentPlayer, entry.Player) &&
                     Cargo?.Entity.EntityId == entry.Request.EntityId)
                     Collect(entry.Player, Cargo, entry.Request.Slot, entry.Request.ExpectedValue, entry.Client);
+            }
+        }
+
+        private void UpdatePlayerControls(ComponentWinterSleigh cart, float dt)
+        {
+            cart.SetPhysics();
+            foreach (ComponentPlayer player in players.ComponentPlayers)
+            {
+                if (player.ComponentInput == null || CommonLib.WorkType != WorkType.Local && !player.PlayerData.IsMainPlayer)
+                    continue;
+                ComponentInput controls = player.ComponentInput;
+                SantaCargoWidget.HandleInput(controls);
+                if (!cart.CanDrive(player)) continue;
+                PlayerInput input = controls.m_playerInput;
+                cart.Drive(player.ComponentGui?.ModalPanelWidget == null ? input.Move : Vector3.Zero, dt, this);
+                input.Move = Vector3.Zero;
+                input.SneakMove = Vector3.Zero;
+                input.VrMove = null;
+                input.Jump = false;
+                input.ToggleCreativeFly = false;
+                controls.m_playerInput = input;
             }
         }
 
@@ -224,13 +248,13 @@ namespace SCIEPort.Features.Santa
                 return;
             }
 
-            cart.Body.Position = cart.Landing;
-            cart.Body.Velocity = Vector3.Zero;
             if (cart.Stage == ComponentWinterSleigh.Parked)
             {
                 if (guest?.Rider.Mount == cart.Mount) Dismount(guest.Rider);
                 DismountPassengers(cart, true);
                 if (elapsed < ComponentWinterSleigh.VisitSeconds) return;
+                cart.Landing = cart.Body.Position;
+                cart.Body.Velocity = Vector3.Zero;
                 cart.Stage = ComponentWinterSleigh.Boarding;
                 cart.StageStarted = now;
                 cart.Present(SantaVisitPackage.Depart);
@@ -255,6 +279,15 @@ namespace SCIEPort.Features.Santa
                 }
                 Project.RemoveEntity(guest.Entity, true);
             }
+            cart.Landing = cart.Body.Position + Vector3.UnitY * .045f;
+            cart.Forward = cart.Body.Matrix.Forward.Z >= 0f ? Vector3.UnitZ : -Vector3.UnitZ;
+            if (!FlightClear(cart.Landing, cart.Forward))
+            {
+                EndVisit(cart, now);
+                return;
+            }
+            cart.Body.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY,
+                cart.Forward.Z > 0f ? MathUtils.PI : 0f);
             cart.Stage = ComponentWinterSleigh.Departing;
             cart.StageStarted = now;
         }
@@ -348,11 +381,13 @@ namespace SCIEPort.Features.Santa
             return true;
         }
 
-        private bool ClearBody(Vector3 position)
+        private bool ClearBody(Vector3 position) => ClearBody(position, new Vector3(1.64f, 2.65f, 3.92f));
+
+        internal bool ClearBody(Vector3 position, Vector3 size)
         {
-            int minX = Terrain.ToCell(position.X - .82f), maxX = Terrain.ToCell(position.X + .82f);
-            int minY = Terrain.ToCell(position.Y), maxY = Terrain.ToCell(position.Y + 2.65f);
-            int minZ = Terrain.ToCell(position.Z - 1.96f), maxZ = Terrain.ToCell(position.Z + 1.96f);
+            int minX = Terrain.ToCell(position.X - .5f * size.X), maxX = Terrain.ToCell(position.X + .5f * size.X);
+            int minY = Terrain.ToCell(position.Y), maxY = Terrain.ToCell(position.Y + size.Y);
+            int minZ = Terrain.ToCell(position.Z - .5f * size.Z), maxZ = Terrain.ToCell(position.Z + .5f * size.Z);
             for (int x = minX; x <= maxX; x++)
             for (int z = minZ; z <= maxZ; z++)
             for (int y = minY; y <= maxY; y++)
@@ -383,9 +418,11 @@ namespace SCIEPort.Features.Santa
             => !terrain.Raycast(from, to, false, true, (v, _) => IsSolid(v)).HasValue;
 
         internal bool CanOpen(ComponentPlayer player, ComponentWinterSleigh cart)
-            => cart?.IsParked == true && player.IsAddedToProject && player.ComponentHealth.Health > 0f
+            => cart?.IsParked == true && player?.IsAddedToProject == true && cart.Project == player.Project &&
+            player.ComponentHealth.Health > 0f
             && Vector3.DistanceSquared(player.ComponentBody.Position, cart.Body.Position) <= GiftReach * GiftReach
-            && ClearSight(player.ComponentCreatureModel.EyePosition, cart.Body.Position + Vector3.UnitY * .9f);
+            && (player.ComponentRider?.Mount == cart.Mount ||
+                ClearSight(player.ComponentCreatureModel.EyePosition, cart.Body.Position + Vector3.UnitY * .9f));
 
         internal void Enqueue(Client client, ComponentPlayer player, SantaVisitPackage request)
         {

@@ -11,8 +11,10 @@ namespace SCIEPort.Features.Santa
     {
         internal const int Approaching = 0, Parked = 1, Boarding = 2, Departing = 3;
         internal const float Height = 5.6f, Run = 23f, FlightSeconds = 4.6f, VisitSeconds = 300f;
+        private const float ForwardSpeed = 4.8f, ReverseSpeed = 2f, TurnRate = 1.25f;
         private SubsystemAudio audio;
         private SubsystemParticles particles;
+        private Vector3 hullSize;
 
         internal ComponentBody Body { get; private set; }
         internal ComponentMount Mount { get; private set; }
@@ -50,9 +52,58 @@ namespace SCIEPort.Features.Santa
         public override void OnEntityAdded()
         {
             base.OnEntityAdded();
-            Body.IsGravityEnabled = false;
-            Body.IsGroundDragEnabled = false;
-            Body.IsWaterDragEnabled = false;
+            if (hullSize == Vector3.Zero) hullSize = Body.BoxSize;
+            SetPhysics();
+        }
+
+        internal void SetPhysics()
+        {
+            bool onGround = Stage == Parked || Stage == Boarding;
+            Body.IsGravityEnabled = onGround;
+            Body.IsGroundDragEnabled = onGround && (Stage != Parked || !(Mount.Rider?.ComponentCreature is ComponentPlayer));
+            Body.IsWaterDragEnabled = onGround;
+            Body.IsSmoothRiseEnabled = onGround;
+            Body.MaxSmoothRiseHeight = .52f;
+            Body.BoxSize = Footprint(Body.Matrix.Forward);
+        }
+
+        internal bool CanDrive(ComponentPlayer player)
+        {
+            ComponentRider rider = player?.ComponentRider;
+            return IsParked && player?.IsAddedToProject == true && player.ComponentHealth.Health > 0f &&
+                rider != null && !rider.m_isAnimating && rider.Mount == Mount && Mount.Rider == rider;
+        }
+
+        internal void Drive(Vector3 input, float dt, SubsystemSantaVisit terrain)
+        {
+            if ((!Body.StandingOnValue.HasValue && Body.StandingOnBody == null) || Body.ImmersionFactor > .5f) return;
+            float step = MathUtils.Clamp(dt, 0f, .1f);
+            float throttle = MathUtils.Clamp(input.Z, -1f, 1f);
+            float steering = MathUtils.Clamp(input.X, -1f, 1f);
+            if (MathUtils.Abs(steering) >= .05f)
+            {
+                // Reverse changes the sign of steering just as it does for the other ground vehicles.
+                Quaternion turn = Body.Rotation * Quaternion.CreateFromAxisAngle(Vector3.UnitY,
+                    -steering * TurnRate * step * (throttle < -.05f ? -1f : 1f));
+                Vector3 footprint = Footprint(Matrix.CreateFromQuaternion(turn).Forward);
+                if (terrain.ClearBody(Body.Position, footprint))
+                {
+                    Body.Rotation = turn;
+                    Body.BoxSize = footprint;
+                }
+            }
+            Vector3 target = Body.Matrix.Forward * (throttle * (throttle >= 0f ? ForwardSpeed : ReverseSpeed));
+            Vector3 velocity = Body.Velocity;
+            float grip = MathUtils.Saturate(6f * step);
+            Body.Velocity = new Vector3(MathUtils.Lerp(velocity.X, target.X, grip), velocity.Y,
+                MathUtils.Lerp(velocity.Z, target.Z, grip));
+        }
+
+        private Vector3 Footprint(Vector3 forward)
+        {
+            float x = MathUtils.Abs(forward.X);
+            float z = MathUtils.Abs(forward.Z);
+            return new Vector3(hullSize.X * z + hullSize.Z * x, hullSize.Y, hullSize.X * x + hullSize.Z * z);
         }
 
         internal Vector3 PositionAt(float progress, bool leaving)

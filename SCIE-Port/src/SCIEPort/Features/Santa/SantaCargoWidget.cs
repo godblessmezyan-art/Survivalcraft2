@@ -1,12 +1,16 @@
 #pragma warning disable CS1591
+using System.Collections.Generic;
 using Engine;
 using Game;
 using Game.NetWork;
+using GameEntitySystem;
+using SCIEPort.Features.Artifacts;
 
 namespace SCIEPort.Features.Santa
 {
     internal sealed class SantaCargoWidget : ChestWidget
     {
+        private static readonly Dictionary<Entity, GiftPrompt> prompts = new Dictionary<Entity, GiftPrompt>();
         private readonly ComponentWinterSleigh cart;
         private readonly ComponentPlayer player;
         private readonly SubsystemSantaVisit service;
@@ -57,10 +61,66 @@ namespace SCIEPort.Features.Santa
             input.m_playerInput.Interact = null;
             input.m_playerInput.Hit = null;
             var service = p.Project.FindSubsystem<SubsystemSantaVisit>(false);
-            if (service?.CanOpen(p, target) == true && p.ComponentMiner.Inventory != null)
-                p.ComponentGui.ModalPanelWidget = new SantaCargoWidget(p, target, service);
-            else if (!target.IsParked)
+            if (!Open(p, target, service) && !target.IsParked)
                 p.ComponentGui.DisplaySmallMessage("雪橇尚未停稳", Color.White, false, false);
+        }
+
+        private static bool Open(ComponentPlayer player, ComponentWinterSleigh cart, SubsystemSantaVisit service)
+        {
+            if (player.ComponentGui.ModalPanelWidget != null || player.ComponentMiner.Inventory == null ||
+                service?.CanOpen(player, cart) != true) return false;
+            player.ComponentGui.ModalPanelWidget = new SantaCargoWidget(player, cart, service);
+            return true;
+        }
+
+        internal static void UpdatePrompt(ComponentGui gui)
+        {
+            ComponentPlayer player = gui?.m_componentPlayer;
+            if (player == null || CommonLib.WorkType != WorkType.Local && !player.PlayerData.IsMainPlayer) return;
+            var service = player.Project.FindSubsystem<SubsystemSantaVisit>(false);
+            var cart = service?.Cargo;
+            bool available = cart?.IsParked == true && gui.ModalPanelWidget == null &&
+                gui.ControlsContainerWidget.IsVisibleGlobal && !DialogsManager.HasDialogs(player.GuiWidget) &&
+                player.GameWidget.ActiveCamera.IsEntityControlEnabled && player.ComponentMiner.Inventory != null &&
+                Vector3.DistanceSquared(player.ComponentBody.Position, cart.Body.Position) <= 4.5f * 4.5f &&
+                service.CanOpen(player, cart);
+            if (!prompts.TryGetValue(player.Entity, out GiftPrompt prompt))
+            {
+                if (!available) return;
+                prompts.Add(player.Entity, prompt = new GiftPrompt(gui));
+            }
+            if (!available)
+            {
+                prompt.Root.IsVisible = false;
+                return;
+            }
+            if (ArtifactSkillHud.ArrangeVehicleControl(gui, prompt.Root, prompt.Slots) && prompt.Button.IsClicked)
+                Open(player, cart, service);
+        }
+
+        internal static void Remove(Entity entity)
+        {
+            if (!prompts.TryGetValue(entity, out GiftPrompt prompt)) return;
+            prompt.Root.ParentWidget?.Children.Remove(prompt.Root);
+            prompts.Remove(entity);
+        }
+
+        private sealed class GiftPrompt
+        {
+            internal readonly CanvasWidget Root = new CanvasWidget { IsHitTestVisible = false };
+            internal readonly CanvasWidget[] Slots = { new CanvasWidget { Size = new Vector2(76f), IsHitTestVisible = false } };
+            internal readonly BevelledButtonWidget Button = new BevelledButtonWidget
+            {
+                Text = "取礼", Size = new Vector2(76f, 56f), FontScale = .65f,
+                CenterColor = new Color(62, 44, 47), BevelColor = new Color(169, 132, 81)
+            };
+
+            internal GiftPrompt(ComponentGui gui)
+            {
+                Slots[0].Children.Add(Button);
+                Root.Children.Add(Slots[0]);
+                gui.ControlsContainerWidget.Children.Add(Root);
+            }
         }
 
         private sealed class GiftSlot : InventorySlotWidget, IDragTargetWidget

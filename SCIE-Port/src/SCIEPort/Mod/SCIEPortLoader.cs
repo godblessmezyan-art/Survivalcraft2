@@ -219,7 +219,6 @@ namespace SCIEPort.Mod
             ComponentPlayer player = componentInput?.m_componentPlayer;
             player?.Project.FindSubsystem<SubsystemCastleGuardRoutes>(false)?.HandleInput(componentInput, player);
             player?.Project.FindSubsystem<SubsystemHomeFurniture>(false)?.HandleSeatInput(player);
-            SantaCargoWidget.HandleInput(componentInput);
             SubsystemFourSaints runtime = player?.Project.FindSubsystem<SubsystemFourSaints>(false);
             if (player != null && Terrain.ExtractContents(player.ComponentMiner.ActiveBlockValue) == DevouringEyeBlock.Index)
             {
@@ -255,6 +254,7 @@ namespace SCIEPort.Mod
         public override void GuiUpdate(ComponentGui componentGui)
         {
             if (componentGui != null) ChefControls.Update(componentGui);
+            SantaCargoWidget.UpdatePrompt(componentGui);
             componentGui?.m_componentPlayer?.Project.FindSubsystem<SubsystemCastleGuardRoutes>(false)?.TickGui(componentGui);
             componentGui?.m_componentPlayer?.Project.FindSubsystem<SubsystemBlueprintArtifact>(false)?.TickGui(componentGui);
             SubsystemSuspendedItem.AdaptGui(componentGui);
