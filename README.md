@@ -1,6 +1,8 @@
 <div align="center">
 
-荒野探险家 1.22.0 新增[雪怪](SCIE-Port/docs/YETI.md)，在雪山自然生成，昼夜都会主动追击玩家。Android 7723 和真实联机待验证。
+荒野探险家 1.22.2 · 建筑助手 0.25.3 · 遗迹 1.0.3　[施工、存档与性能修复](docs/PROJECT-REPAIR-2026-12-12.md)
+
+**建筑助手和荒野探险家请分开安装。** 两者的 903、904 方块编号冲突。荒野探险家已内置天工绘卷和云天书典。Android 7723 和真实联机待验证。
 
 # 🌌 Survivalcraft 2.4 · 生存战争模组开发计划
 
@@ -32,10 +34,10 @@
 
 | 项目 | 简介 | 当前开发基线 | 入口 |
 |:--|:--|:--|:--|
-| 🏡 **Builder Assistant · 建筑助手** | 蓝图导入、自动建筑、区域编辑、家具与生成工作台 | **v0.25.2** | [详细文档](docs/BUILDER-ASSISTANT.md) · [源码](src/BuilderAssistant/) |
-| 📚 **云天书典 · Celestial Codex** | 云库与本地TXT/EPUB、触屏阅读、离线缓存与本机续读 | **荒野探险家 1.21.4 内置，Android 7723 待验证** | [整合与使用](SCIE-Port/docs/CELESTIAL-CODEX.md) · [阅读排版](SCIE-Port/README.md#0922--云天书典段落间距) |
-| ⚔️ **荒野探险家 · Wilderness Explorer** | 家居、载具、神话神器、天工绘卷与云天书典 | **v1.21.4** | [版本与安装](SCIE-Port/README.md) · [源码](SCIE-Port/src/SCIEPort/) |
-| 🏛️ **Survivalcraft Ruins · 遗迹探索** | 在新生成的地形中加入神殿、废墟、险境、守卫与战利品 | **SCNET 移植工程** | [移植说明](SurvivalcraftRuins-Port/README.md) · [独立仓库](https://github.com/godblessmezyan-art/SurvivalcraftRuins) |
+| 🏡 **Builder Assistant · 建筑助手** | 蓝图导入、自动建筑、区域编辑、家具与生成工作台 | **v0.25.3** | [详细文档](docs/BUILDER-ASSISTANT.md) · [源码](src/BuilderAssistant/) |
+| 📚 **云天书典 · Celestial Codex** | 云库与本地TXT/EPUB、触屏阅读、离线缓存与本机续读 | **荒野探险家 1.22.2 内置，Android 7723 待验证** | [整合与使用](SCIE-Port/docs/CELESTIAL-CODEX.md) · [阅读排版](SCIE-Port/README.md#0922--云天书典段落间距) |
+| ⚔️ **荒野探险家 · Wilderness Explorer** | 家居、载具、神话神器、天工绘卷与云天书典 | **v1.22.2** | [版本与安装](SCIE-Port/README.md) · [源码](SCIE-Port/src/SCIEPort/) |
+| 🏛️ **Survivalcraft Ruins · 遗迹探索** | 在新生成的地形中加入神殿、废墟、险境、守卫与战利品 | **v1.0.3** | [移植说明](SurvivalcraftRuins-Port/README.md) · [独立仓库](https://github.com/godblessmezyan-art/SurvivalcraftRuins) |
 | 🌋 **World Expansion · 世界扩展** | 新地貌与生态、探索区域及模组共存策略 | **规划中，非已发布模组** | [开发规范](AGENTS.md) |
 
 <sub>上述版本是仓库文档记录的开发基线，不等同于已公开发布的稳定安装版本；最新情况以各模块 README、提交与测试记录为准。</sub>

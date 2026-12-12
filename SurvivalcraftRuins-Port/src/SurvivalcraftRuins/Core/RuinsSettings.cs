@@ -4,9 +4,7 @@ namespace SurvivalcraftRuins.Core;
 
 /// <summary>
 /// Player-facing knobs, persisted by the game through ModLoader's settings
-/// hooks. Density is only consulted when a world is first visited: it is then
-/// frozen into that world's save so a later change cannot leave half-written
-/// structures stranded in already-generated chunks.
+/// hooks. Density is sampled on world binding and affects newly generated chunks.
 /// </summary>
 public static class RuinsSettings
 {

@@ -99,6 +99,8 @@ namespace SCIEPort.Features.CelestialCodex.Core
                     if (total == 0) throw new InvalidDataException("文件内容为空");
                     token.ThrowIfCancellationRequested();
                 }
+                LocalBookLibrary.Validate(destination, stage, finalName, token);
+                token.ThrowIfCancellationRequested();
                 destination.Move(stage, finalName);
                 stageCreated = false;
                 return finalName;

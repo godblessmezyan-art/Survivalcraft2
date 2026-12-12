@@ -48,6 +48,18 @@ namespace BuilderAssistant.Features.WorldEdit
         private static BuildTask _activeTask;
         private static GameTerrainGateway _activeGateway;
         private static GameTerrainGateway _undoGateway;
+        private static BlueprintCopier.CopyJob _copyJob;
+        private static System.Threading.Tasks.Task<string> _copySave;
+        private static int _restoreStalls, _lastPending;
+        private static bool _restorePaused;
+        private static void MonitorRestore(ComponentGui gui, int pending, string position)
+        {
+            _restoreStalls = pending == _lastPending ? _restoreStalls + 1 : 0;
+            _lastPending = pending;
+            if (_restoreStalls < 90) return;
+            _restorePaused = true;
+            Notify(gui, "待恢复 " + pending + " 格，靠近 " + position + " 后点撤销继续。");
+        }
 
         // Bounded main-thread preflight wait (waiting for chunks, writing nothing).
         private static GameTerrainGateway _preflightGateway;
@@ -186,6 +198,10 @@ namespace BuilderAssistant.Features.WorldEdit
             _preflightClearObstacles = false;
             _history.Clear();
             _undoGateway = null;
+            _copyJob = null;
+            _copySave = null;
+            _restorePaused = false;
+            _restoreStalls = _lastPending = 0;
 
             // Reset the v0.7 blueprint copy/paste state too, so a fresh world never
             // inherits a stale clipboard or a half-finished copy selection.
@@ -234,6 +250,8 @@ namespace BuilderAssistant.Features.WorldEdit
                 return true;
             }
 
+            if (_copyJob != null || _copySave != null)
+            { Notify(gui, "正在复制。"); return true; }
             if (_undoGateway != null)
             {
                 Notify(gui, "正在分批撤销，完成后才能继续建造。");
@@ -371,6 +389,11 @@ namespace BuilderAssistant.Features.WorldEdit
                 return true;
             }
 
+            if (_copyJob != null)
+            { _copyJob = null; Notify(gui, "已取消复制。"); return true; }
+            if (_copySave != null) { Notify(gui,"正在保存。"); return true; }
+            if (_restorePaused)
+            { _restorePaused=false; _restoreStalls=0; Notify(gui, "继续恢复。"); return true; }
             if (_undoGateway != null)
             {
                 Notify(gui, "正在逐帧撤销，请等待当前事务恢复完成。");
@@ -487,6 +510,27 @@ namespace BuilderAssistant.Features.WorldEdit
         {
             WorkbenchSession.Tick(gui);
             BlueprintPlacementSession.Tick(gui);
+            if (_restorePaused) return;
+            if (_copySave != null)
+            {
+                if (_copySave.IsCompleted)
+                {
+                    Notify(gui, _copySave.Result);
+                    _copySave = null;
+                }
+                return;
+            }
+            if (_copyJob != null)
+            {
+                long until = System.Diagnostics.Stopwatch.GetTimestamp() + System.Diagnostics.Stopwatch.Frequency / 500;
+                if (_copyJob.Advance(2048, until))
+                {
+                    var output = _copyJob.Output;
+                    _copyJob = null;
+                    FinishCopy(gui, output);
+                }
+                return;
+            }
             if (_undoGateway != null)
             {
                 if (!CanMutateWorld(gui)) return;
@@ -497,6 +541,7 @@ namespace BuilderAssistant.Features.WorldEdit
                     _undoGateway = null;
                     Notify(gui, "分批撤销已完成。");
                 }
+                else MonitorRestore(gui, pending, _history.PendingLocation);
                 return;
             }
             // v0.13 M4: while a treehouse is assembling it owns this frame. Each call advances
@@ -574,6 +619,7 @@ namespace BuilderAssistant.Features.WorldEdit
                         _activeTask = null;
                         _activeGateway = null;
                     }
+                    else MonitorRestore(gui, still, _activeTask.RestorePosition.ToString());
                 }
                 else
                 {
@@ -602,7 +648,7 @@ namespace BuilderAssistant.Features.WorldEdit
         /// an explicit unsupported-type list rather than letting the planner fail
         /// opaquely, then reuse the SAME plan/execute/undo pipeline as the cottage.
         /// </summary>
-        private static void BeginBuildBlueprint(ComponentMiner miner, ComponentGui gui, Blueprint blueprint, CellPos origin)
+        private static void BeginBuildBlueprint(ComponentMiner miner, ComponentGui gui, Blueprint blueprint, CellPos origin, BuildStartDescriptor descriptor = null)
         {
             if (blueprint == null || blueprint.CellCount == 0)
             {
@@ -618,7 +664,7 @@ namespace BuilderAssistant.Features.WorldEdit
                 return;
             }
 
-            PlanAndStart(miner, gui, blueprint, origin);
+            PlanAndStart(miner, gui, blueprint, origin, descriptor);
         }
 
         /// <summary>
@@ -748,7 +794,7 @@ namespace BuilderAssistant.Features.WorldEdit
                     : "随时点击撤销工具可中止当前阶段。"));
         }
 
-        private static void PlanAndStart(ComponentMiner miner, ComponentGui gui, Blueprint blueprint, CellPos origin)
+        private static void PlanAndStart(ComponentMiner miner, ComponentGui gui, Blueprint blueprint, CellPos origin, BuildStartDescriptor descriptor = null)
         {
             if (miner.m_subsystemTerrain == null)
             {
@@ -757,8 +803,8 @@ namespace BuilderAssistant.Features.WorldEdit
             }
 
             GameTerrainGateway gateway = new GameTerrainGateway(miner.m_subsystemTerrain);
-            bool clearSoft = _clearSoftArmed;
-            bool override_ = _clearObstaclesArmed;
+            bool clearSoft = descriptor != null ? descriptor.ClearSoftObstructions : _clearSoftArmed;
+            bool override_ = descriptor != null ? descriptor.AllowOverride : _clearObstaclesArmed;
 
             BuildPlan plan = BuildPlanner.Plan(blueprint, origin, _palette, gateway, override_, clearSoft);
             if (plan.Success)
@@ -769,9 +815,7 @@ namespace BuilderAssistant.Features.WorldEdit
                     // v0.13.2 clear-obstacles is ON: every footprint cell (solid/structure/fluid)
                     // is being replaced. The toggle stays armed for subsequent builds - it is NOT
                     // a one-shot confirmation - so we do not clear _clearObstaclesArmed here.
-                    Notify(gui, "【清障模式】建造 " + blueprint.Name + "，共 " + blueprint.CellCount +
-                        " 个方块：将无条件清除落点范围内所有障碍（含实心方块/建筑/水/岩浆），仅限蓝图占用格、不留外扩；" +
-                        "撤销可逐格还原原方块（含被替换的水/岩浆）。");
+                    Notify(gui, "清障建造 " + blueprint.Name + "，共 " + blueprint.CellCount + " 格。");
                 }
                 else if (plan.SoftClearedCount > 0)
                 {
@@ -1020,17 +1064,23 @@ namespace BuilderAssistant.Features.WorldEdit
             string stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
             string name = "copy_" + stamp;
             GameTerrainGateway gateway = new GameTerrainGateway(miner.m_subsystemTerrain);
-            BlueprintCopier.Result copy = BlueprintCopier.Copy(gateway, cornerA, surface, name);
+            _copyJob = new BlueprintCopier.CopyJob(gateway, cornerA, surface, name);
+            Notify(gui,"正在复制，点撤销取消。");
+            return true;
+        }
+
+        private static void FinishCopy(ComponentGui gui, BlueprintCopier.Result copy)
+        {
 
             if (copy.HasFailure)
             {
                 Notify(gui, "复制失败：" + copy.Failure);
-                return true;
+                return;
             }
             if (copy.Blueprint == null || copy.Copied == 0)
             {
                 Notify(gui, "选区内没有可复制的方块。" + copy.Describe());
-                return true;
+                return;
             }
 
             QuickBlueprintSource = "游戏内复制";
@@ -1038,26 +1088,19 @@ namespace BuilderAssistant.Features.WorldEdit
             _clipboardSourceName = copy.Blueprint.Name;
             _clipboardRotation = 0;
             _hasPending = false;
-
-            // Auto-export so the captured structure survives the session and can be
-            // re-imported or fed to the future AI pipeline. IO problems are reported
-            // but never lose the in-memory clipboard (paste still works this session).
-            string savedFileName;
-            string saveError = BlueprintStorage.Save(name, BlueprintJson.Serialize(_clipboard), out savedFileName);
-
             _mode = RuntimeMode.Paste;
-            string msg = copy.Describe() + " 已切换到粘贴模式：" +
-                "对准新的地面两次点击建造工具即可放置该建筑。";
-            if (saveError != null)
+            Notify(gui, copy.Describe() + " 已进入粘贴模式。");
+            string root = BlueprintStorage.BaseDirectory;
+            _copySave = System.Threading.Tasks.Task.Run(() =>
             {
-                msg += "（保存到蓝图库失败：" + saveError + "，但本次粘贴仍可用。）";
-            }
-            else
-            {
-                msg += "（已存入蓝图库：" + savedFileName + "）";
-            }
-            Notify(gui, msg);
-            return true;
+                try
+                {
+                    string file;
+                    string error = new BlueprintFileLibrary(root).Save(copy.Name, BlueprintJson.Serialize(copy.Blueprint), out file);
+                    return error == null ? "已存入蓝图库：" + file : "保存失败：" + error;
+                }
+                catch (Exception ex) { return "保存失败：" + ex.Message; }
+            });
         }
 
         /// <summary>
@@ -1077,22 +1120,10 @@ namespace BuilderAssistant.Features.WorldEdit
                 case RuntimeMode.Copy: SetMode(RuntimeMode.Paste, gui); break;
                 case RuntimeMode.Paste: SetMode(RuntimeMode.Treehouse, gui); break;
                 case RuntimeMode.Treehouse:
-                    // From Treehouse, the idle tap first ARMS clear-obstacles (mode stays Treehouse).
-                    // Done via the persistent flag, not SetMode, so _clearObstaclesArmed survives.
-                    _clearObstaclesArmed = true;
-                    _clearSoftArmed = false;
-                    _hasPending = false;
-                    Notify(gui, "【清障模式 已开启】后续建造（小屋/粘贴/树屋/工作台）将无条件清除落点占用格内所有障碍" +
-                        "（含实心方块/建筑/水/岩浆），仅限蓝图占用格、不留外扩。撤销仍可逐格还原（含水/岩浆）。" +
-                        "再点一次撤销工具可关闭清障。");
-                    break;
-                default:
-                    // Clear-obstacles currently ON: the next idle tap disarms it and wraps to Cottage.
-                    _clearObstaclesArmed = false;
-                    _clearSoftArmed = false;
-                    _hasPending = false;
-                    SetMode(RuntimeMode.Cottage, gui);
-                    Notify(gui, "【清障模式 已关闭】恢复默认安全模式（非空气目标不覆盖）。当前：小屋模式。");
+                    _clearObstaclesArmed = !_clearObstaclesArmed;
+                    _clearSoftArmed = _hasPending = false;
+                    if (!_clearObstaclesArmed) SetMode(RuntimeMode.Cottage, gui);
+                    Notify(gui, _clearObstaclesArmed ? "清障已开启，再点撤销关闭。" : "清障已关闭。");
                     break;
             }
         }
@@ -1195,7 +1226,7 @@ namespace BuilderAssistant.Features.WorldEdit
                 return true;
             }
 
-            if (_undoGateway != null || (_activeTask != null && (!_activeTask.IsFinished || _activeTask.PendingRollbackCount > 0)) || _preflightFramesLeft > 0)
+            if (_copyJob != null || _copySave != null || _undoGateway != null || (_activeTask != null && (!_activeTask.IsFinished || _activeTask.PendingRollbackCount > 0)) || _preflightFramesLeft > 0)
             {
                 Notify(gui, "施工或等待区块就绪中，请先用撤销工具处理完当前建造，再浏览导入蓝图。");
                 return true;
@@ -1506,7 +1537,7 @@ namespace BuilderAssistant.Features.WorldEdit
         /// </summary>
         internal static bool IsBusy
         {
-            get { return _undoGateway != null || (_activeTask != null && (!_activeTask.IsFinished || _activeTask.PendingRollbackCount > 0)) || _preflightFramesLeft > 0 || _treehouse != null; }
+            get { return _copyJob != null || _copySave != null || _undoGateway != null || (_activeTask != null && (!_activeTask.IsFinished || _activeTask.PendingRollbackCount > 0)) || _preflightFramesLeft > 0 || _treehouse != null; }
         }
 
         /// <summary>
@@ -1553,10 +1584,8 @@ namespace BuilderAssistant.Features.WorldEdit
                 Notify(gui, "工作台没有可建造的蓝图。");
                 return;
             }
-            _clearSoftArmed = descriptor.ClearSoftObstructions;
-            _clearObstaclesArmed = descriptor.AllowOverride;
             _hasPending = false;
-            BeginBuildBlueprint(miner, gui, descriptor.Blueprint, descriptor.Origin);
+            BeginBuildBlueprint(miner, gui, descriptor.Blueprint, descriptor.Origin, descriptor);
         }
 
         /// <summary>

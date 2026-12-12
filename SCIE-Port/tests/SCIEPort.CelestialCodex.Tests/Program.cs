@@ -108,7 +108,11 @@ internal static class Program
             Check(cache.Write(BoundedCache.Key("new-after-aging"), Bytes("{}")), "cache eviction without Sort/FindIndex");
             Check(!File.Exists(oldest), "oldest snapshot evicted");
             Check(cache.Read("position.json") != null, "position survives indexed eviction");
-            File.WriteAllText(Path.Combine(root, "orphan.tmp"), "partial"); cache.Write(key, Bytes(Catalog)); Check(!File.Exists(Path.Combine(root, "orphan.tmp")), "interrupted write cleanup");
+            File.WriteAllText(Path.Combine(root, "local-position.tmp"), "local");
+            File.WriteAllText(Path.Combine(root, key + ".tmp"), "partial");
+            cache.Write("position.json", Bytes(Catalog));
+            Check(File.ReadAllText(Path.Combine(root, "local-position.tmp")) == "local" &&
+                !File.Exists(Path.Combine(root, key + ".tmp")), "only managed temporary files are removed");
             await ClientChecks(cache);
         }
         finally { Directory.Delete(root, true); }

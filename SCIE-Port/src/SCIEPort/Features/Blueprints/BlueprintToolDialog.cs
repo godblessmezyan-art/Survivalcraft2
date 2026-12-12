@@ -27,7 +27,7 @@ namespace SCIEPort.Features.Blueprints
         private readonly List<CloudBlueprintEntry> cloudEntries = new List<CloudBlueprintEntry>();
         private CloudBlueprintPage cloudPage;
         private CloudBlueprintEntry cloudChosen;
-        private int page = 1;
+        private int page = 1, localPage = 1;
         private bool cloud, closed;
         private CancellationTokenSource network;
         private Task<CloudResult<CloudBlueprintPage>> listTask;
@@ -69,26 +69,28 @@ namespace SCIEPort.Features.Blueprints
             Blueprint bp=runtime.ClipboardBlueprint;
             clear = bp == null || !bp.PlacementAnchor.HasValue;
             clearButton.Text = "清障：" + (clear ? "开启" : "关闭");
-            string error=runtime.QuickValidate(bp);
-            current.Text=bp==null ? "当前蓝图：无" : bp.Name+"\n"+bp.SizeX+" × "+bp.SizeY+" × "+bp.SizeZ+" · "+bp.CellCount+" 格"+(bp.FurniturePlacements.Count>0?" · "+bp.FurniturePlacements.Count+" 件家具":"")+(error==null?"":"\n"+error);
+            current.Text=bp==null ? "当前蓝图：无" : bp.Name+"\n"+bp.SizeX+" × "+bp.SizeY+" × "+bp.SizeZ+" · "+bp.CellCount+" 格"+(bp.FurniturePlacements.Count>0?" · "+bp.FurniturePlacements.Count+" 件家具":"");
             if(bp!=null) name.Text=bp.Name ?? "";
         }
         private void Refresh()
         {
             ClearEntries(); chosen=null;
-            localTab.IsEnabled=false;cloudTab.IsEnabled=true;delete.IsVisible=true;previous.IsVisible=false;next.IsVisible=false;load.Text="载入";
+            localTab.IsEnabled=false;cloudTab.IsEnabled=true;delete.IsVisible=true;previous.IsVisible=true;next.IsVisible=true;previous.IsEnabled=next.IsEnabled=false;load.Text="载入";
             string error; var files=BlueprintStorage.ListNames(out error);
             if(error!=null) { message.Text=error; return; }
             float y=790;
-            foreach(string stem in files)
+            int pages = System.Math.Max(1, (files.Count + 19) / 20);
+            localPage = System.Math.Min(localPage, pages);
+            previous.IsEnabled = localPage > 1;
+            next.IsEnabled = localPage < pages;
+            for (int i = (localPage - 1) * 20; i < files.Count && i < localPage * 20; i++)
             {
-                string err; Blueprint bp=BlueprintStorage.LoadBlueprint(stem,out err);
-                if(bp!=null) err=runtime.QuickValidate(bp);
-                string label=bp==null ? stem+"："+err : bp.Name+"  "+bp.SizeX+"×"+bp.SizeY+"×"+bp.SizeZ+"  "+bp.CellCount+"格"+(err==null?"":"（不支持）");
+                string stem = files[i];
+                string label = stem;
                 var b=Button(label,0,y,400); entries.Add(b); stems.Add(stem); y+=50;
             }
             body.Size=new Vector2(420,MathUtils.Max(790,y+10));
-            message.Text=files.Count==0?"蓝图库为空。":files.Count+" 份蓝图";
+            message.Text=files.Count==0?"蓝图库为空。":files.Count+" 份蓝图 · "+localPage+"/"+pages;
         }
         private void ClearEntries()
         { foreach(var b in entries) body.Children.Remove(b);entries.Clear();stems.Clear();cloudEntries.Clear();chosen=null;cloudChosen=null; }
@@ -131,10 +133,7 @@ namespace SCIEPort.Features.Blueprints
                 var result=task.Result;
                 if(result.Value==null){message.Text=result.Error;return;}
                 var download=result.Value;
-                string error=runtime.QuickValidate(download.Blueprint);
-                if(error!=null){message.Text="载入失败："+error;return;}
-                // Adoption retains the existing material preflight and never invokes terrain writes.
-                error=runtime.QuickAdopt(download.Blueprint,"云端 r"+download.Entry.Revision+(result.Offline?"（离线）":""));
+                string error=runtime.QuickAdopt(download.Blueprint,"云端 r"+download.Entry.Revision+(result.Offline?"（离线）":""));
                 if(error!=null){message.Text=error;return;}
                 string filename;string saved=BlueprintStorage.SaveCloud(download,out filename);
                 UpdateCurrent();message.Text=(result.Offline?"已从离线缓存载入。":"已下载并载入。")+(saved==null?"已保存到本地。":"本地保存失败："+saved)+(result.CacheFailed?"云端缓存未保存。":"");
@@ -151,7 +150,8 @@ namespace SCIEPort.Features.Blueprints
             if(undo.IsClicked) { runtime.Undo(); }
             if(stop.IsClicked) { CloseChildren();close();runtime.Cancel();return; }
             if(mirror.IsClicked) { mirrored=!mirrored;mirror.Text="镜像："+(mirrored?"开启":"关闭"); }
-            start.IsEnabled=!runtime.IsBusy;copy.IsEnabled=!runtime.IsBusy;undo.IsEnabled=!runtime.IsBusy;
+            start.IsEnabled=!runtime.IsBusy;copy.IsEnabled=!runtime.IsBusy;undo.IsEnabled=!runtime.IsBusy || runtime.CanResume;
+            undo.Text=runtime.CanResume ? "继续恢复" : "撤销";
             if(import.IsClicked) { StopNetwork();string raw=GameInterop.TryReadClipboardText(); string e=runtime.QuickImport(raw,"系统剪贴板"); message.Text=e==null?"已导入。":"导入失败："+e; if(e==null)UpdateCurrent(); }
             if(save.IsClicked) { string filename; string e=runtime.QuickSave(name.Text,out filename); if(e==null && !cloud) { Refresh(); chosen=System.IO.Path.GetFileNameWithoutExtension(filename); } message.Text=e==null?"已保存："+filename:"保存失败："+e; }
             if(rotate.IsClicked) { direction=(direction+1)%4;rotate.Text="朝向："+(direction*90)+"°"; }
@@ -160,6 +160,8 @@ namespace SCIEPort.Features.Blueprints
             if(localTab.IsClicked){StopNetwork();cloud=false;Refresh();}
             if(cloudTab.IsClicked){cloud=true;page=1;CloudList(true);}
             if(refresh.IsClicked){if(cloud)CloudList(false);else Refresh();}
+            if(!cloud && previous.IsClicked && previous.IsEnabled){localPage--;Refresh();}
+            if(!cloud && next.IsClicked && next.IsEnabled){localPage++;Refresh();}
             if(cloud && !NetworkBusy && previous.IsClicked && page>1){page--;CloudList(false);}
             if(cloud && !NetworkBusy && next.IsClicked && cloudPage!=null && page*20<cloudPage.Total){page++;CloudList(false);}
             for(int i=0;i<entries.Count;i++) if(entries[i].IsClicked)

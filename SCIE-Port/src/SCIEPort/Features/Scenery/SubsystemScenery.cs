@@ -28,6 +28,19 @@ namespace SCIEPort.Features.Scenery
         }
 
         private readonly Dictionary<Point3, Pending> m_pending = new Dictionary<Point3, Pending>();
+        private readonly Queue<Pending> incoming = new Queue<Pending>();
+        private readonly Queue<Point3> rotation = new Queue<Point3>();
+        private void Merge(Pending item)
+        {
+            if (m_pending.ContainsKey(item.Point)) return;
+            m_pending.Add(item.Point, item);
+            rotation.Enqueue(item.Point);
+        }
+        private void Drain(int limit)
+        {
+            lock (incoming)
+                while (limit-- > 0 && incoming.Count > 0) Merge(incoming.Dequeue());
+        }
         private SubsystemTerrain m_terrain;
         private SubsystemBlockEntities m_entities;
         private SubsystemTime m_time;
@@ -40,7 +53,7 @@ namespace SCIEPort.Features.Scenery
             m_terrain = Project.FindSubsystem<SubsystemTerrain>(true);
             m_entities = Project.FindSubsystem<SubsystemBlockEntities>(true);
             m_time = Project.FindSubsystem<SubsystemTime>(true);
-            m_pending.Clear();
+            m_pending.Clear(); rotation.Clear();
             var rows = valuesDictionary.GetValue<ValuesDictionary>("Rewards", null);
             if (rows == null) return;
             foreach (object entry in rows.Values)
@@ -53,7 +66,7 @@ namespace SCIEPort.Features.Scenery
                 int reward = row.GetValue("Reward", 0);
                 if (y < 2 || y > 253 || !PyramidLoot.IsEligible(reward)) continue;
                 var point = new Point3(x, y, z);
-                m_pending[point] = new Pending { Point = point, Reward = reward, NextAttempt = m_time.GameTime };
+                Merge(new Pending { Point = point, Reward = reward, NextAttempt = m_time.GameTime });
             }
         }
 
@@ -61,6 +74,7 @@ namespace SCIEPort.Features.Scenery
         {
             var rows = new ValuesDictionary();
             int index = 0;
+            Drain(int.MaxValue);
             foreach (Pending item in m_pending.Values)
             {
                 var row = new ValuesDictionary();
@@ -79,45 +93,39 @@ namespace SCIEPort.Features.Scenery
             if (CommonLib.WorkType == WorkType.Client) return;
             if (site.Kind != SceneryKind.Airship && site.Kind != SceneryKind.SkyIsland) return;
             var point = new Point3(site.DisplayX, site.DisplayY, site.DisplayZ);
-            if (m_pending.ContainsKey(point)) return;
-            m_pending[point] = new Pending
-            {
-                Point = point,
-                Reward = PyramidLoot.Draw(new Game.Random(site.Seed)),
-                NextAttempt = m_time.GameTime
-            };
+            var item = new Pending { Point = point, Reward = PyramidLoot.Draw(new Game.Random(site.Seed)) };
+            lock (incoming) incoming.Enqueue(item);
         }
 
         public void Update(float dt)
         {
-            if (CommonLib.WorkType == WorkType.Client || m_pending.Count == 0) return;
+            if (CommonLib.WorkType == WorkType.Client) return;
+            Drain(32);
             double now = m_time.GameTime;
-            List<Point3> finished = null;
-            foreach (Pending item in m_pending.Values)
+            int count = System.Math.Min(32, rotation.Count);
+            while (count-- > 0)
             {
-                if (item.NextAttempt > now) continue;
-                item.NextAttempt = now + 0.5;
-                if (!ShrineWorld.Ready(m_terrain, item.Point)) continue;
-                Point3 point = item.Point;
-                int contents = Terrain.ExtractContents(
-                    m_terrain.Terrain.GetCellValue(point.X, point.Y, point.Z));
-                if (contents != SuspendedItemBlock.Index)
+                Point3 point = rotation.Dequeue();
+                Pending item = m_pending[point];
+                bool done = false;
+                try
                 {
-                    // The player already took the prize, or the display was destroyed.
-                    (finished ?? (finished = new List<Point3>())).Add(point);
-                    continue;
+                    if (item.NextAttempt > now) continue;
+                    item.NextAttempt = now + 0.5;
+                    if (!ShrineWorld.Ready(m_terrain, point)) continue;
+                    int contents = m_terrain.Terrain.GetCellContents(point.X, point.Y, point.Z);
+                    if (contents != SuspendedItemBlock.Index || m_entities.GetBlockEntity(point.X, point.Y, point.Z) != null)
+                    { done = true; continue; }
+                    if (PyramidLoot.IsRegistered(item.Reward))
+                        done = ShrineWorld.TryStock(m_terrain, m_entities, point,
+                            Terrain.MakeBlockValue(SuspendedItemBlock.Index), Terrain.MakeBlockValue(item.Reward));
                 }
-                if (!PyramidLoot.IsRegistered(item.Reward)) continue;
-                if (!ShrineWorld.TryStock(m_terrain, m_entities, point,
-                        Terrain.MakeBlockValue(SuspendedItemBlock.Index),
-                        Terrain.MakeBlockValue(item.Reward)))
+                finally
                 {
-                    continue;
+                    if (done) m_pending.Remove(point);
+                    else rotation.Enqueue(point);
                 }
-                (finished ?? (finished = new List<Point3>())).Add(point);
             }
-            if (finished == null) return;
-            for (int i = 0; i < finished.Count; i++) m_pending.Remove(finished[i]);
         }
     }
 }

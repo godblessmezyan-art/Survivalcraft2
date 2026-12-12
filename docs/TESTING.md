@@ -1,5 +1,9 @@
 # 测试记录
 
+## 2026-12-12 · 三个独立工程的项目审查修复
+
+[修复与验收记录](PROJECT-REPAIR-2026-12-12.md)覆盖荒野探险家 1.22.2、建筑助手 0.25.3 和遗迹 1.0.3 的 Windows 测试、性能复测和实机待验证项。
+
 ## 2026-10-22：v0.16.0 方块能力审计与第一批扩展
 
 - 取证命令：`scripts/Audit-BuilderAssistantBlocks.ps1 -GameDir 'D:\tmp\builderassistant-block-audit-x25.01.17\game' -OutputPath 'docs/blueprint-block-audit-x25.01.17.md'`。

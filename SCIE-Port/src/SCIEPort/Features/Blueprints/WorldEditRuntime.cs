@@ -24,6 +24,7 @@ namespace SCIEPort.Features.Blueprints
         private bool copyMode, hasCorner;
         private CellPos corner;
         private BlueprintCopier.CopyJob copy;
+        internal bool CanResume { get { return host.CanResume(Player); } }
         internal bool IsBusy { get { return copy != null || host.Busy; } }
         internal WorldEditRuntime(SubsystemBlueprintArtifact host, ComponentPlayer player)
         { this.host = host; Player = player; Session = new BlueprintPlacementSession(this); hud = new BlueprintHud(this); }

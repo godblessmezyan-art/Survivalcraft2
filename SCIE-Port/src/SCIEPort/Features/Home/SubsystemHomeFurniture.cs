@@ -15,6 +15,8 @@ namespace SCIEPort.Features.Home
     {
         private readonly Queue<Point3> added = new Queue<Point3>();
         private readonly HashSet<Point3> waiting = new HashSet<Point3>();
+        private readonly Dictionary<Point3, int> expected = new Dictionary<Point3, int>();
+        private readonly Dictionary<Point3, double> retryAfter = new Dictionary<Point3, double>();
         private readonly Dictionary<Point3, ComponentMiner> placers = new Dictionary<Point3, ComponentMiner>();
         private readonly Queue<Request> requests = new Queue<Request>();
         private readonly Dictionary<ushort, double> lastRequest = new Dictionary<ushort, double>();
@@ -30,7 +32,8 @@ namespace SCIEPort.Features.Home
             AzureArchitecture.WardrobeUpper, AzureArchitecture.Stove, AzureArchitecture.Controller, AzureArchitecture.Canopy };
         /// <inheritdoc/>
         public UpdateOrder UpdateOrder => UpdateOrder.Default;
-        internal bool MayPlace => !placementHalted && added.Count < 128;
+        internal int PlacementCapacity => placementHalted ? 0 : Math.Max(0, 128 - added.Count);
+        internal bool MayPlace => PlacementCapacity > 0;
         /// <inheritdoc/>
         public override void Load(ValuesDictionary values)
         {
@@ -42,10 +45,17 @@ namespace SCIEPort.Features.Home
         public override void OnBlockAdded(int value, int oldValue, int x, int y, int z)
         {
             FountainAdded(value, x, y, z);
-            if (CommonLib.WorkType == WorkType.Client || !HomeRules.IsHome(Terrain.ExtractContents(value))) return;
+            int id = Terrain.ExtractContents(value);
+            if (CommonLib.WorkType == WorkType.Client || placementHalted || y <= 0 || y >= 255 ||
+                !(HomeRules.IsTall(id) || HomeRules.HasFootprint(id) || HomeRules.IsStorage(id) ||
+                  id == HomeRules.WallArt || id == AzureArchitecture.Stove)) return;
             Point3 p = new Point3(x, y, z);
-            if (MayPlace && waiting.Add(p)) added.Enqueue(p);
-            else if (!waiting.Contains(p)) RemoveRoot(p, null);
+            expected[p] = Terrain.ReplaceLight(value, 0);
+            retryAfter.Remove(p);
+            placers.Remove(p);
+            // Native placement and blueprint admission reserve space before changing terrain.
+            // A callback can still arrive from a third-party writer. Never delete its root.
+            if (waiting.Add(p)) added.Enqueue(p);
         }
         /// <inheritdoc/>
         public override void OnBlockAdded(int value, int oldValue, int x, int y, int z, ComponentMiner miner)
@@ -60,11 +70,26 @@ namespace SCIEPort.Features.Home
             UpdateSeats(dt);
             if (CommonLib.WorkType == WorkType.Client) return;
             chandelierUsedThisFrame = false;
-            for (int i = 0; i < 32 && added.Count > 0; i++)
+            int checks = Math.Min(32, added.Count);
+            for (int i = 0; i < checks && added.Count > 0; i++)
             {
-                Point3 p = added.Dequeue(); waiting.Remove(p);
+                Point3 p = added.Dequeue();
+                if (!expected.TryGetValue(p, out int original))
+                {
+                    waiting.Remove(p);
+                    continue;
+                }
+                if (retryAfter.TryGetValue(p, out double at) && at > clock.GameTime)
+                { added.Enqueue(p); continue; }
+                if (!Ready(p) || (Signature(p) == original && !DependenciesReady(p, original)))
+                {
+                    retryAfter[p] = clock.GameTime + .25;
+                    added.Enqueue(p);
+                    continue;
+                }
+                waiting.Remove(p); expected.Remove(p); retryAfter.Remove(p);
                 ComponentMiner miner; placers.TryGetValue(p, out miner); placers.Remove(p);
-                InitializeAt(p, miner);
+                if (Signature(p) == original) InitializeAt(p, miner);
             }
             for (int i = 0; i < 32; i++)
             {
@@ -72,6 +97,18 @@ namespace SCIEPort.Features.Home
                 lock (requests) { if (requests.Count == 0) break; request = requests.Dequeue(); }
                 Interact(request);
             }
+        }
+        private bool DependenciesReady(Point3 root, int value)
+        {
+            int id = Terrain.ExtractContents(value), data = Terrain.ExtractData(value);
+            int rotation = HomeRules.Rotation(data);
+            if (HomeRules.HasFootprint(id))
+                for (int part = 1; part <= 3; part++)
+                    if (HomeExtensionGeometry.Cell(root, rotation, part, out Point3 cell) && !Ready(cell)) return false;
+            if (id == HomeRules.WallArt) return HomeExtensionGeometry.TryWall(SubsystemTerrain, root, rotation, out _);
+            if (root.Y < 254 && (HomeRules.IsTall(id) || AzureArchitecture.IsWardrobe(id, data)))
+                return Ready(Above(root));
+            return true;
         }
         private bool Ready(Point3 p) => p.Y > 0 && p.Y < 255 && SubsystemTerrain.Terrain.GetChunkAtCell(p.X, p.Z)?.State >= TerrainChunkState.Valid;
         private int Value(Point3 p) => SubsystemTerrain.Terrain.GetCellValue(p.X, p.Y, p.Z);
@@ -107,7 +144,7 @@ namespace SCIEPort.Features.Home
                 {
                     if (commit == HomeCellTransaction.Result.RollbackFailed)
                     {
-                        placementHalted = true; added.Clear(); waiting.Clear(); placers.Clear();
+                        placementHalted = true; added.Clear(); waiting.Clear(); placers.Clear(); expected.Clear(); retryAfter.Clear();
                         Log.Error("[SCIEPort:Home] Placement batches halted after undo failure: " + error);
                     }
                     else
@@ -181,7 +218,9 @@ namespace SCIEPort.Features.Home
                     CommonLib.Net.QueuePackage(new SubsystemTerrainPackage(top.X, top.Y, top.Z, 0));
                 }
             }
-            waiting.Remove(p); placers.Remove(p);
+            // Keep the queue membership until drained. A replacement at this coordinate
+            // reuses that slot, while a removed root no longer retains a placer or retries.
+            expected.Remove(p); retryAfter.Remove(p); placers.Remove(p);
         }
         /// <inheritdoc/>
         public override void OnNeighborBlockChanged(int x, int y, int z, int nx, int ny, int nz)
@@ -307,6 +346,6 @@ namespace SCIEPort.Features.Home
                 gui.ModalPanelWidget = new HomeStorageWidget(gui.m_componentPlayer.ComponentMiner.Inventory, (ComponentHomeStorage)chest.m_componentChest);
         }
         /// <inheritdoc/>
-        public override void Dispose() { if (bedInsulation != null) bedUpdates?.RemoveUpdateable(bedInsulation); bedInsulation = null; bedUpdates = null; ClearSeats(); ClearFountains(); lock (requests) requests.Clear(); added.Clear(); waiting.Clear(); placers.Clear(); removing.Clear(); lastRequest.Clear(); footprintBusy.Clear(); base.Dispose(); }
+        public override void Dispose() { if (bedInsulation != null) bedUpdates?.RemoveUpdateable(bedInsulation); bedInsulation = null; bedUpdates = null; ClearSeats(); ClearFountains(); lock (requests) requests.Clear(); added.Clear(); waiting.Clear(); placers.Clear(); expected.Clear(); retryAfter.Clear(); removing.Clear(); lastRequest.Clear(); footprintBusy.Clear(); base.Dispose(); }
     }
 }

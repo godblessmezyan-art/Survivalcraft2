@@ -48,6 +48,8 @@ internal static class PersistenceJson
                 Pool = JsonHelpers.String(item, "Pool"),
                 Seed = JsonHelpers.Int(item, "Seed"),
                 Container = JsonHelpers.String(item, "Container"),
+                NextRoll = JsonHelpers.Int(item, "NextRoll"),
+                InRoll = JsonHelpers.Int(item, "InRoll"),
             });
         }
         return result;
@@ -91,6 +93,8 @@ internal static class PersistenceJson
                 ["Pool"] = item.Pool,
                 ["Seed"] = item.Seed,
                 ["Container"] = item.Container,
+                ["NextRoll"] = item.NextRoll,
+                ["InRoll"] = item.InRoll,
             });
         }
         root["Chests"] = chests;

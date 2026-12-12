@@ -6,9 +6,11 @@ $ErrorActionPreference = 'Stop'
 $GameDir = Resolve-SurvivalcraftGameDirectory -RequestedPath $GameDir
 
 $framework = 'C:\Program Files (x86)\Reference Assemblies\Microsoft\Framework\.NETFramework\v4.7.2'
-if (-not (Test-Path -LiteralPath $framework -PathType Container)) {
-    throw 'Missing .NET Framework 4.7.2 Targeting Pack.'
-}
+$nugetRoot = if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { Join-Path $env:USERPROFILE '.nuget\packages' }
+$references = @($env:FrameworkPathOverride, $framework) + @(Get-ChildItem -Path (Join-Path $nugetRoot 'microsoft.netframework.referenceassemblies.net472\*\build\.NETFramework\v4.7.2') -Directory -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
+$framework = $references | Where-Object { $_ -and (Test-Path -LiteralPath (Join-Path $_ 'mscorlib.dll')) -and (Test-Path -LiteralPath (Join-Path $_ 'System.dll')) } | Select-Object -First 1
+if (-not $framework) { throw 'Missing .NET Framework 4.7.2 reference assemblies.' }
+Write-Host "Reference assemblies: $framework"
 
 $expectedHashes = @{
     'Survivalcraft.exe' = '3D14B8D698546F13E66FBF49DBCFAC45A2CDDFC97709D738050DF2E1CC74A7AD'
@@ -60,6 +62,7 @@ Assert-TypeText 'Game.ModLoader' @(
     'void SaveSettings\(XElement xElement\)',
     'void LoadSettings\(XElement xElement\)'
 )
+Assert-TypeText 'Game.GameManager' @('event Action<Project> ProjectDisposed')
 Assert-TypeText 'ModsManager' @('void RegisterHook\(string HookName, ModLoader modLoader\)', 'void HookAction')
 Assert-TypeText 'Game.ModInfo' @('List<string> Dependencies')
 Assert-TypeText 'Game.ModEntity' @('bool GetFile\(string filename, Action<Stream> stream\)', 'Dictionary<string, ZipArchiveEntry> ModFiles')
@@ -71,7 +74,7 @@ Assert-TypeText 'Game.SubsystemCreatureSpawn' @('WorkType.Client', 'void CreateE
 Assert-TypeText 'Game.NetWork.CommonLib' @('public static WorkType WorkType')
 Assert-TypeText 'Game.NetWork.WorkType' @('Local', 'Server', 'Client')
 Assert-TypeText 'Game.SubsystemUpdate' @('HookAction\("SubsystemUpdate"', 'loader.SubsystemUpdate\(dt\)')
-Assert-TypeText 'Engine.Storage' @('CombinePaths', 'OpenFile', 'ReadAllText', 'WriteAllText', 'MoveFile') -AssemblyPath (Join-Path $GameDir 'Engine.dll')
+Assert-TypeText 'Engine.Storage' @('CombinePaths', 'OpenFile', 'ReadAllText', 'WriteAllText', 'GetSystemPath', 'MoveFile') -AssemblyPath (Join-Path $GameDir 'Engine.dll')
 
 $terrainUpdater = (& $ilspy.Source --disable-updatecheck -t 'Game.TerrainUpdater' $survivalcraft | Out-String)
 $hook = $terrainUpdater.IndexOf('HookAction("OnTerrainContentsGenerated"', [StringComparison]::Ordinal)

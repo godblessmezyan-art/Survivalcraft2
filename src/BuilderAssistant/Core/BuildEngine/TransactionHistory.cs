@@ -98,6 +98,16 @@ namespace BuilderAssistant.Core.BuildEngine
             return -1;
         }
 
+        internal string PendingLocation
+        {
+            get
+            {
+                foreach (BuildTask task in _completed)
+                    if (task.PendingUndoCount > 0) return task.RestorePosition.ToString();
+                return "";
+            }
+        }
+
         public bool HasPendingUndo
         {
             get

@@ -207,18 +207,33 @@ namespace SCIEPort.Features.Scenery
         }
 
         /// <summary>Writes every cell of a site through the sink. Returns the number of emitted cells.</summary>
-        public static int Paint(ScenerySite site, IScenerySink sink, SceneryBlockSet blocks)
+        public static int Paint(ScenerySite site, IScenerySink sink, SceneryBlockSet blocks, int? chunkX = null, int? chunkZ = null)
         {
             if (sink == null) throw new ArgumentNullException("sink");
             if (site.Kind == SceneryKind.None) return 0;
             int halfLength = Math.Max(site.Length, site.Width) / 2 + 3;
-            int halfWidth = halfLength;
+            int x0 = -halfLength, x1 = halfLength, z0 = x0, z1 = x1;
+            if (chunkX.HasValue && chunkZ.HasValue)
+            {
+                // Inverse of LocalToWorld. The shipwreck slope affects only Y.
+                int dx = chunkX.Value - site.X, dz = chunkZ.Value - site.Z;
+                int left, front;
+                switch (site.Rotation & 3)
+                {
+                    case 1: left = -dz - 15; front = dx; break;
+                    case 2: left = -dx - 15; front = -dz - 15; break;
+                    case 3: left = dz; front = -dx - 15; break;
+                    default: left = dx; front = dz; break;
+                }
+                x0 = Math.Max(x0, left); x1 = Math.Min(x1, left + 15);
+                z0 = Math.Max(z0, front); z1 = Math.Min(z1, front + 15);
+            }
             int emitted = 0;
             for (int ly = 0; ly <= site.Height; ly++)
             {
-                for (int lz = -halfWidth; lz <= halfWidth; lz++)
+                for (int lz = z0; lz <= z1; lz++)
                 {
-                    for (int lx = -halfLength; lx <= halfLength; lx++)
+                    for (int lx = x0; lx <= x1; lx++)
                     {
                         int block;
                         int data;

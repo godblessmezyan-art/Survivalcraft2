@@ -7,6 +7,7 @@ public sealed class RuinsModLoader : ModLoader
 {
     public override void __ModInitialize()
     {
+        GameManager.ProjectDisposed += RuinsRuntime.OnProjectDisposed;
         ModsManager.RegisterHook("OnTerrainContentsGenerated", this);
         ModsManager.RegisterHook("SubsystemUpdate", this);
         try
@@ -41,6 +42,11 @@ public sealed class RuinsModLoader : ModLoader
         {
             Engine.Log.Error($"[Ruins] Update hook failed: {exception}");
         }
+    }
+
+    public override void ModDispose()
+    {
+        GameManager.ProjectDisposed -= RuinsRuntime.OnProjectDisposed;
     }
 
     public override void SaveSettings(System.Xml.Linq.XElement xElement)

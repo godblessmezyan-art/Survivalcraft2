@@ -14,8 +14,9 @@ $upstream = Join-Path $projectRoot 'upstream\SCIE'
 $artifacts = if ([string]::IsNullOrWhiteSpace($OutputDir)) { Join-Path $projectRoot 'artifacts' } else { $OutputDir }
 $build = Join-Path $artifacts 'build'
 $stage = Join-Path $artifacts 'package'
-$zip = Join-Path $artifacts '荒野探险家.zip'
-$package = Join-Path $artifacts '荒野探险家.netmod'
+$candidate = Join-Path $artifacts ('.candidate-' + [guid]::NewGuid().ToString('N'))
+$zip = Join-Path $candidate '荒野探险家.zip'
+$package = Join-Path $candidate '荒野探险家.netmod'
 
 & (Join-Path $PSScriptRoot 'Test-Environment.ps1') -GameDir $GameDir
 & python (Join-Path $PSScriptRoot 'Test-WildlifeAssets.py')
@@ -812,9 +813,7 @@ $minecartWriter = [Xml.XmlWriter]::Create($stagedMinecart, $minecartWriterSettin
 try { $minecartDerivative.Save($minecartWriter) }
 finally { $minecartWriter.Dispose() }
 
-foreach ($old in @($zip, $package)) {
-    if (Test-Path -LiteralPath $old) { Remove-Item -Force -LiteralPath $old }
-}
+New-Item -ItemType Directory -Path $candidate -ErrorAction Stop | Out-Null
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $archive = [IO.Compression.ZipFile]::Open($zip, [IO.Compression.ZipArchiveMode]::Create)
@@ -2279,9 +2278,6 @@ if ($LASTEXITCODE -ne 0) { throw 'Packaged Santa entity, sleigh or gift transact
 if ($LASTEXITCODE -ne 0) { throw 'Integrated reader package validation failed.' }
 & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Test-PixelFx.ps1') -GameDir $GameDir -AssemblyPath (Join-Path $build 'SCIEPort.dll') -Package $package
 if ($LASTEXITCODE -ne 0) { throw 'PixelFX package resource/license validation failed.' }
-$versionedPackage = Join-Path $artifacts ("荒野探险家-" + $modInfo.Version + '.netmod')
-Copy-Item -LiteralPath $package -Destination $versionedPackage -Force
-if ((Get-FileHash -LiteralPath $package).Hash -ne (Get-FileHash -LiteralPath $versionedPackage).Hash) { throw 'Versioned release differs from validated package.' }
 & (Join-Path $PSScriptRoot 'Test-WorldCut.ps1') -GameDir $GameDir -Package $package
 & (Join-Path $PSScriptRoot 'Test-AbyssHud.ps1') -GameDir $GameDir -Package $package
 & (Join-Path $PSScriptRoot 'Test-AbyssSpaceV2.ps1') -GameDir $GameDir -Package $package
@@ -2298,6 +2294,39 @@ if ($LASTEXITCODE -ne 0) { throw 'Codex package validation failed.' }
 & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Test-NightmareKnightResources.ps1') -GameDir $GameDir -ModAssembly (Join-Path $build 'SCIEPort.dll') -Package $package
 if ($LASTEXITCODE -ne 0) { throw 'Nightmare knight packaged resources failed validation.' }
 
+# Only promote after every package probe has returned successfully.
+$versionedPackage = Join-Path $resolvedArtifacts ("荒野探险家-" + $modInfo.Version + '.netmod')
+$fixedPackage = Join-Path $resolvedArtifacts '荒野探险家.netmod'
+$candidate = (Resolve-Path -LiteralPath $candidate).Path
+$copy = Join-Path $candidate ([IO.Path]::GetFileName($versionedPackage))
+Copy-Item -LiteralPath $package -Destination $copy
+$expected = (Get-FileHash -LiteralPath $package).Hash
+if ($expected -ne (Get-FileHash -LiteralPath $copy).Hash) { throw 'Versioned candidate differs.' }
+$promoted = @()
+try {
+    foreach ($target in @($versionedPackage, $fixedPackage)) {
+        $source = Join-Path $candidate ([IO.Path]::GetFileName($target))
+        $backup = "$source.previous"
+        if ([IO.File]::Exists($target)) { [IO.File]::Replace($source, $target, $backup) }
+        else { [IO.File]::Move($source, $target) }
+        $promoted += $target
+        if ($expected -ne (Get-FileHash -LiteralPath $target).Hash) { throw "Promotion failed: $target" }
+    }
+} catch {
+    foreach ($target in $promoted) {
+        $source = Join-Path $candidate ([IO.Path]::GetFileName($target))
+        $backup = "$source.previous"
+        if ([IO.File]::Exists($backup)) { [IO.File]::Replace($backup, $target, $source) }
+        else { [IO.File]::Move($target, $source) }
+    }
+    throw
+}
+foreach ($target in $promoted) {
+    $backup = Join-Path $candidate ([IO.Path]::GetFileName($target) + '.previous')
+    if (Test-Path -LiteralPath $backup) { Remove-Item -LiteralPath $backup -Force }
+}
+Remove-Item -LiteralPath $candidate
+$package = $fixedPackage
 Write-Host "Package: $package"
 Write-Host "Versioned package: $versionedPackage"
 Write-Host "Entries: $($entries -join ', ')"

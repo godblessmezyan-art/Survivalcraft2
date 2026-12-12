@@ -375,20 +375,72 @@ public class BuilderTests
     }
 }
 
-public class LootAndTemplateTests
+public class MarkerRecoveryTests
 {
-    private static string RepoRoot()
+    private static WorldState Empty() => new WorldState
     {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null && !Directory.Exists(Path.Combine(dir.FullName, "src", "SurvivalcraftRuins")))
+        Project=null!, Terrain=null!, GameInfo=null!, BlockEntities=null!, Players=null!,
+        CreatureSpawn=null!, Generator=null!, Placement=null!, LootPools=null!
+    };
+
+    [Fact]
+    public void MissingAndUnreadableWorldFilesHaveDifferentOutcomes()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "ruins-read-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        string path = Path.Combine(directory, "SurvivalcraftRuins.json");
+        try
         {
-            dir = dir.Parent;
+            string root = "system:" + directory;
+            Assert.Null(WorldState.ReadSaveData(root));
+            File.WriteAllText(path, "{\"Chests\":[");
+            var original = File.ReadAllBytes(path);
+            Assert.ThrowsAny<Exception>(() => WorldState.ReadSaveData(root));
+            using (File.Open(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                Assert.ThrowsAny<IOException>(() => WorldState.ReadSaveData(root));
+            Assert.Equal(original, File.ReadAllBytes(path));
+            File.WriteAllText(path, "{\"Chests\":[{\"NextRoll\":2,\"InRoll\":3}]}");
+            var retry = Assert.Single(WorldState.ReadSaveData(root)!.Chests);
+            Assert.Equal(2, retry.NextRoll);
+            Assert.Equal(3, retry.InRoll);
+            File.Move(path, path + ".previous");
+            Assert.Equal(3, Assert.Single(WorldState.ReadSaveData(root)!.Chests).InRoll);
+            File.WriteAllText(path, "{");
+            Assert.ThrowsAny<Exception>(() => WorldState.ReadSaveData(root));
         }
-        Assert.NotNull(dir);
-        return dir!.FullName;
+        finally
+        {
+            File.Delete(path + ".previous");
+            File.Delete(path);
+            Directory.Delete(directory);
+        }
     }
 
-    private static string AssetsDir => Path.Combine(RepoRoot(), "src", "SurvivalcraftRuins", "Assets");
+    [Fact]
+    public void SnapshotIncludesUndrainedQueuesWithoutDuplicatingMarkers()
+    {
+        var state = Empty();
+        state.AddChest(new PendingChest { X = 0, NextRoll = 2 });
+        state.AddAmbush(new AmbushState { Id = "0", Triggered = true });
+        for (int i = 0; i < 300; i++)
+        {
+            state.IncomingChests.Enqueue(new PendingChest { X = i });
+            state.IncomingAmbushes.Enqueue(new AmbushState { Id = i.ToString() });
+        }
+        Assert.True(state.NeedsSave);
+        var restored = Empty();
+        restored.LoadPersistence(state.Snapshot());
+        Assert.Equal(300, restored.PendingChests.Count);
+        Assert.Equal(2, restored.PendingChests[0].NextRoll);
+        Assert.Equal(300, restored.Ambushes.Count);
+        Assert.Equal(299, restored.ActiveAmbushes.Count);
+        Assert.Equal(300, state.IncomingChests.Count);
+    }
+}
+
+public class LootAndTemplateTests
+{
+    private static string AssetsDir => Path.Combine(AppContext.BaseDirectory, "Assets");
 
     [Fact]
     public void LootPoolsParseAndRollWithinBounds()
@@ -1177,14 +1229,8 @@ internal static class TestRegistry
         {
             return s_templates;
         }
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null && !Directory.Exists(Path.Combine(dir.FullName, "src", "SurvivalcraftRuins")))
-        {
-            dir = dir.Parent;
-        }
-        Assert.NotNull(dir);
         var templates = new Dictionary<string, StructureData>(StringComparer.OrdinalIgnoreCase);
-        string structures = Path.Combine(dir!.FullName, "src", "SurvivalcraftRuins", "Assets", "Structures");
+        string structures = Path.Combine(AppContext.BaseDirectory, "Assets", "Structures");
         foreach (string file in Directory.GetFiles(structures, "*.json"))
         {
             var data = StructureTemplate.Parse(File.ReadAllText(file));

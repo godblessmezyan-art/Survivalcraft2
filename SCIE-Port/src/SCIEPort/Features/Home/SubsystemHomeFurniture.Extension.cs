@@ -28,7 +28,7 @@ namespace SCIEPort.Features.Home
         }
         private void HaltFootprints(Exception error)
         {
-            placementHalted = true; added.Clear(); waiting.Clear(); placers.Clear();
+            placementHalted = true; added.Clear(); waiting.Clear(); placers.Clear(); expected.Clear(); retryAfter.Clear();
             Log.Error("[SCIEPort:Home] Footprint placement halted after undo failure; retained cells require inspection: " + error);
         }
         private void InitializeFootprint(Point3 root, int rootValue, ComponentMiner miner)

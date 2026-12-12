@@ -124,6 +124,12 @@ namespace BuilderAssistant.Core.BuildEngine
                     continue;
                 }
 
+                if (allowOverride && gateway is IReplacementPolicy policy)
+                {
+                    int before;
+                    if (!gateway.TryGetCellValue(absolute, out before) || !policy.CanReplace(absolute, before))
+                        return BuildPlan.Fail("请先移走门、容器或关联家具 " + absolute);
+                }
                 if (!allowOverride && !gateway.IsCellAir(absolute))
                 {
                     bool soft = gateway.IsCellSoftObstruction(absolute);

@@ -9,7 +9,9 @@ namespace SCIEPort.Features.CelestialCodex.Core
         private readonly Action<byte[]> write;
         private byte[] pending;
         private bool running;
-        internal PositionWriter(Action<byte[]> write) { this.write = write; }
+        private readonly Action<Exception> report;
+        internal PositionWriter(Action<byte[]> write, Action<Exception> report = null)
+        { this.write = write; this.report = report; }
         internal void Save(byte[] snapshot)
         {
             lock (gate)
@@ -23,7 +25,16 @@ namespace SCIEPort.Features.CelestialCodex.Core
                     {
                         byte[] bytes;
                         lock (gate) { bytes = pending; pending = null; if (bytes == null) { running = false; return; } }
-                        try { write(bytes); } catch (Exception) { }
+                        for (int attempt = 0; attempt < 3; attempt++)
+                        {
+                            try { write(bytes); break; }
+                            catch (Exception error)
+                            {
+                                if (attempt == 2) { try { report?.Invoke(error); } catch (Exception) { } break; }
+                                System.Threading.Thread.Sleep(25 << attempt);
+                                lock (gate) { if (pending != null) break; }
+                            }
+                        }
                     }
                 });
             }

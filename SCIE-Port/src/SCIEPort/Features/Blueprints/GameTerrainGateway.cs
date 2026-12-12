@@ -17,7 +17,7 @@ namespace SCIEPort.Features.Blueprints
     /// writes because it is the engine's own main-thread entry point that also
     /// handles lighting/geometry refresh and protection checks.
     /// </summary>
-    internal sealed class GameTerrainGateway : ITerrainGateway, IConstructionTerrainGateway
+    internal sealed class GameTerrainGateway : ITerrainGateway, IConstructionTerrainGateway, IReplacementPolicy
     {
         private readonly SubsystemTerrain _subsystemTerrain;
         private readonly Terrain _terrain;
@@ -220,11 +220,33 @@ namespace SCIEPort.Features.Blueprints
             return Terrain.ReplaceLight(current, 0) == Terrain.ReplaceLight(expected, 0);
         }
 
+        // A block-value journal cannot reconstruct inventories or linked cells.
+        public bool CanReplace(CellPos cell, int value)
+        {
+            int id = Terrain.ExtractContents(value);
+            if (id == 0) return true;
+            Block block = BlockById(id);
+            if (block == null || block is DoorBlock || block is Suspension.SuspendedItemBlock) return false;
+            if (Home.HomeRules.IsStorage(id) || Home.HomeRules.HasFootprint(id) || Home.HomeRules.IsTall(id) ||
+                Home.HomeRules.IsFootprintPart(id) || id == Home.HomeRules.Upper ||
+                id == Architecture.AzureArchitecture.WardrobeUpper || id == Architecture.AzureArchitecture.Stove) return false;
+            switch (block.GetType().Name)
+            {
+                case "ChestBlock": case "FurnaceBlock": case "LitFurnaceBlock":
+                case "DispenserBlock": case "CraftingTableBlock": case "FurnitureBlock":
+                case "SignBlock": case "PostedSignBlock": case "AttachedSignBlock":
+                    return false;
+            }
+            var entities = _subsystemTerrain.Project?.FindSubsystem<SubsystemBlockEntities>();
+            return entities == null || entities.GetBlockEntity(cell.X, cell.Y, cell.Z) == null;
+        }
+
         public bool ApplyWithJournal(CellPos cell, int value, List<BlockUndoRecord> journal, out string error)
         {
             error = null;
             int old;
             if (!TryGetCellValue(cell, out old)) { error = "无法读取原值"; return false; }
+            if (!CanReplace(cell, old)) { error = "请先移走门、容器或关联家具"; return false; }
             Block next = BlockById(Terrain.ExtractContents(value));
             Block previous = BlockById(Terrain.ExtractContents(old));
             bool placingDoor = next is DoorBlock;

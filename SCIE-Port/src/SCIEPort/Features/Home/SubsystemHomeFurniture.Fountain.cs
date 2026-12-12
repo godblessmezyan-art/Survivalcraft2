@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Game.NetWork;
 using Engine;
 using Game;
 using SCIEPort.Features.Architecture;
@@ -12,6 +13,15 @@ namespace SCIEPort.Features.Home
         private readonly Dictionary<Point3, FountainParticles> fountainEffects = new Dictionary<Point3, FountainParticles>();
 
         private bool fountainsDirty;
+        private double refreshAt;
+        private readonly List<Point3> candidates = new List<Point3>();
+        private readonly List<Point3> retired = new List<Point3>();
+        private Vector3 observer;
+        private float Distance(Point3 p)
+        {
+            float dx=p.X+.5f-observer.X, dy=p.Y+.5f-observer.Y, dz=p.Z+.5f-observer.Z;
+            return (dx*dx+dy*dy+dz*dz) * (fountainEffects.ContainsKey(p) ? .9f : 1f);
+        }
 
         private static bool IsFountain(int value) => FountainLayout.IsNozzle(value);
 
@@ -56,22 +66,39 @@ namespace SCIEPort.Features.Home
 
         private void UpdateFountains()
         {
-            if (!fountainsDirty) return;
+            if (!fountainsDirty && (fountainPoints.Count <= FountainLimit || clock.GameTime < refreshAt)) return;
+            refreshAt = clock.GameTime + .5;
+            var player = CommonLib.MainPlayer;
+            if (player != null) observer = player.GameWidget?.ActiveCamera?.ViewPosition ?? player.ComponentBody.Position;
             SubsystemParticles particles = Project.FindSubsystem<SubsystemParticles>(false);
             if (particles == null) return;
             fountainsDirty = false;
             Terrain terrain = SubsystemTerrain.Terrain;
-            // Release obsolete streams before applying the system limit. A
-            // completed square replaces its four individual streams with one.
+            candidates.Clear();
             foreach (Point3 point in fountainPoints)
             {
-                if (!fountainEffects.TryGetValue(point, out FountainParticles effect)) continue;
                 int quarter = FountainLayout.Quarter(terrain, point.X, point.Y, point.Z);
-                if (effect.Joined ? quarter == 2 : quarter < 0) continue;
-                particles.RemoveParticleSystem(effect);
+                if (quarter < 0 || quarter == 2) candidates.Add(point);
+            }
+            if (candidates.Count > FountainLimit)
+            {
+                candidates.Sort((a,b) => Distance(a).CompareTo(Distance(b)));
+                candidates.RemoveRange(FountainLimit, candidates.Count - FountainLimit);
+            }
+            retired.Clear();
+            foreach (var pair in fountainEffects)
+            {
+                Point3 point = pair.Key;
+                if (!candidates.Contains(point) ||
+                    pair.Value.Joined != (FountainLayout.Quarter(terrain, point.X, point.Y, point.Z) == 2))
+                    retired.Add(point);
+            }
+            foreach (Point3 point in retired)
+            {
+                particles.RemoveParticleSystem(fountainEffects[point]);
                 fountainEffects.Remove(point);
             }
-            foreach (Point3 point in fountainPoints)
+            foreach (Point3 point in candidates)
             {
                 if (fountainEffects.Count >= FountainLimit) break;
                 if (fountainEffects.ContainsKey(point)) continue;

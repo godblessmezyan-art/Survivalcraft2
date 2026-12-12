@@ -69,7 +69,7 @@ namespace SCIEPort.Features.CelestialCodex.Core
                     foreach (string name in files.Names())
                     {
                         if (++scanned > 1024) throw new InvalidDataException("Cache directory limit");
-                        if (name.EndsWith(".tmp", StringComparison.Ordinal)) { files.Delete(name); continue; }
+                        if (name.EndsWith(".tmp", StringComparison.Ordinal) && Managed(name.Substring(0, name.Length - 4))) { files.Delete(name); continue; }
                         if (!Managed(name)) continue;
                         if (name == key) continue;
                         long size = files.Size(name); if (size > Limits.MaxFileBytes) { files.Delete(name); continue; }

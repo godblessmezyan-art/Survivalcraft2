@@ -77,12 +77,37 @@ namespace BuilderAssistant.Features.WorldEdit
         /// </summary>
         public static Result Copy(GameTerrainGateway gateway, CellPos cornerA, CellPos cornerB, string name)
         {
-            var result = new Result { Name = name ?? "copied_structure" };
+            var job = new CopyJob(gateway, cornerA, cornerB, name);
+            while (!job.Advance(int.MaxValue, long.MaxValue)) { }
+            return job.Output;
+        }
 
+        internal sealed class CopyJob
+        {
+            internal readonly Result Output;
+            private readonly IEnumerator<int> scan;
+            internal CopyJob(GameTerrainGateway gateway, CellPos a, CellPos b, string name)
+            {
+                Output = new Result { Name = name ?? "copied_structure" };
+                scan = Scan(gateway, a, b, Output);
+            }
+            internal bool Advance(int limit, long deadline)
+            {
+                while (limit-- > 0)
+                {
+                    if (!scan.MoveNext()) return true;
+                    if (System.Diagnostics.Stopwatch.GetTimestamp() >= deadline) break;
+                }
+                return false;
+            }
+        }
+
+        private static IEnumerator<int> Scan(GameTerrainGateway gateway, CellPos cornerA, CellPos cornerB, Result result)
+        {
             if (gateway == null)
             {
                 result.Failure = "地形尚未就绪，无法复制。";
-                return result;
+                yield break;
             }
 
             int minX = cornerA.X < cornerB.X ? cornerA.X : cornerB.X;
@@ -92,9 +117,9 @@ namespace BuilderAssistant.Features.WorldEdit
             int minZ = cornerA.Z < cornerB.Z ? cornerA.Z : cornerB.Z;
             int maxZ = cornerA.Z > cornerB.Z ? cornerA.Z : cornerB.Z;
 
-            int dx = maxX - minX + 1;
-            int dy = maxY - minY + 1;
-            int dz = maxZ - minZ + 1;
+            long dx = (long)maxX - minX + 1;
+            long dy = (long)maxY - minY + 1;
+            long dz = (long)maxZ - minZ + 1;
 
             if (dx > BuildSafetyLimits.MaxSelectionAxisLength ||
                 dy > BuildSafetyLimits.MaxSelectionAxisLength ||
@@ -102,12 +127,12 @@ namespace BuilderAssistant.Features.WorldEdit
             {
                 result.Failure = "选区单轴长度 " + dx + "x" + dy + "x" + dz +
                     " 超过上限 " + BuildSafetyLimits.MaxSelectionAxisLength + "，请缩小选区。";
-                return result;
+                yield break;
             }
-            if (dy > WorldBounds.MaxYExclusive)
+            if (minY < 0 || maxY >= WorldBounds.MaxYExclusive || maxX == int.MaxValue || maxZ == int.MaxValue)
             {
-                result.Failure = "选区高度超出世界范围。";
-                return result;
+                result.Failure = "选区坐标超出世界范围。";
+                yield break;
             }
 
             var builder = new BlueprintBuilder();
@@ -119,13 +144,15 @@ namespace BuilderAssistant.Features.WorldEdit
                     {
                         var abs = new CellPos(x, y, z);
                         var relative = new CellPos(x - minX, y - minY, z - minZ);
+                        if (result.Scanned > 0) yield return 0;
                         result.Scanned++;
 
                         int value;
                         if (!gateway.TryGetCellValue(abs, out value))
                         {
                             result.SkippedNotReady++;
-                            continue;
+                            result.Failure = "区块未就绪，原蓝图已保留。";
+                            yield break;
                         }
 
                         int contents = Terrain.ExtractContents(value);
@@ -194,7 +221,7 @@ namespace BuilderAssistant.Features.WorldEdit
                             result.Failure = "选区内可复制方块已超过每事务上限 " +
                                 BuildSafetyLimits.MaxBlocksPerOperation + "，请缩小选区。";
                             result.Blueprint = null;
-                            return result;
+                            yield break;
                         }
                     }
                 }
@@ -203,11 +230,11 @@ namespace BuilderAssistant.Features.WorldEdit
             if (result.Copied == 0)
             {
                 result.Blueprint = null;
-                return result;
+                yield break;
             }
 
             result.Blueprint = builder.ToBlueprint(result.Name, BlueprintJson.CurrentSchemaVersion);
-            return result;
+            yield break;
         }
 
         private static void CountUnsupported(Result result, string label)

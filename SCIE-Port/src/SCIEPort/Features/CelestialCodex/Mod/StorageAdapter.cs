@@ -35,6 +35,8 @@ namespace SCIEPort.Features.CelestialCodex.Mod
         private readonly string root;
         private readonly PositionWriter positions;
         private readonly PositionWriter localPositions;
+        private readonly LocalBookLibrary localLibrary;
+        private static readonly object LocalGate = new object();
         private volatile bool offline;
         private bool local;
         private static string DirectoryRoot()
@@ -53,13 +55,24 @@ namespace SCIEPort.Features.CelestialCodex.Mod
             if(string.IsNullOrEmpty(root)) throw new ArgumentException("Reader directory");
             this.root=root;
             string directory = root;
-            positions = new PositionWriter(bytes => new BoundedCache(new StorageAdapter(directory)).Write("position.json", bytes));
+            localLibrary = new LocalBookLibrary(new StorageAdapter(Storage.CombinePaths(root, "Imports")), LogLocal);
+            positions = new PositionWriter(bytes =>
+            {
+                if (!new BoundedCache(new StorageAdapter(directory)).Write("position.json", bytes))
+                    throw new IOException("Position save failed");
+            }, LogLocal);
             localPositions = new PositionWriter(bytes =>
             {
-                var store = new StorageAdapter(directory); store.Create();
-                using (Stream output = store.Write("local-position.tmp")) output.Write(bytes, 0, bytes.Length);
-                store.Move("local-position.tmp", "local-position.json");
-            });
+                lock (LocalGate)
+                {
+                    var store = new StorageAdapter(directory);
+                    store.Create();
+                    using (Stream output = store.Write("local-position.tmp")) output.Write(bytes, 0, bytes.Length);
+                    string dest = Storage.GetSystemPath(Storage.CombinePaths(directory, "local-position.json"));
+                    string temp = Storage.GetSystemPath(Storage.CombinePaths(directory, "local-position.tmp"));
+                    SCIEPort.Features.Updates.ModUpdateFiles.Replace(temp, dest);
+                }
+            }, LogLocal);
         }
         private string Endpoint(StorageAdapter store)
         {
@@ -79,7 +92,7 @@ namespace SCIEPort.Features.CelestialCodex.Mod
         internal void SetLocal(bool enabled)
         {
             gate.Cancel(); local = enabled;
-            if (!local) offline = false;
+            if (!local) { offline = false; localLibrary.Clear(); }
         }
         private ReadingPosition LocalPosition()
         {
@@ -99,8 +112,7 @@ namespace SCIEPort.Features.CelestialCodex.Mod
             {
                 gate.Begin(token =>
                 {
-                    var source = new StorageAdapter(Storage.CombinePaths(root, "Imports"));
-                    ReaderResult result = new LocalBookLibrary(source, LogLocal).Read(request, token);
+                    ReaderResult result = localLibrary.Read(request, token);
                     result.Position = LocalPosition();
                     return Task.FromResult(result);
                 });
@@ -150,6 +162,6 @@ namespace SCIEPort.Features.CelestialCodex.Mod
             if (local) localPositions.Save(position.Encode());
             else positions.Save(position.Encode());
         }
-        public void Dispose() { gate.Dispose(); }
+        public void Dispose() { gate.Dispose(); localLibrary.Clear(); }
     }
 }

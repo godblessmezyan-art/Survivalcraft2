@@ -45,6 +45,16 @@ namespace SCIEPort.Features.Home
     /// <summary>Invisible occupancy, selection and collision; never an independent item.</summary>
     public abstract class HomeFootprintPartBlock : Block
     {
+        private static readonly BoundingBox[] CaseBoxes = BookshelfGeometry.CaseBoxes();
+        private static readonly BoundingBox[][] BedBoxes = BuildBoxes(HomeRules.Bed);
+        private static readonly BoundingBox[][] DiningBoxes = BuildBoxes(HomeRules.Dining);
+        private static BoundingBox[][] BuildBoxes(int root)
+        {
+            var result = new BoundingBox[16][];
+            for (int data = 4; data < 16; data++)
+                result[data] = HomeExtensionGeometry.Boxes(root, data & 3, data >> 2);
+            return result;
+        }
         /// <inheritdoc/>
         public override IEnumerable<int> GetCreativeValues() { yield break; }
         /// <inheritdoc/>
@@ -53,10 +63,10 @@ namespace SCIEPort.Features.Home
         /// <inheritdoc/>
         public override BoundingBox[] GetCustomCollisionBoxes(SubsystemTerrain terrain, int value)
         {
-            if (BlockIndex == HomeRules.BookcasePart) return BookshelfGeometry.CaseBoxes();
+            if (BlockIndex == HomeRules.BookcasePart) return CaseBoxes;
             int data = Terrain.ExtractData(value), part = (data >> 2) & 3;
             if (part == 0 || data != ((part << 2) | (data & 3))) return Compatibility.BlockRaycastSafety.NonSolid;
-            return HomeExtensionGeometry.Boxes(HomeRules.PartRootId(BlockIndex), data & 3, part);
+            return (BlockIndex == HomeRules.BedPart ? BedBoxes : DiningBoxes)[data];
         }
         /// <inheritdoc/>
         public override BoundingBox[] GetCustomInteractionBoxes(SubsystemTerrain terrain, int value) => GetCustomCollisionBoxes(terrain, value);

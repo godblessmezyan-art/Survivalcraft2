@@ -1,5 +1,9 @@
 # SCIE-Port 兼容性记录
 
+## 荒野探险家 1.22.2 · 施工、家居、地形与书典
+
+Net_x25.01.17 Windows 目标程序集检查与统一包校验已确认。天工绘卷仍沿用原生地形请求。书典 956/DATA0、原三条 XDB GUID、阅读目录和 1.22.1 的喷泉 DATA 保持不变。Android 7723、真实联机和低端机性能待验证。[目标哈希与回归记录](../../docs/PROJECT-REPAIR-2026-12-12.md)
+
 ## 荒野探险家 1.22.0 · 雪怪
 
 固定目标 Net_x25.01.17。新增实体 SCIEPortYeti，继承原生 LandAnimal，使用 HumanModel 和 ChaseBehavior。891/DATA2 为雪怪生成器，原 DATA0、1 的归属不变。沿用原生实体同步和攻击动作，无新增网络包。Windows 原生程序集的模型导入、数据库合并、自然选址与主动追击 **已确认**。Android 7723 和真实联机 **待验证**。[雪怪](YETI.md)

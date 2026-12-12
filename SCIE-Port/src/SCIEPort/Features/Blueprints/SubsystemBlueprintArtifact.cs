@@ -32,7 +32,26 @@ namespace SCIEPort.Features.Blueprints
         private bool cancelRequested, disposed;
         private double nextErrorLog;
         private int lastConstructionFrame = -1;
-        internal bool Busy { get { return task != null || undoing != null; } }
+        private Home.SubsystemHomeFurniture furniture;
+        private bool placingHome;
+        private bool restorePaused;
+        private int restoreStalls, lastPending, furnitureWait;
+        internal bool Busy { get { return task != null || undoing != null || PendingUndo; } }
+        internal bool CanResume(ComponentPlayer player)
+        {
+            return restorePaused && player != null && actor != null &&
+                (player == actor || (actor.PlayerGuid != Guid.Empty && actor.PlayerGuid == player.PlayerGuid &&
+                 !players.ComponentPlayers.Contains(actor)));
+        }
+        private void MonitorRestore(int pending, CellPos? rollback)
+        {
+            restoreStalls = pending == lastPending ? restoreStalls + 1 : 0;
+            lastPending = pending;
+            if (restoreStalls < 90) return;
+            restorePaused = true;
+            string where = rollback.HasValue ? rollback.Value.ToString() : undoing.PendingLocation;
+            Notify(actor, "待恢复 " + pending + " 格，靠近 " + where + " 后点继续恢复。");
+        }
         /// <inheritdoc/>
         public override int[] HandledBlocks { get { return new[] { BlueprintToolBlock.Index }; } }
         /// <inheritdoc/>
@@ -40,7 +59,9 @@ namespace SCIEPort.Features.Blueprints
         /// <inheritdoc/>
         public override void Load(ValuesDictionary values)
         {
-            base.Load(values);players=Project.FindSubsystem<SubsystemPlayers>(true);clock=Project.FindSubsystem<SubsystemTime>(true);
+            base.Load(values);
+            furniture = Project.FindSubsystem<Home.SubsystemHomeFurniture>(false);
+            players=Project.FindSubsystem<SubsystemPlayers>(true);clock=Project.FindSubsystem<SubsystemTime>(true);
             TerrainForPlayer=p=>new GameTerrainGateway(Project.FindSubsystem<SubsystemTerrain>(true),p.ComponentMiner);Palette.Reset();
         }
         internal bool CanOperate(ComponentPlayer p)
@@ -73,6 +94,11 @@ namespace SCIEPort.Features.Blueprints
             if(!CanOperate(p)||Busy||PendingUndo||plan==null||!plan.Success||bp==null)return false;
             if(!BlueprintTransfer.ValidOrigin(origin.X,origin.Y,origin.Z))return false;
             actor=p;activeTerrain=TerrainForPlayer(p);cancelRequested=false;
+            placingHome = false;
+            furnitureWait = 0;
+            if (furniture != null)
+                foreach (var change in plan.Changes)
+                    if (Home.HomeRules.IsHome(Terrain.ExtractContents(change.Value))) { placingHome = true; break; }
             task=new BuildTask(bp.Name,origin,plan.Changes,clear,false);
             task.SetPreWriteGuard((cell,value)=>CanOperate(p)&&(guard==null||guard(cell,value)));
             Notify(p,"开始施工。");return true;
@@ -80,12 +106,22 @@ namespace SCIEPort.Features.Blueprints
         internal void CancelDirect(ComponentPlayer p)
         {
             if(actor!=p)return;
-            if(undoing!=null){undoing=null;Notify(p,"撤销已暂停。");}
+            if(undoing!=null || (task!=null && task.PendingRollbackCount>0))
+            {restorePaused=true;Notify(p,"恢复已暂停。");return;}
             if(task!=null)cancelRequested=true;
         }
         internal void UndoDirect(ComponentPlayer p)
         {
             if(!CanOperate(p))return;
+            if (CanResume(p))
+            {
+                actor = p;
+                activeTerrain = TerrainForPlayer(p);
+                restorePaused = false;
+                restoreStalls = 0;
+                Notify(p,"继续恢复。");
+                return;
+            }
             if(Busy){Notify(p,"施工中，请稍候。");return;}
             var history=History(p);
             if(!history.HasUndoable){Notify(p,"没有可撤销的建造。");return;}
@@ -106,7 +142,9 @@ namespace SCIEPort.Features.Blueprints
             if(undoing!=null)
             {
                 int pending;undoing.UndoLast(activeTerrain,out pending);
-                if(pending==0){undoing=null;Notify(actor,"撤销完成。");actor=null;}return;
+                if(pending==0){undoing=null;Notify(actor,"撤销完成。");actor=null;}
+                else MonitorRestore(pending,null);
+                return;
             }
             if(task==null)return;
             try
@@ -117,9 +155,24 @@ namespace SCIEPort.Features.Blueprints
                     int limit = CommonLib.WorkType == WorkType.Local
                         ? BuildSafetyLimits.MaxBlocksPerBatch : BuildSafetyLimits.MaxNetworkBlocksPerBatch;
                     // Aim for a 2.5 ms slice, even when the block count budget has room.
+                    if (placingHome)
+                    {
+                        limit = Math.Min(limit, furniture.PlacementCapacity);
+                        if (limit < 2)
+                        {
+                            if (++furnitureWait == 90) Notify(actor, "等待家居区块，可取消施工。");
+                            if (furnitureWait >= BuildSafetyLimits.MaxIdleAdvanceCallsDuringBuild) cancelRequested = true;
+                            return;
+                        }
+                        furnitureWait = 0;
+                    }
                     task.Advance(activeTerrain, limit, Stopwatch.GetTimestamp() + Stopwatch.Frequency / 400);
                 }
-                else if(task.PendingRollbackCount>0)task.RetryRollback(activeTerrain);
+                else if(task.PendingRollbackCount>0)
+                {
+                    int remaining=task.RetryRollback(activeTerrain);
+                    if(remaining>0) MonitorRestore(remaining,task.RestorePosition);
+                }
                 if(!task.IsFinished||task.PendingRollbackCount>0)return;
                 if(task.State==BuildTaskState.Completed)
                 {
@@ -138,7 +191,7 @@ namespace SCIEPort.Features.Blueprints
         public void Update(float dt)
         {
             if(clock.GameTimeDelta<=0)return;
-            if (Busy && lastConstructionFrame != Time.FrameIndex)
+            if (!restorePaused && (task != null || undoing != null) && lastConstructionFrame != Time.FrameIndex)
             {
                 lastConstructionFrame = Time.FrameIndex;
                 Advance();

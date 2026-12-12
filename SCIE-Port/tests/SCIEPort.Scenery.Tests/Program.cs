@@ -130,7 +130,7 @@ namespace SCIEPort.Scenery.Tests
                     for (int chunkX = minChunkX; chunkX <= maxChunkX; chunkX++)
                     {
                         var chunkSink = new ChunkSink(chunkX, chunkZ);
-                        SceneryRules.Paint(site, chunkSink, BlockSet());
+                        SceneryRules.Paint(site, chunkSink, BlockSet(), chunkX * 16, chunkZ * 16);
                         foreach (var pair in chunkSink.Cells)
                         {
                             Assert(!clipped.ContainsKey(pair.Key), "A cell must never be written twice across chunk borders.");

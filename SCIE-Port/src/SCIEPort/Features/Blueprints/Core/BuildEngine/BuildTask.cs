@@ -40,6 +40,15 @@ namespace SCIEPort.Features.Blueprints.Core.BuildEngine
         public int PendingRollbackCount { get { return _pendingRollback.Count; } }
 
         /// <summary>Cells still awaiting restore after an Undo (chunk was uneditable at undo time).</summary>
+        internal CellPos RestorePosition
+        {
+            get
+            {
+                var pending = _pendingRollback.Count > 0 ? _pendingRollback : _pendingUndo;
+                return pending.Count == 0 ? default(CellPos) : pending[pending.Count - 1].Absolute;
+            }
+        }
+
         public int PendingUndoCount { get { return _pendingUndo.Count; } }
 
         /// <summary>True when the task reached a terminal state AND nothing is left unrestored.</summary>
@@ -328,7 +337,7 @@ namespace SCIEPort.Features.Blueprints.Core.BuildEngine
             long deadline = long.MaxValue)
         {
             _pendingRollback.Clear();
-            for (int i = _applied.Count - 1; i >= 0; i--) _pendingRollback.Add(_applied[i]);
+            _pendingRollback.AddRange(_applied);
             DrainRestore(gateway, _pendingRollback, budget, deadline);
             return _pendingRollback.Count;
         }
@@ -345,7 +354,7 @@ namespace SCIEPort.Features.Blueprints.Core.BuildEngine
             if (State != BuildTaskState.Undone)
             {
                 _pendingUndo.Clear();
-                for (int i = _applied.Count - 1; i >= 0; i--) _pendingUndo.Add(_applied[i]);
+                _pendingUndo.AddRange(_applied);
             }
             DrainRestore(gateway, _pendingUndo, BuildSafetyLimits.MaxRestoreBlocksPerBatch);
             State = BuildTaskState.Undone;
@@ -368,7 +377,7 @@ namespace SCIEPort.Features.Blueprints.Core.BuildEngine
             int consumed = 0, processed = 0;
             while (processed < pending.Count && consumed < budget && HasTime(deadline))
             {
-                BlockUndoRecord record = pending[processed];
+                BlockUndoRecord record = pending[pending.Count - 1 - processed];
                 // Removing a door can remove its companion synchronously. Reserve both cells.
                 int cost = _doorPositions.Contains(record.Absolute) ? 2 : 1;
                 if (consumed + cost > budget) break;
@@ -378,7 +387,7 @@ namespace SCIEPort.Features.Blueprints.Core.BuildEngine
                 if (outcome == RestoreOutcome.Restored) LastRestoreCount++;
                 processed++;
             }
-            if (processed > 0) pending.RemoveRange(0, processed);
+            if (processed > 0) pending.RemoveRange(pending.Count - processed, processed);
         }
 
         /// <summary>

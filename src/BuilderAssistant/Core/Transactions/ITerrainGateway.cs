@@ -41,4 +41,9 @@ namespace BuilderAssistant.Core.Transactions
         /// <summary>Write a packed cell value on the main thread; false on failure.</summary>
         bool SetCellValue(CellPos cell, int value);
     }
+
+    internal interface IReplacementPolicy
+    {
+        bool CanReplace(CellPos cell, int value);
+    }
 }

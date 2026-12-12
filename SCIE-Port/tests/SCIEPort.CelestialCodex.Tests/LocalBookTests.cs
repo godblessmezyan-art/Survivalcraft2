@@ -27,6 +27,26 @@ internal static class LocalBookTests
             ReaderResult detail = reader.Read(new Request(txtId), CancellationToken.None);
             Assert(detail.Document.Book.Chapters.Count == 2, "TXT headings");
             Assert(reader.Read(new Request(txtId, "c1", detail.Document.Book.Revision), CancellationToken.None).Document.Chapter.Text.Contains("雪夜"), "TXT text");
+            int reads = files.Reads;
+            detail.Document.Book.Chapters.Clear();
+            var second = reader.Read(new Request(txtId, "c2", detail.Document.Book.Revision), CancellationToken.None);
+            Assert(second.Document.Book.Chapters.Count == 2 && files.Reads == reads, "cached immutable index");
+            File.WriteAllText(Path.Combine(root, "普通小说.txt"), "新内容");
+            Assert(reader.Read(new Request(txtId, "c1", detail.Document.Book.Revision), CancellationToken.None).HttpStatus == 409, "replacement invalidation");
+            for (int count = 511; count <= 513; count++)
+            {
+                var text = new StringBuilder();
+                for (int i = 0; i < count; i++) text.Append("第" + i + "章\n正文\n");
+                try
+                {
+                    using (var input = new MemoryStream(Encoding.UTF8.GetBytes(text.ToString())))
+                        BookImportService.Copy("边界.txt", input, files, CancellationToken.None);
+                    Assert(count <= 512, "over-limit imported");
+                    File.Delete(Path.Combine(root, "边界.txt"));
+                }
+                catch (InvalidDataException error) { Assert(count == 513 && error.Message.Contains("512"), "section limit"); }
+                Assert(Directory.GetFiles(root).Length == 1, "staging cleanup");
+            }
             Assert(reader.Read(new Request(txtId, "c1", new string('0', 64)), CancellationToken.None).HttpStatus == 409, "revision mismatch");
 
             using (Stream output = File.Create(Path.Combine(root, "demo.epub")))
@@ -79,7 +99,8 @@ internal static class LocalBookTests
         { foreach (string path in Directory.GetFiles(dir)) yield return Path.GetFileName(path); }
         public long Size(string name) { return new FileInfo(At(name)).Length; }
         public DateTime Modified(string name) { return File.GetLastWriteTimeUtc(At(name)); }
-        public Stream Read(string name) { return File.OpenRead(At(name)); }
+        internal int Reads;
+        public Stream Read(string name) { Reads++; return File.OpenRead(At(name)); }
         public Stream Write(string name) { return File.Create(At(name)); }
         public void Move(string from, string to) { File.Move(At(from), At(to)); }
         public void Delete(string name) { File.Delete(At(name)); }

@@ -23,6 +23,8 @@ namespace SCIEPort.Features.Blueprints
         private CellPos origin, ground;
         private GameTerrainGateway gateway;
         private BlueprintPlacementPreview preview;
+        private BuildPlanner.ClearScan scan;
+        private bool confirming;
         private BlueprintPreviewControls controls;
         private PrimitivesRenderer3D renderer;
 
@@ -41,6 +43,7 @@ namespace SCIEPort.Features.Blueprints
         {
             Close();
             if(controls!=null && controls.ParentWidget!=null) controls.ParentWidget.Children.Remove(controls);
+            scan=null;confirming=false;
             controls=null;selecting=false;wait=0;selected=null;original=null;gateway=null;preview=null;
         }
         private void Message(string text)
@@ -60,6 +63,12 @@ namespace SCIEPort.Features.Blueprints
             if(gateway!=null && (!runtime.CanRequest() || runtime.IsBusy))
             { Cancel();Message("权限或施工状态已改变，预览已取消。");return; }
             if(controls!=null)controls.Arrange();
+            if (scan != null)
+            {
+                long deadline = System.Diagnostics.Stopwatch.GetTimestamp() + System.Diagnostics.Stopwatch.Frequency / 500;
+                if (scan.Advance(4096, deadline)) FinishInspection();
+                return;
+            }
             if(wait>0 && --retry<=0)
             {
                 wait--;retry=15;Prepare();
@@ -123,7 +132,36 @@ namespace SCIEPort.Features.Blueprints
         private void Prepare()
         {
             if(gateway==null || selected==null)return;
-            preview=BlueprintPlacementPreview.Inspect(selected,origin,runtime.Palette,gateway,clear);
+            confirming = false;
+            StartInspection();
+        }
+        private void StartInspection()
+        {
+            if (clear)
+            {
+                scan = new BuildPlanner.ClearScan(selected, origin, gateway);
+                controls.SetStatus(confirming ? "复核地形…" : "检查地形…", false);
+            }
+            else FinishInspection();
+        }
+        private void FinishInspection()
+        {
+            var next = BlueprintPlacementPreview.Inspect(selected,origin,runtime.Palette,gateway,clear,scan);
+            scan = null;
+            if (confirming)
+            {
+                confirming = false;
+                if (ValidateSnapshot() && preview.SameTargets(next, gateway.ValuesEquivalent))
+                {
+                    var guard = preview.WriteGuard(gateway.ValuesEquivalent);
+                    if (runtime.QuickStart(next.Plan, selected, gateway, origin, clear,
+                        (pos, value) => runtime.CanRequest() && guard(pos, value)))
+                    { Cancel(); return; }
+                    Message("无法开始施工。");
+                }
+                else Message("地形变化，请重新确认。");
+            }
+            preview = next;
             if(!preview.Plan.AllEditabilityFailuresRecoverable)wait=0;
             UpdateStatus(null);
         }
@@ -143,20 +181,13 @@ namespace SCIEPort.Features.Blueprints
                 !owner.Entity.IsAddedToProject || owner.ComponentPlayer.ComponentHealth.Health<=0 ||
                 Terrain.ExtractContents(owner.ActiveBlockValue)!=BlueprintToolBlock.Index ||
                 !runtime.CanRequest())return false;
-            if(!preview.StillMatches(gateway,gateway.ValuesEquivalent))
-            { Prepare();Message("目标地形已变化，预览已更新，请再次确认。");return false; }
             return true;
         }
         private void Confirm()
         {
-            if(!ValidateSnapshot())return;
-            BuildPlan plan=BuildPlanner.Plan(selected,origin,runtime.Palette,gateway,clear,false);
-            if(!plan.Success) { Prepare();Message("重新校验失败："+plan.FailureReason);return; }
-            var expected=preview.Snapshot;var g=gateway;var cleared=plan.ClearedCells;
-            bool started=runtime.QuickStart(plan,selected,g,origin,clear,
-                (pos,value) => { int old;return runtime.CanRequest() && (cleared.Contains(pos) || (expected.TryGetValue(pos,out old) && g.ValuesEquivalent(old,value))); });
-            if(started)Cancel();
-            if(!started)Message("无法开始施工。");
+            if(scan != null || !ValidateSnapshot()) return;
+            confirming = true;
+            StartInspection();
         }
         public void Draw(ComponentGui gui,Camera camera,int order)
         {

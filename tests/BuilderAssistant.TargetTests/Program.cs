@@ -25,11 +25,53 @@ internal static partial class TargetTests
         try { Run(); Console.WriteLine("Target static API: " + _checks + " checks passed; no game process or world loaded."); return 0; }
         catch (Exception e) { Console.Error.WriteLine(e); return 1; }
     }
+    private static void TestEditingRuntime()
+    {
+        var mod = Assembly.LoadFrom(Environment.GetEnvironmentVariable("BUILDER_CLOUD_DLL") ??
+            Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "../../../../../src/BuilderAssistant/bin/Release/net472/BuilderAssistant.dll")));
+        const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static;
+        Type runtime = mod.GetType("BuilderAssistant.Features.WorldEdit.WorldEditRuntime", true);
+        string[] modes = { "Copy", "Paste", "Treehouse", "Treehouse", "Cottage" };
+        for (int tap = 0; tap < 10; tap++)
+        {
+            runtime.GetMethod("CycleMode", flags).Invoke(null, new object[] { null });
+            Check(runtime.GetField("_mode", flags).GetValue(null).ToString() == modes[tap % 5], "902 mode cycle");
+            Check((bool)runtime.GetField("_clearObstaclesArmed", flags).GetValue(null) == (tap % 5 == 3), "902 clearing toggle");
+        }
+        using (var cells = new Terrain())
+        {
+            cells.AllocateChunk(0, 0).State = TerrainChunkState.Valid;
+            cells.SetCellValueFast(15, 64, 0, 3);
+            var terrain = (SubsystemTerrain)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(SubsystemTerrain));
+            var field = typeof(SubsystemTerrain).GetField("<Terrain>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic)
+                ?? typeof(SubsystemTerrain).GetField("Terrain", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            field.SetValue(terrain, cells);
+            var copy = mod.GetType("BuilderAssistant.Features.WorldEdit.BlueprintCopier", true).GetMethod("Copy", flags);
+            var p = copy.GetParameters();
+            var blocks = BlocksManager.Blocks;
+            var previous = (Block[])blocks.Clone();
+            object result;
+            try
+            {
+                var air = new AirBlock { BlockIndex=0 };
+                for (int i=0; i<blocks.Length; i++) blocks[i] = air;
+                blocks[3] = new GraniteBlock { BlockIndex=3 };
+                result = copy.Invoke(null, new object[] { Activator.CreateInstance(p[0].ParameterType, terrain),
+                    Activator.CreateInstance(p[1].ParameterType, 15,64,0), Activator.CreateInstance(p[2].ParameterType, 16,64,0), "boundary" });
+            }
+            finally { Array.Copy(previous, blocks, previous.Length); }
+            Check((int)result.GetType().GetField("Copied").GetValue(result) == 1 &&
+                (int)result.GetType().GetField("SkippedNotReady").GetValue(result) == 1 &&
+                result.GetType().GetField("Blueprint").GetValue(result) == null, "missing chunk cannot produce a partial copy");
+        }
+    }
+
     // Keep target-referencing JIT work after installing the assembly resolver.
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     private static void Run()
     {
         TestBlueprintCloudRuntimeSurface();
+        TestEditingRuntime();
         var dataField=typeof(ModsManager).GetField("UserDataPath",BindingFlags.Public|BindingFlags.Static);
         Check(dataField!=null && dataField.FieldType==typeof(string),"runtime UserDataPath field ABI");
         Check(Engine.Storage.GetDirectoryName("app:/UserId.dat")=="app:","UserDataPath parent is virtual app root");

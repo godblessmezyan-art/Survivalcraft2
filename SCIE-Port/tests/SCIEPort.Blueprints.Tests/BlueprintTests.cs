@@ -138,7 +138,14 @@ internal static partial class BlueprintTests
             Check(f.Start(alice,Blueprint(100),-40),"start disconnect test");f.Tick();f.Players.m_componentPlayers.Remove(alice);f.Drain();Check(f.Terrain.Occupied==1,"disconnect restores partial build");
             f.Players.m_componentPlayers.Add(alice);Check(f.Start(alice,Blueprint(100),-40),"start undo pause test");f.Drain();
             var blocked=new CellPos(-37,64,0);f.Terrain.Blocked.Add(blocked);f.Host.UndoDirect(alice);for(int i=0;i<5;i++)f.Tick();Check(f.Host.Busy,"unloaded undo cell keeps restoration pending");
-            f.Host.CancelDirect(alice);Check(!f.Host.Busy,"own undo can pause");Check(!f.Start(bob,Blueprint(),40),"pending restore prevents losing the undo journal");
+            f.Host.CancelDirect(alice);Check(f.Host.Busy && f.Host.CanResume(alice),"paused undo keeps admission blocked");Check(!f.Start(bob,Blueprint(),40),"pending restore prevents losing the undo journal");
+            f.Host.UndoDirect(alice);
+            for(int i=0;i<120;i++)f.Tick();
+            Check(f.Host.CanResume(alice) && !f.Host.CanResume(bob),"stalled undo pauses for its owner");
+            f.Players.m_componentPlayers.Remove(alice);
+            var rejoined=f.Player(3);rejoined.PlayerGuid=alice.PlayerGuid;
+            Check(f.Host.CanResume(rejoined),"recreated player can resume the same world journal");
+            alice=rejoined;
             f.Terrain.Blocked.Clear();f.Host.UndoDirect(alice);f.Drain();Check(f.Terrain.Occupied==1,"resume restores remaining journal");
             f.Terrain.Cells[new CellPos(40,64,0)]=3;Check(!f.Start(alice,Blueprint(),40),"default no-overwrite remains");Check(f.Start(alice,Blueprint(),40,true),"explicit clear can start directly");f.Drain();
             for(int i=0;i<40;i++)f.Tick();Check(Math.Abs(alice.ComponentLocomotion.WalkSpeed-6)<.0001,"held movement stays +20 percent");
@@ -151,13 +158,31 @@ internal static partial class BlueprintTests
         using(var f=new Fixture())
         {
             var alice=f.Player(1);
+            var policy = new GameTerrainGateway(Bare<SubsystemTerrain>());
+            var atRisk = new CellPos(0,64,0);
+            foreach (int id in new[] {957,958,963,965,966,969,970,975,977,865,866,867})
+                Check(!policy.CanReplace(atRisk,Terrain.MakeBlockValue(id)), "protect linked cell or container " + id);
             var builder=new BlueprintBuilder();
             builder.Set(new CellPos(0,0,0),"GraniteBlock");
             builder.Set(new CellPos(1,0,0),"GraniteBlock");
             builder.Set(new CellPos(0,1,0),"GraniteBlock");
             var bp=builder.ToBlueprint("清障",3);
-            f.Terrain.Cells[new CellPos(0,64,0)]=21;
-            f.Terrain.Cells[new CellPos(1,65,0)]=22;
+            var at = new CellPos(0,64,0);
+            var gap = new CellPos(1,65,0);
+            var scan = new BuildPlanner.ClearScan(bp,at,f.Terrain);
+            Check(!scan.Advance(1,long.MaxValue),"scan yields on its read budget");
+            while(!scan.Advance(1,long.MaxValue)) {}
+            var preview = SCIEPort.Features.Blueprints.Core.Workbench.BlueprintPlacementPreview.Inspect(bp,at,f.Host.Palette,f.Terrain,true,scan);
+            f.Terrain.Cells[at]=21;
+            f.Terrain.Cells[gap]=22;
+            var updated = SCIEPort.Features.Blueprints.Core.Workbench.BlueprintPlacementPreview.Inspect(bp,at,f.Host.Palette,f.Terrain,true);
+            Check(!preview.SameTargets(updated,f.Terrain.ValuesEquivalent),"new obstacles require confirmation");
+            Check(!updated.WriteGuard(f.Terrain.ValuesEquivalent)(gap,21),"changed old value rejected");
+            var guard = updated.WriteGuard(f.Terrain.ValuesEquivalent);
+            Check(guard(at,21) && !guard(at,22),"placement must see the air left by clearing");
+            f.Terrain.Cells[gap]=0;
+            Check(!updated.StillMatches(f.Terrain,f.Terrain.ValuesEquivalent),"interior-only change detected");
+            f.Terrain.Cells[gap]=22;
             var plan=BuildPlanner.Plan(bp,new CellPos(0,64,0),f.Host.Palette,f.Terrain,true,false);
             Check(plan.Success,"clear plan validates");
             Check(plan.ClearedCount==2,"clear pass counts target and interior non-air cells");
@@ -223,7 +248,7 @@ internal static partial class BlueprintTests
         {
             SubsystemBedrockBlockBehavior.Territories=new Dictionary<Guid,Territoriy>();
             BlocksManager.Blocks[0]=new AirBlock{BlockIndex=0};BlocksManager.Blocks[3]=new GraniteBlock{BlockIndex=3};BlocksManager.Blocks[21]=new PlanksBlock{BlockIndex=21};
-            SCIEPort.Blueprints.Tests.BlueprintHttpTests.Run().GetAwaiter().GetResult();Engine.Log.AddLogSink(new Sink());TransferTests();IdentityAndCodecTests();ArchitectureTests();HomeBlueprintTests();DirectTests();ClearModeTests();NativeDirectTests();NativeBatchReadinessTests();LibraryAndCopyTests();TestCloudBlueprints().GetAwaiter().GetResult();
+            SCIEPort.Blueprints.Tests.BlueprintHttpTests.Run().GetAwaiter().GetResult();Engine.Log.AddLogSink(new Sink());TransferTests();IdentityAndCodecTests();ArchitectureTests();HomeBlueprintTests();DirectTests();ClearModeTests();NativeDirectTests();NativeBatchReadinessTests();LibraryAndCopyTests();CheckWorldQueues();TestCloudBlueprints().GetAwaiter().GetResult();
             Console.WriteLine("Blueprint direct Local/Server/Client, API/codec and terrain: "+checks+" checks passed. No actual game room or Android device.");
         }
         finally { CommonLib.WorkType=oldMode;CommonLib.Net=oldNet;SubsystemBedrockBlockBehavior.Territories=oldTerritories; }

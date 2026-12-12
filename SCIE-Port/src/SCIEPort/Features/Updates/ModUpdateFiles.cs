@@ -139,12 +139,12 @@ namespace SCIEPort.Features.Updates
         }
 
         // Same-volume rename lets the loader see the previous complete file or the new complete file.
-        private static void Replace(string source, string destination)
+        internal static void Replace(string source, string destination)
         {
             if (Path.DirectorySeparatorChar == '/')
             {
                 if (AndroidRename(source, destination) != 0)
-                    throw new IOException("无法替换模组文件（" + Marshal.GetLastWin32Error() + "）");
+                    throw new IOException("无法替换文件（" + Marshal.GetLastWin32Error() + "）");
             }
             else
                 ReplaceWindows(source, destination);

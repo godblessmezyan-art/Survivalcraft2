@@ -16,7 +16,12 @@ foreach($name in @('TankBlock','TankShellBlock','HelicopterBlock','AtvBlock','Of
 }
 if(@($inventoryRows | Where-Object {$_.'Class Name' -eq 'CelestialCodexBlock' -and $_.DefaultCategory -eq 'SCIEPort.Gear'}).Count -ne 1){throw 'Celestial Codex must be in the gear/tools tab.'}
 $inventoryBuild=[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Build-NetMod.ps1'))
-if(-not $inventoryBuild.Contains("Join-Path `$artifacts '荒野探险家.netmod'") -or -not $inventoryBuild.Contains('荒野探险家-')){throw 'Release filename contract missing.'}
+if(-not $inventoryBuild.Contains("Join-Path `$resolvedArtifacts '荒野探险家.netmod'") -or -not $inventoryBuild.Contains('荒野探险家-')){throw 'Release filename contract missing.'}
+$lastProbe = $inventoryBuild.LastIndexOf('Test-NightmareKnightResources.ps1')
+$promotion = $inventoryBuild.IndexOf('[IO.File]::Replace($source, $target, $backup)')
+if($lastProbe -lt 0 -or $promotion -le $lastProbe -or !$inventoryBuild.Contains("Join-Path `$candidate '荒野探险家.netmod'")){
+    throw 'The release must remain staged until all package probes pass.'
+}
 if($Package){
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $inventoryArchive=[IO.Compression.ZipFile]::OpenRead($Package)

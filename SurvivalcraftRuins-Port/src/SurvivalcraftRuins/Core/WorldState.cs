@@ -2,7 +2,6 @@ using System.Collections.Concurrent;
 using Engine;
 using Game;
 using GameEntitySystem;
-using SimpleJson;
 
 namespace SurvivalcraftRuins.Core;
 
@@ -15,6 +14,9 @@ public sealed class PendingChest
     public int X, Y, Z;
     public string Pool = "";
     public int Seed;
+    public int NextRoll;
+    public int InRoll;
+    internal double RetryAt;
     /// <summary>Entity template of the block entity: "Chest" or "Dispenser".</summary>
     public string Container = "";
 
@@ -42,15 +44,13 @@ public sealed class RuinsSaveData
     public List<PendingChest> Chests = new();
 
     /// <summary>
-    /// Density this world was generated with, frozen on first visit so that
-    /// changing the setting later cannot re-roll a world mid-exploration.
+    /// Last bound density, retained for compatibility and diagnostics.
     /// </summary>
     public float DensityScale;
 
     /// <summary>
-    /// Placement table this world uses. 0 marks a save written before the
-    /// rebalance; such worlds are pinned to layout 1 (the pre-0.5 grid) so the
-    /// structures already half-written into their explored edge stay complete.
+    /// Last bound placement table. Zero denotes a legacy save. Newly generated
+    /// chunks use the current table after the next world binding.
     /// </summary>
     public int LayoutVersion;
 }
@@ -105,12 +105,59 @@ public sealed class WorldState
 
     // Main-thread state, persisted to the world directory.
     public readonly List<PendingChest> PendingChests = new();
+    public int ChestScanOffset;
+    public readonly List<AmbushState> ActiveAmbushes = new();
+    private readonly HashSet<(int, int, int)> m_pendingKeys = new();
+    internal readonly object GenerationGate = new();
+    internal bool Closed;
+    public bool NeedsSave => Dirty || !IncomingAmbushes.IsEmpty || !IncomingChests.IsEmpty;
+    public void AddChest(PendingChest chest)
+    {
+        if (m_pendingKeys.Add((chest.X, chest.Y, chest.Z))) PendingChests.Add(chest);
+    }
+    public void RemoveChest(int index)
+    {
+        var chest = PendingChests[index];
+        m_pendingKeys.Remove((chest.X, chest.Y, chest.Z));
+        PendingChests[index] = PendingChests[PendingChests.Count - 1];
+        PendingChests.RemoveAt(PendingChests.Count - 1);
+        ChestScanOffset = index;
+    }
+    public void AddAmbush(AmbushState marker)
+    {
+        if (Ambushes.ContainsKey(marker.Id)) return;
+        Ambushes.Add(marker.Id, marker);
+        if (!marker.Triggered) ActiveAmbushes.Add(marker);
+    }
     public readonly Dictionary<string, AmbushState> Ambushes = new();
     public bool Dirty;
     public double LastSaveTime;
     public int AmbushScanOffset;
 
-    private static readonly ConcurrentDictionary<StructureData, (short X, short Z)[]> s_baseColumns = new();
+    // Index horizontal tiles once per template. Within each column original write order is preserved.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<StructureData, Dictionary<(int,int), List<Cell>>> s_tiles = new();
+    public static IEnumerable<Cell> ChunkCells(StructureInstance instance, int baseX, int baseZ)
+    {
+        var tiles = s_tiles.GetValue(instance.Data, static data =>
+        {
+            var index = new Dictionary<(int,int), List<Cell>>();
+            foreach (var cell in data.Cells)
+            {
+                var key = (cell.X >> 3, cell.Z >> 3);
+                if (!index.TryGetValue(key, out var tile)) index.Add(key, tile = new List<Cell>());
+                tile.Add(cell);
+            }
+            return index;
+        });
+        int dx = baseX - instance.OriginX, dz = baseZ - instance.OriginZ;
+        for (int x = dx >> 3; x <= (dx + 15) >> 3; x++)
+        for (int z = dz >> 3; z <= (dz + 15) >> 3; z++)
+        {
+            if (!tiles.TryGetValue((x,z), out var tile)) continue;
+            foreach (var cell in tile)
+                if ((uint)(cell.X - dx) < 16 && (uint)(cell.Z - dz) < 16) yield return cell;
+        }
+    }
     private static readonly ConcurrentDictionary<StructureData, ChestMarker[]> s_sortedChests = new();
 
     /// <summary>Guard post budget per variant; per-world so it dies with the world.</summary>
@@ -118,7 +165,7 @@ public sealed class WorldState
 
     public string SavePath => Storage.CombinePaths(GameInfo.DirectoryName, "SurvivalcraftRuins.json");
 
-    /// <summary>Density frozen into this world; the placement engine is built with it.</summary>
+    /// <summary>Density selected at the current world binding.</summary>
     public float DensityScale { get; init; } = 1f;
 
     /// <summary>Placement table generation this world was created with.</summary>
@@ -133,17 +180,13 @@ public sealed class WorldState
         string path = Storage.CombinePaths(directoryName, "SurvivalcraftRuins.json");
         try
         {
-            if (!Storage.FileExists(path))
-            {
-                return null;
-            }
-            string json = Storage.ReadAllText(path);
-            return PersistenceJson.Parse(json);
+            return PersistenceJson.Parse(Storage.ReadAllText(path));
         }
-        catch (Exception exception)
+        catch (FileNotFoundException)
         {
-            Log.Warning($"[Ruins] Failed to load persistence: {exception.Message}");
-            return null;
+            // Recover an interrupted rename. Never mask parse errors or transient read errors.
+            try { return PersistenceJson.Parse(Storage.ReadAllText(path + ".previous")); }
+            catch (FileNotFoundException) { return null; }
         }
     }
 
@@ -155,30 +198,43 @@ public sealed class WorldState
         }
         foreach (var ambush in data.Ambushes)
         {
-            Ambushes[ambush.Id] = ambush;
+            AddAmbush(ambush);
         }
-        PendingChests.AddRange(data.Chests);
+        foreach (var chest in data.Chests) AddChest(chest);
     }
 
+    public RuinsSaveData Snapshot()
+    {
+        lock (GenerationGate)
+        {
+            var data = new RuinsSaveData { DensityScale = DensityScale, LayoutVersion = LayoutVersion };
+            data.Ambushes.AddRange(Ambushes.Values);
+            data.Chests.AddRange(PendingChests);
+            var ids = new HashSet<string>(Ambushes.Keys);
+            var cells = new HashSet<(int,int,int)>(m_pendingKeys);
+            foreach (var a in IncomingAmbushes)
+                if (ids.Add(a.Id)) data.Ambushes.Add(a);
+            foreach (var c in IncomingChests)
+                if (cells.Add((c.X,c.Y,c.Z))) data.Chests.Add(c);
+            return data;
+        }
+    }
     public void SavePersistence()
     {
         try
         {
-            var data = new RuinsSaveData
-            {
-                Ambushes = new List<AmbushState>(Ambushes.Values),
-                Chests = new List<PendingChest>(PendingChests),
-                DensityScale = DensityScale,
-                LayoutVersion = LayoutVersion,
-            };
-            string json = PersistenceJson.Serialize(data);
+            string json = PersistenceJson.Serialize(Snapshot());
             string temporaryPath = SavePath + ".tmp";
             Storage.WriteAllText(temporaryPath, json);
-            Storage.MoveFile(temporaryPath, SavePath);
+            // Keep the last complete file until the new one is visible. MoveFile itself
+            // deletes its destination, so only use it on the disposable backup.
+            if (Storage.FileExists(SavePath)) Storage.MoveFile(SavePath, SavePath + ".previous");
+            File.Move(Storage.GetSystemPath(temporaryPath), Storage.GetSystemPath(SavePath));
             Dirty = false;
         }
         catch (Exception exception)
         {
+            Dirty = true;
             Log.Warning($"[Ruins] Failed to save persistence: {exception.Message}");
         }
     }
@@ -214,7 +270,7 @@ public sealed class WorldState
     private static int CountInstanceWrites(TerrainChunk chunk, StructureInstance instance, int baseX, int baseZ)
     {
         int count = 0;
-        foreach (Cell cell in instance.Data.Cells)
+        foreach (Cell cell in ChunkCells(instance, baseX, baseZ))
         {
             int wx = instance.OriginX + cell.X;
             int wy = instance.OriginY + cell.Y;
@@ -228,7 +284,7 @@ public sealed class WorldState
         {
             var seen = new HashSet<(short X, short Z)>();
             int foundationTop = instance.OriginY + instance.Data.MinY - 1;
-            foreach (Cell cell in instance.Data.Cells)
+            foreach (Cell cell in ChunkCells(instance, baseX, baseZ))
             {
                 if (cell.Y != instance.Data.MinY
                     || instance.Data.Palette[cell.PaletteIndex].BlockName == "AirBlock"
@@ -280,7 +336,7 @@ public sealed class WorldState
             return array;
         });
 
-        foreach (var cell in data.Cells)
+        foreach (var cell in ChunkCells(instance, baseX, baseZ))
         {
             int wx = ox + cell.X;
             int wz = oz + cell.Z;
@@ -390,24 +446,6 @@ public sealed class WorldState
     private void WriteFoundation(TerrainChunk chunk, StructureInstance instance, int baseX, int baseZ)
     {
         var data = instance.Data;
-        var columns = s_baseColumns.GetOrAdd(data, static d =>
-        {
-            var set = new HashSet<(short, short)>();
-            foreach (var cell in d.Cells)
-            {
-                if (cell.Y == d.MinY && d.Palette[cell.PaletteIndex].BlockName != "AirBlock")
-                {
-                    set.Add((cell.X, cell.Z));
-                }
-            }
-            var array = new (short, short)[set.Count];
-            int i = 0;
-            foreach (var c in set)
-            {
-                array[i++] = c;
-            }
-            return array;
-        });
 
         int foundationValue = BlockResolver.MakeValue(instance.Variant.FoundationBlock, 0);
         if (foundationValue == 0)
@@ -415,8 +453,10 @@ public sealed class WorldState
             return;
         }
         int foundationTop = instance.OriginY + data.MinY - 1;
-        foreach (var (dx, dz) in columns)
+        foreach (var cell in ChunkCells(instance, baseX, baseZ))
         {
+            if (cell.Y != data.MinY || data.Palette[cell.PaletteIndex].BlockName == "AirBlock") continue;
+            int dx = cell.X, dz = cell.Z;
             int wx = instance.OriginX + dx;
             int wz = instance.OriginZ + dz;
             if (wx < baseX || wx > baseX + 15 || wz < baseZ || wz > baseZ + 15)

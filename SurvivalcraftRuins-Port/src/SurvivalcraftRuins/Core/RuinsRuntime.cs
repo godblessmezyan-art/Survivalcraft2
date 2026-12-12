@@ -106,7 +106,28 @@ public static class RuinsRuntime
             return;
         }
         var state = BindIfNeeded();
-        state?.WriteChunk(chunk);
+        if (state == null) return;
+        lock (state.GenerationGate)
+        {
+            if (!state.Closed) state.WriteChunk(chunk);
+        }
+    }
+
+    public static void OnProjectDisposed(Project project)
+    {
+        lock (s_bindLock)
+        {
+            if (ReferenceEquals(s_failedProject, project)) s_failedProject = null;
+            if (s_state == null || !ReferenceEquals(s_state.Project, project)) return;
+            CloseWorld(s_state);
+            s_state = null;
+        }
+    }
+
+    private static void CloseWorld(WorldState state)
+    {
+        lock (state.GenerationGate) state.Closed = true;
+        if (state.NeedsSave) state.SavePersistence();
     }
 
     public static void Update(float dt)
@@ -126,7 +147,7 @@ public static class RuinsRuntime
         ProcessPendingChests(state);
         ProcessAmbushes(state);
 
-        if (state.Dirty && s_time - state.LastSaveTime > SaveIntervalSeconds)
+        if (state.NeedsSave && s_time - state.LastSaveTime > SaveIntervalSeconds)
         {
             state.LastSaveTime = s_time;
             state.SavePersistence();
@@ -154,10 +175,7 @@ public static class RuinsRuntime
             }
             if (current != null)
             {
-                if (current.Dirty)
-                {
-                    current.SavePersistence();
-                }
+                CloseWorld(current);
                 s_state = null;
             }
             if (project == null || s_templates == null || s_lootPools == null)
@@ -231,37 +249,23 @@ public static class RuinsRuntime
 
     private static void DrainIncoming(WorldState state)
     {
-        bool changed = false;
-        int drained = 0;
-        while (drained < IncomingMarkersPerFrame && state.IncomingChests.TryDequeue(out var chest))
+        int left = IncomingMarkersPerFrame;
+        while (left > 0)
         {
-            drained++;
-            bool exists = false;
-            foreach (var existing in state.PendingChests)
+            bool any = false;
+            if (state.IncomingChests.TryDequeue(out var chest))
             {
-                if (existing.X == chest.X && existing.Y == chest.Y && existing.Z == chest.Z)
-                {
-                    exists = true;
-                    break;
-                }
+                state.AddChest(chest);
+                left--;
+                any = true;
             }
-            if (!exists)
+            if (left > 0 && state.IncomingAmbushes.TryDequeue(out var ambush))
             {
-                state.PendingChests.Add(chest);
-                changed = true;
+                state.AddAmbush(ambush);
+                left--;
+                any = true;
             }
-        }
-        while (drained < IncomingMarkersPerFrame && state.IncomingAmbushes.TryDequeue(out var ambush))
-        {
-            drained++;
-            if (!state.Ambushes.ContainsKey(ambush.Id))
-            {
-                state.Ambushes.Add(ambush.Id, ambush);
-                changed = true;
-            }
-        }
-        if (changed)
-        {
+            if (!any) break;
             state.Dirty = true;
         }
     }
@@ -269,12 +273,13 @@ public static class RuinsRuntime
     private static void ProcessPendingChests(WorldState state)
     {
         int processed = 0;
-        int checkedCount = 0;
-        for (int i = state.PendingChests.Count - 1;
-             i >= 0 && processed < ChestsPerFrame && checkedCount < ChestChecksPerFrame;
-             i--, checkedCount++)
+        int checks = Math.Min(ChestChecksPerFrame, state.PendingChests.Count);
+        while (checks-- > 0 && processed < ChestsPerFrame && state.PendingChests.Count > 0)
         {
+            int i = state.ChestScanOffset % state.PendingChests.Count;
+            state.ChestScanOffset = i + 1;
             var pending = state.PendingChests[i];
+            if (pending.RetryAt > s_time) continue;
             var chunk = state.Terrain.Terrain.GetChunkAtCell(pending.X, pending.Z);
             if (chunk == null || chunk.State < TerrainChunkState.InvalidVertices1)
             {
@@ -283,24 +288,26 @@ public static class RuinsRuntime
             processed++;
             int contents = state.Terrain.Terrain.GetCellContents(pending.X, pending.Y, pending.Z);
             string blockName = pending.ContainerTemplate == "Dispenser" ? "DispenserBlock" : "ChestBlock";
-            bool stillThere = BlockResolver.TryGetIndex(blockName, out int blockIndex) && contents == blockIndex;
-            if (stillThere)
+            if (!BlockResolver.TryGetIndex(blockName, out int blockIndex)) continue;
+            if (contents == blockIndex)
             {
                 try
                 {
-                    FillChest(state, pending);
+                    pending.RetryAt = s_time + 2;
+                    if (!FillChest(state, pending)) continue;
                 }
                 catch (Exception exception)
                 {
                     Log.Warning($"[Ruins] Container fill at {pending.X},{pending.Y},{pending.Z} failed: {exception.Message}");
+                    continue;
                 }
             }
-            state.PendingChests.RemoveAt(i);
+            state.RemoveChest(i);
             state.Dirty = true;
         }
     }
 
-    private static void FillChest(WorldState state, PendingChest pending)
+    private static bool FillChest(WorldState state, PendingChest pending)
     {
         var point = new Point3(pending.X, pending.Y, pending.Z);
         var blockEntity = state.BlockEntities.GetBlockEntity(pending.X, pending.Y, pending.Z);
@@ -318,7 +325,7 @@ public static class RuinsRuntime
             blockEntity = state.BlockEntities.GetBlockEntity(pending.X, pending.Y, pending.Z);
             if (blockEntity == null)
             {
-                return;
+                return false;
             }
         }
         // ComponentChest and ComponentDispenser share ComponentInventoryBase, so
@@ -326,46 +333,57 @@ public static class RuinsRuntime
         var chest = blockEntity.Entity.FindComponent<ComponentInventoryBase>();
         if (chest == null)
         {
-            return;
+            return false;
         }
         if (!state.LootPools.TryGetValue(pending.Pool, out var pool))
         {
             Log.Warning($"[Ruins] Unknown loot pool '{pending.Pool}'.");
-            return;
+            return false;
         }
         var random = new Random(pending.Seed);
+        int index = 0;
         foreach (var item in pool.Roll(random))
         {
+            if (index++ < pending.NextRoll) continue;
             int value = BlockResolver.MakeValue(item.BlockName, item.Data);
             if (value != 0)
             {
-                ComponentInventoryBase.AcquireItems(chest, value, item.Count);
+                // Record individual transfers, including a slot update that raises an event
+                // after mutating the inventory. A full inventory leaves the remainder pending.
+                while (pending.InRoll < item.Count)
+                {
+                    int slot = ComponentInventoryBase.FindAcquireSlotForItem(chest, value);
+                    if (slot < 0) return false;
+                    int before = chest.GetSlotCount(slot);
+                    try { chest.AddSlotItems(slot, value, 1); }
+                    finally
+                    {
+                        if (chest.GetSlotCount(slot) > before && chest.GetSlotValue(slot) == value)
+                        {
+                            pending.InRoll++;
+                            state.Dirty = true;
+                        }
+                    }
+                    if (chest.GetSlotCount(slot) <= before) return false;
+                }
             }
+            pending.InRoll = 0;
+            pending.NextRoll = index;
+            state.Dirty = true;
         }
+        return true;
     }
 
     private static void ProcessAmbushes(WorldState state)
     {
-        if (state.Ambushes.Count == 0 || state.Players.ComponentPlayers.Count == 0)
+        var ambushes = state.ActiveAmbushes;
+        if (ambushes.Count == 0 || state.Players.ComponentPlayers.Count == 0) return;
+        int checks = Math.Min(AmbushChecksPerFrame, ambushes.Count);
+        while (checks-- > 0 && ambushes.Count > 0)
         {
-            return;
-        }
-        List<string>? triggeredIds = null;
-        var ambushes = new AmbushState[state.Ambushes.Count];
-        state.Ambushes.Values.CopyTo(ambushes, 0);
-        if (ambushes.Length == 0)
-        {
-            return;
-        }
-        int checks = Math.Min(AmbushChecksPerFrame, ambushes.Length);
-        for (int i = 0; i < checks; i++)
-        {
-            int index = (state.AmbushScanOffset + i) % ambushes.Length;
+            int index = state.AmbushScanOffset % ambushes.Count;
+            state.AmbushScanOffset = index + 1;
             AmbushState ambush = ambushes[index];
-            if (ambush.Triggered)
-            {
-                continue;
-            }
             bool playerNear = false;
             foreach (var player in state.Players.ComponentPlayers)
             {
@@ -389,15 +407,10 @@ public static class RuinsRuntime
                 continue;
             }
             SpawnAmbush(state, ambush);
-            (triggeredIds ??= new List<string>()).Add(ambush.Id);
-        }
-        state.AmbushScanOffset = (state.AmbushScanOffset + checks) % ambushes.Length;
-        if (triggeredIds != null)
-        {
-            foreach (var id in triggeredIds)
-            {
-                state.Ambushes[id].Triggered = true;
-            }
+            ambush.Triggered = true;
+            ambushes[index] = ambushes[ambushes.Count - 1];
+            ambushes.RemoveAt(ambushes.Count - 1);
+            state.AmbushScanOffset = index;
             state.Dirty = true;
         }
     }

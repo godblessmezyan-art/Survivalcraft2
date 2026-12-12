@@ -26,7 +26,7 @@ namespace BuilderAssistant.Features.WorldEdit
         private readonly List<CloudBlueprintEntry> cloudEntries = new List<CloudBlueprintEntry>();
         private CloudBlueprintPage cloudPage;
         private CloudBlueprintEntry cloudChosen;
-        private int page = 1;
+        private int page = 1, localPage = 1;
         private bool cloud, closed;
         private CancellationTokenSource network;
         private Task<CloudResult<CloudBlueprintPage>> listTask;
@@ -65,25 +65,27 @@ namespace BuilderAssistant.Features.WorldEdit
         private void UpdateCurrent()
         {
             Blueprint bp=WorldEditRuntime.ClipboardBlueprint;
-            string error=WorldEditRuntime.QuickValidate(bp);
             bool natural=false;
             if(bp!=null)foreach(BlueprintCell cell in bp.Cells)
             { VanillaBlockCapability c;string type;if(VanillaBlockCapabilities.TryGetByMaterialKey(cell.MaterialKey,out c,out type) && c.EnvironmentMutable)natural=true; }
-            current.Text=bp==null ? "当前蓝图：无" : "当前："+bp.Name+"\n来源："+(WorldEditRuntime.QuickBlueprintSource ?? "游戏内复制或旧缓存")+"\n尺寸："+bp.SizeX+" × "+bp.SizeY+" × "+bp.SizeZ+"；方块："+bp.CellCount+"；家具："+bp.FurniturePlacements.Count+"\n"+(error==null ? (natural?"校验通过；自然材料受融化/生长/支撑影响":"格式及材料校验通过") : error);
+            current.Text=bp==null ? "当前蓝图：无" : "当前："+bp.Name+"\n来源："+(WorldEditRuntime.QuickBlueprintSource ?? "游戏内复制或旧缓存")+"\n尺寸："+bp.SizeX+" × "+bp.SizeY+" × "+bp.SizeZ+"；方块："+bp.CellCount+"；家具："+bp.FurniturePlacements.Count+"\n"+(natural?"自然材料受融化、生长和支撑影响":"");
             if(bp!=null) name.Text=bp.Name ?? "";
         }
         private void Refresh()
         {
             ClearEntries(); chosen=null;
-            localTab.IsEnabled=false;cloudTab.IsEnabled=true;delete.IsVisible=true;previous.IsVisible=false;next.IsVisible=false;load.Text="载入";
+            localTab.IsEnabled=false;cloudTab.IsEnabled=true;delete.IsVisible=true;previous.IsVisible=true;next.IsVisible=true;previous.IsEnabled=next.IsEnabled=false;load.Text="载入";
             string error; var files=BlueprintStorage.ListNames(out error);
             if(error!=null) { message.Text=error; return; }
             float y=750;
-            foreach(string stem in files)
+            int pages = System.Math.Max(1, (files.Count + 19) / 20);
+            localPage = System.Math.Min(localPage, pages);
+            previous.IsEnabled = localPage > 1;
+            next.IsEnabled = localPage < pages;
+            for (int i = (localPage - 1) * 20; i < files.Count && i < localPage * 20; i++)
             {
-                string err; Blueprint bp=BlueprintStorage.LoadBlueprint(stem,out err);
-                if(bp!=null) err=WorldEditRuntime.QuickValidate(bp);
-                string label=bp==null ? stem+"："+err : bp.Name+"  "+bp.SizeX+"×"+bp.SizeY+"×"+bp.SizeZ+"  "+bp.CellCount+"格"+(err==null?"":"（不支持）");
+                string stem = files[i];
+                string label = stem;
                 var b=Button(label,0,y,400); entries.Add(b); stems.Add(stem); y+=50;
             }
             body.Size=new Vector2(420,MathUtils.Max(750,y+10));
@@ -130,10 +132,7 @@ namespace BuilderAssistant.Features.WorldEdit
                 var result=task.Result;
                 if(result.Value==null){message.Text=result.Error;return;}
                 var download=result.Value;
-                string error=WorldEditRuntime.QuickValidate(download.Blueprint);
-                if(error!=null){message.Text="载入失败："+error;return;}
-                // Adoption retains the existing material preflight and never invokes terrain writes.
-                error=WorldEditRuntime.QuickAdopt(download.Blueprint,"云端 r"+download.Entry.Revision+(result.Offline?"（离线）":""));
+                string error=WorldEditRuntime.QuickAdopt(download.Blueprint,"云端 r"+download.Entry.Revision+(result.Offline?"（离线）":""));
                 if(error!=null){message.Text=error;return;}
                 string filename;string saved=BlueprintStorage.SaveCloud(download,out filename);
                 UpdateCurrent();message.Text=(result.Offline?"已从离线缓存载入。":"已下载并载入。")+(saved==null?"已保存到本地。":"本地保存失败："+saved)+(result.CacheFailed?"云端缓存未保存。":"");
@@ -154,6 +153,8 @@ namespace BuilderAssistant.Features.WorldEdit
             if(localTab.IsClicked){StopNetwork();cloud=false;Refresh();}
             if(cloudTab.IsClicked){cloud=true;page=1;CloudList(true);}
             if(refresh.IsClicked){if(cloud)CloudList(false);else Refresh();}
+            if(!cloud && previous.IsClicked && previous.IsEnabled){localPage--;Refresh();}
+            if(!cloud && next.IsClicked && next.IsEnabled){localPage++;Refresh();}
             if(cloud && !NetworkBusy && previous.IsClicked && page>1){page--;CloudList(false);}
             if(cloud && !NetworkBusy && next.IsClicked && cloudPage!=null && page*20<cloudPage.Total){page++;CloudList(false);}
             for(int i=0;i<entries.Count;i++) if(entries[i].IsClicked)

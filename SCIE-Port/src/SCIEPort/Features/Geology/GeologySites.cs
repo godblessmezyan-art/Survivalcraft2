@@ -49,9 +49,31 @@ namespace SCIEPort.Features.Geology
         internal static bool Enabled(TerrainGenerationMode mode) => mode == TerrainGenerationMode.Continent ||
             mode == TerrainGenerationMode.Island || mode == TerrainGenerationMode.Better;
 
+        private sealed class SiteCache
+        {
+            internal readonly Dictionary<Point3, GeologySite> Sites = new Dictionary<Point3, GeologySite>();
+            internal readonly Queue<Point3> Keys = new Queue<Point3>();
+        }
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ITerrainContentsGenerator, SiteCache> Caches =
+            new System.Runtime.CompilerServices.ConditionalWeakTable<ITerrainContentsGenerator, SiteCache>();
         internal static GeologySite Choose(ITerrainContentsGenerator generator, int worldSeed, Point2 origin)
         {
             int rx = FloorDiv(origin.X, RegionWidth), rz = FloorDiv(origin.Y, RegionWidth);
+            var cache = Caches.GetValue(generator, g => new SiteCache());
+            var key = new Point3(rx, worldSeed, rz);
+            lock (cache)
+            {
+                if (cache.Sites.TryGetValue(key, out GeologySite hit)) return hit;
+                var site = ChooseRegion(generator, worldSeed, rx, rz);
+                if (cache.Keys.Count >= 256) cache.Sites.Remove(cache.Keys.Dequeue());
+                cache.Sites.Add(key, site);
+                cache.Keys.Enqueue(key);
+                return site;
+            }
+        }
+
+        private static GeologySite ChooseRegion(ITerrainContentsGenerator generator, int worldSeed, int rx, int rz)
+        {
             int seed = KellyPlantRules.GetChunkSeed(worldSeed ^ 0x625b7d3, rx, rz);
             GeologySite existing = ChooseEstablished(generator, worldSeed, rx, rz, seed);
             int roll = Grain(rx, rz, worldSeed ^ 0x4126fd, 10);

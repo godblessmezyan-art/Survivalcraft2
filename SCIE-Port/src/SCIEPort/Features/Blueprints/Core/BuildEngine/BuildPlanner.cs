@@ -49,7 +49,7 @@ namespace SCIEPort.Features.Blueprints.Core.BuildEngine
             IBlockValueResolver resolver,
             ITerrainGateway gateway,
             bool allowOverride,
-            bool clearSoftObstructions)
+            bool clearSoftObstructions, ClearScan scan = null)
         {
             if (blueprint == null || blueprint.CellCount == 0)
             {
@@ -72,13 +72,18 @@ namespace SCIEPort.Features.Blueprints.Core.BuildEngine
             var changes = new List<PlannedChange>(blueprint.CellCount);
             var editabilityFailures = new List<CellEditability>();
             var clearedCells = new HashSet<CellPos>();
-            string clearError = null;
-            var clearChanges = allowOverride
-                ? PlanClearPass(blueprint, origin, gateway, editabilityFailures, clearedCells, out clearError)
-                : new List<PlannedChange>();
-            if (clearError != null)
+            var clearChanges = new List<PlannedChange>();
+            if (allowOverride)
             {
-                return BuildPlan.Fail(clearError);
+                if (scan == null) scan = ClearScan.Complete(blueprint, origin, gateway);
+                if (!scan.Matches(blueprint, origin, gateway)) return BuildPlan.Fail("清障检查未完成");
+                if (scan.Error != null) return BuildPlan.Fail(scan.Error);
+                editabilityFailures.AddRange(scan.Failures);
+                foreach (var pos in scan.Order)
+                {
+                    clearChanges.Add(new PlannedChange(pos, 0, BlockFamily.Cube, 0, "清障: "));
+                    clearedCells.Add(pos);
+                }
             }
 
             // Validate empty space inside furniture bounding boxes as well. In clear
@@ -256,72 +261,108 @@ namespace SCIEPort.Features.Blueprints.Core.BuildEngine
             return BuildPlan.Ok(changes, softClearedCount, clearedCells);
         }
 
-        /// <summary>
-        /// Clear mode: every non-air cell in the blueprint envelope (including furniture
-        /// footprints and door upper halves) becomes an air write placed before the
-        /// blueprint changes. The envelope is walked in ascending Y so a door's bottom
-        /// half is cleared first and the engine's companion top removal is naturally
-        /// absorbed by the later, already-air cell.
-        /// </summary>
-        private static List<PlannedChange> PlanClearPass(
-            Blueprint blueprint,
-            CellPos origin,
-            ITerrainGateway gateway,
-            List<CellEditability> editabilityFailures,
-            HashSet<CellPos> clearedCells,
-            out string error)
+        // Air is implicit. Keep only the bounded non-air set, in original scan order.
+        internal sealed class ClearScan
         {
-            error = null;
-            int minX = 0, minY = 0, minZ = 0;
-            int maxX = blueprint.SizeX - 1, maxY = blueprint.SizeY - 1, maxZ = blueprint.SizeZ - 1;
-            foreach (BlueprintCell cell in blueprint.Cells)
+            private readonly Blueprint blueprint;
+            private readonly CellPos origin;
+            private readonly ITerrainGateway gateway;
+            private readonly IEnumerator<int> steps;
+            internal readonly Dictionary<CellPos, int> Originals = new Dictionary<CellPos, int>();
+            internal readonly List<CellPos> Order = new List<CellPos>();
+            internal readonly List<CellEditability> Failures = new List<CellEditability>();
+            internal string Error;
+            private bool finished;
+
+            internal ClearScan(Blueprint bp, CellPos at, ITerrainGateway terrain)
             {
-                if (cell.Family != BlockFamily.Door) continue;
-                maxY = Math.Max(maxY, cell.Relative.Y + 1);
-            }
-            foreach (CellPos relative in blueprint.FurnitureFootprint)
-            {
-                minX = Math.Min(minX, relative.X);
-                minY = Math.Min(minY, relative.Y);
-                minZ = Math.Min(minZ, relative.Z);
-                maxX = Math.Max(maxX, relative.X);
-                maxY = Math.Max(maxY, relative.Y);
-                maxZ = Math.Max(maxZ, relative.Z);
+                blueprint = bp;
+                origin = at;
+                gateway = terrain;
+                steps = Scan();
             }
 
-            long width = maxX - minX + 1L, height = maxY - minY + 1L, depth = maxZ - minZ + 1L;
-            if (width * height * depth > BuildSafetyLimits.MaxClearEnvelopeVolume)
+            internal bool Matches(Blueprint bp, CellPos at, ITerrainGateway terrain)
             {
-                error = "清障区域 " + width + "×" + height + "×" + depth + " 超过上限 " +
-                    BuildSafetyLimits.MaxClearEnvelopeVolume + " 格，请缩小蓝图。";
-                return new List<PlannedChange>();
+                return finished && blueprint == bp && origin.Equals(at) && gateway == terrain;
             }
 
-            var clearChanges = new List<PlannedChange>();
-            for (int y = minY; y <= maxY; y++)
-            for (int x = minX; x <= maxX; x++)
-            for (int z = minZ; z <= maxZ; z++)
+            internal static ClearScan Complete(Blueprint bp, CellPos at, ITerrainGateway terrain)
             {
-                CellPos absolute = origin.Add(new CellPos(x, y, z));
-                if (WorldBounds.IsYValid(absolute.Y) && gateway.IsCellAir(absolute)) continue;
-                CellEditability eco = WorldBounds.IsYValid(absolute.Y)
-                    ? gateway.InspectCell(absolute)
-                    : new CellEditability(absolute, CellEditabilityStatus.InvalidY);
-                if (!eco.IsEditable)
-                {
-                    editabilityFailures.Add(eco);
-                    continue;
-                }
-                if (clearChanges.Count >= BuildSafetyLimits.MaxBlocksPerOperation)
-                {
-                    error = "清障需要清空的方块超过每事务上限 " +
-                        BuildSafetyLimits.MaxBlocksPerOperation + "，请缩小蓝图。";
-                    return new List<PlannedChange>();
-                }
-                clearChanges.Add(new PlannedChange(absolute, 0, BlockFamily.Cube, 0, "清障: "));
-                clearedCells.Add(absolute);
+                var scan = new ClearScan(bp, at, terrain);
+                while (!scan.Advance(int.MaxValue, long.MaxValue)) { }
+                return scan;
             }
-            return clearChanges;
+
+            internal bool Advance(int budget, long deadline)
+            {
+                while (!finished && budget-- > 0)
+                {
+                    finished = !steps.MoveNext();
+                    if (System.Diagnostics.Stopwatch.GetTimestamp() >= deadline) break;
+                }
+                return finished;
+            }
+
+            private IEnumerator<int> Scan()
+            {
+                int minX = 0, minY = 0, minZ = 0;
+                int maxX = blueprint.SizeX - 1, maxY = blueprint.SizeY - 1, maxZ = blueprint.SizeZ - 1;
+                foreach (BlueprintCell cell in blueprint.Cells)
+                {
+                    if (cell.Family != BlockFamily.Door) continue;
+                    maxY = Math.Max(maxY, cell.Relative.Y + 1);
+                }
+                foreach (CellPos relative in blueprint.FurnitureFootprint)
+                {
+                    minX = Math.Min(minX, relative.X);
+                    minY = Math.Min(minY, relative.Y);
+                    minZ = Math.Min(minZ, relative.Z);
+                    maxX = Math.Max(maxX, relative.X);
+                    maxY = Math.Max(maxY, relative.Y);
+                    maxZ = Math.Max(maxZ, relative.Z);
+                }
+
+                long width = maxX - minX + 1L, height = maxY - minY + 1L, depth = maxZ - minZ + 1L;
+                if (width * height * depth > BuildSafetyLimits.MaxClearEnvelopeVolume)
+                {
+                    Error = "清障区域 " + width + "×" + height + "×" + depth + " 超过上限 " +
+                        BuildSafetyLimits.MaxClearEnvelopeVolume + " 格，请缩小蓝图。";
+                    yield break;
+                }
+                var policy = gateway as IReplacementPolicy;
+                for (int y = minY; y <= maxY; y++)
+                for (int x = minX; x <= maxX; x++)
+                for (int z = minZ; z <= maxZ; z++)
+                {
+                    CellPos absolute = origin.Add(new CellPos(x, y, z));
+                    int old;
+                    if (!WorldBounds.IsYValid(absolute.Y) || !gateway.TryGetCellValue(absolute, out old))
+                    {
+                        var failure = WorldBounds.IsYValid(absolute.Y) ? gateway.InspectCell(absolute)
+                            : new CellEditability(absolute, CellEditabilityStatus.InvalidY);
+                        if (failure.IsEditable) Error = "清障区域读取失败";
+                        else Failures.Add(failure);
+                        yield break;
+                    }
+                    if (old != 0 && !gateway.IsCellAir(absolute))
+                    {
+                        if (policy != null && !policy.CanReplace(absolute, old))
+                        {
+                            Error = "请先移走门、容器或关联家具 " + absolute;
+                            yield break;
+                        }
+                        if (Order.Count >= BuildSafetyLimits.MaxBlocksPerOperation)
+                        {
+                            Error = "清障方块超过每事务上限 " + BuildSafetyLimits.MaxBlocksPerOperation;
+                            yield break;
+                        }
+                        Order.Add(absolute);
+                        Originals.Add(absolute, old);
+                    }
+                    yield return 0;
+                }
+            }
         }
 
         private static bool OrderByDependencies(List<PlannedChange> changes, ITerrainGateway gateway, HashSet<CellPos> clearedCells, out string error)

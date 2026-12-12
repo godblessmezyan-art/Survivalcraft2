@@ -20,6 +20,15 @@ namespace SCIEPort.Features.CelestialCodex.Core
         internal const int MaxBooks = 64;
         private readonly IFileStore files;
         private readonly Action<Exception> report;
+        private sealed class Index
+        {
+            internal ImportedBook Book;
+            internal string Name;
+            internal long Size;
+            internal DateTime Modified;
+        }
+        private volatile Index cached;
+        internal void Clear() { cached = null; }
 
         internal LocalBookLibrary(IFileStore files, Action<Exception> report = null) { this.files = files; this.report = report; }
 
@@ -28,13 +37,30 @@ namespace SCIEPort.Features.CelestialCodex.Core
             var result = new ReaderResult { Request = request };
             try
             {
-                if (request.Slug == null) { result.Document = List(request.Page, cancellation); return result; }
-                string name = FindName(request.Slug, cancellation);
+                cancellation.ThrowIfCancellationRequested();
+                if (request.Slug == null) { Clear(); result.Document = List(request.Page, cancellation); return result; }
+                var indexEntry = cached;
+                var imported = indexEntry?.Book;
+                string name = imported != null && imported.Book.Slug == request.Slug
+                    ? indexEntry.Name : FindName(request.Slug, cancellation);
                 if (name == null) { result.HttpStatus = 404; result.Error = "本地书籍不存在"; return result; }
-                ImportedBook imported = Parse(name, cancellation);
+                var modified = files.Modified(name);
+                long size = files.Size(name);
+                if (imported == null || name != indexEntry.Name || imported.Book.Slug != request.Slug ||
+                    modified != indexEntry.Modified || size != indexEntry.Size || request.Chapter == null)
+                {
+                    imported = Parse(files, name, name, cancellation);
+                    cancellation.ThrowIfCancellationRequested();
+                    cached = new Index { Name=name, Modified=modified, Size=size, Book=imported };
+                }
                 if (request.Revision != null && imported.Revision != request.Revision)
                 { result.HttpStatus = 409; result.Error = "内容已更新"; return result; }
-                var document = new Document { Book = imported.Book };
+                // A dialog may clear its copy of the TOC when navigation fails.
+                Book b = imported.Book;
+                var copy = new Book { Slug=b.Slug, Title=b.Title, Author=b.Author, ResourceId=b.ResourceId,
+                    SourceMode=b.SourceMode, Revision=b.Revision, Status=b.Status, Reason=b.Reason };
+                copy.Chapters.AddRange(b.Chapters);
+                var document = new Document { Book = copy };
                 if (request.Chapter != null)
                 {
                     int index = ChapterNumber(request.Chapter) - 1;
@@ -107,10 +133,22 @@ namespace SCIEPort.Features.CelestialCodex.Core
             return null;
         }
 
-        private ImportedBook Parse(string name, CancellationToken cancellation)
+        internal static void Validate(IFileStore files, string stage, string name, CancellationToken token)
+        {
+            try
+            {
+                if (Parse(files, stage, name, token).Parts.Count == 0) throw new InvalidDataException("没有正文");
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (InvalidDataException ex) when (ex.Message == "Too many book parts" || ex.Message == "Too many book sections")
+            { throw new InvalidDataException("图书超过 512 个分段", ex); }
+            catch (Exception ex) { throw new InvalidDataException("图书内容为空或格式无效", ex); }
+        }
+
+        private static ImportedBook Parse(IFileStore files, string file, string name, CancellationToken cancellation)
         {
             byte[] bytes;
-            using (Stream stream = files.Read(name)) bytes = ReadBounded(stream, MaxSourceBytes, cancellation);
+            using (Stream stream = files.Read(file)) bytes = ReadBounded(stream, MaxSourceBytes, cancellation);
             string revision = Hash(bytes);
             var imported = new ImportedBook
             {

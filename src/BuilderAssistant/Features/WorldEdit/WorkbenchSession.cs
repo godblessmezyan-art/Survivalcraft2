@@ -55,7 +55,7 @@ namespace BuilderAssistant.Features.WorldEdit
             CellPos surface = new CellPos(hit.Value.CellFace.X, hit.Value.CellFace.Y, hit.Value.CellFace.Z);
             CellPos origin = WorldEditRuntime.WorkbenchOriginFor(bp, surface);
             BuildPreviewModel model;
-            WorkbenchStatus status = workbench.PreviewAt(origin, new GameTerrainGateway(miner.m_subsystemTerrain), WorldEditRuntime.Palette, out model, false);
+            WorkbenchStatus status = workbench.PreviewAt(origin, new GameTerrainGateway(miner.m_subsystemTerrain), WorldEditRuntime.Palette, out model, WorldEditRuntime.IsClearObstaclesActive);
             if (model == null) { gui.DisplaySmallMessage(status.Reason, Color.White, false, false); OpenConfig(); return true; }
             dialog = new WorkbenchConfirmDialog(miner.ComponentPlayer, model, Confirm, OpenConfig, CloseDialog);
             DialogsManager.ShowDialog(miner.ComponentPlayer.GameWidget.GuiWidget, dialog);

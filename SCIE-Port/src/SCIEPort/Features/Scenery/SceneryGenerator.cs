@@ -51,7 +51,7 @@ namespace SCIEPort.Features.Scenery
 
                 bool anchor = deposit.HasValue && deposit.Value.Origin == chunk.Origin;
                 var sink = new ChunkScenerySink(chunk, anchor);
-                SceneryRules.Paint(site, sink, blocks);
+                SceneryRules.Paint(site, sink, blocks, chunk.Origin.X, chunk.Origin.Y);
                 if (anchor)
                 {
                     bool wet = site.Kind == SceneryKind.Shipwreck;
@@ -69,7 +69,8 @@ namespace SCIEPort.Features.Scenery
                 }
                 if (deposit.HasValue && sink.Written > 0) chunk.ModificationCounter++;
                 written += sink.Written;
-                rewards?.Note(site);
+                if ((site.DisplayX & ~15) == chunk.Origin.X && (site.DisplayZ & ~15) == chunk.Origin.Y)
+                    rewards?.Note(site);
             }
             return written;
         }
@@ -86,7 +87,7 @@ namespace SCIEPort.Features.Scenery
                 MiracleDeposit? deposit = SubsystemMiracleSites.Preview(source, at, true, chunk =>
                 {
                     var sink = new ChunkScenerySink(chunk, true);
-                    SceneryRules.Paint(site, sink, blocks);
+                    SceneryRules.Paint(site, sink, blocks, chunk.Origin.X, chunk.Origin.Y);
                     return ChooseDeposit(chunk, site, sink.Plan);
                 });
                 if (deposit.HasValue) return deposit;

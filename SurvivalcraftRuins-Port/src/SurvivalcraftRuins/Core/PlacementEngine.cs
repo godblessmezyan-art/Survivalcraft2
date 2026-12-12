@@ -1,5 +1,3 @@
-using System.Collections.Concurrent;
-
 namespace SurvivalcraftRuins.Core;
 
 /// <summary>Abstraction over the terrain generator so placement logic is testable.</summary>
@@ -69,7 +67,9 @@ public sealed class PlacementEngine
     private readonly IReadOnlyList<StructureDef> m_defs;
     private readonly float m_densityScale;
     private readonly int m_siteAttempts;
-    private readonly ConcurrentDictionary<(int, int, int), StructureInstance?> m_cache = new();
+    private const int CacheLimit = 4096;
+    private readonly Dictionary<(int, int, int), StructureInstance?> m_cache = new();
+    private readonly Queue<(int, int, int)> m_keys = new();
 
     public PlacementEngine(
         int seed,
@@ -112,7 +112,20 @@ public sealed class PlacementEngine
 
     public StructureInstance? GetInstance(int defIndex, int cellX, int cellZ)
     {
-        return m_cache.GetOrAdd((defIndex, cellX, cellZ), key => ComputeInstance(key.Item1, key.Item2, key.Item3));
+        var key = (defIndex, cellX, cellZ);
+        lock (m_cache)
+        {
+            if (m_cache.TryGetValue(key, out var hit)) return hit;
+        }
+        var result = ComputeInstance(defIndex, cellX, cellZ);
+        lock (m_cache)
+        {
+            if (m_cache.TryGetValue(key, out var hit)) return hit;
+            if (m_cache.Count == CacheLimit) m_cache.Remove(m_keys.Dequeue());
+            m_keys.Enqueue(key);
+            m_cache.Add(key, result);
+            return result;
+        }
     }
 
     private StructureInstance? ComputeInstance(int defIndex, int cellX, int cellZ)
