@@ -43,6 +43,7 @@ foreach($name in $arthropods.Keys){
 }
 $large=@{
     MossbackTurtle=@('Body','Head','Tail','LegL1','LegR1','LegL2','LegR2')
+    Yeti=@('Body','Head','Leg1','Leg2','Hand1','Hand2')
     CloudwingRay=@('Body','WingL','WingR','WingTipL','WingTipR','Tail1','Tail2')
     RoyalGuard=@('Body','Torso','Head','ArmL','ArmR','ForearmR','Cape','LegL','LegR')
     CastleGuard=@('Body','Torso','Head','ArmL','ArmR','ForearmR','Cape','LegL','LegR','Spear')
@@ -52,6 +53,15 @@ foreach($name in $large.Keys){
     $file=Join-Path $assets ('Models/'+$name+'.dae')
     $inputStream=[IO.File]::OpenRead($file)
     try{$model=[Engine.Media.ModelData]::Load($inputStream)}finally{$inputStream.Dispose()}
+    if ($name -eq 'Yeti') {
+        $body=$model.Bones[0]
+        if($body.Name -ne 'Body' -or $body.ParentBoneIndex -ne -1 -or $body.Transform.M23 -ne -1 -or $body.Transform.M32 -ne 1){
+            throw 'Yeti must map the native HumanModel local Z axis to world up'
+        }
+        foreach($bone in $model.Bones){
+            if($bone.Name -ne 'Body' -and $bone.ParentBoneIndex -ne 0){throw "Yeti detached bone $($bone.Name)"}
+        }
+    }
     $worldModels[$name]=$model
     $requiredBones=$large[$name].Count
     if($model.Bones.Count -ne $requiredBones -or $model.Meshes.Count -ne $requiredBones){throw "Wildlife model shape failed: $name"}
@@ -85,6 +95,11 @@ if($archerSpawner.Count -ne 1 -or $archerSpawner[0].DefaultCategory -ne 'SCIEPor
     $archerSpawner[0].Behaviors -ne 'SCIEPortRoyalGuardSpawnBehavior' -or $archerSpawner[0].IsPlaceable -ne 'FALSE' -or
     $archerSpawner[0].DefaultCreativeData -ne '0'){throw 'Royal archer creative entry failed'}
 Add-Type -AssemblyName System.Drawing
+$yeti=[Drawing.Bitmap]::FromFile((Join-Path $assets 'Textures/Yeti.png'))
+try{
+    if($yeti.Width -ne 128 -or $yeti.Height -ne 128){throw 'Yeti coat atlas dimensions'}
+    for($y=0;$y -lt 128;$y++){for($x=0;$x -lt 128;$x++){if($yeti.GetPixel($x,$y).A -ne 255){throw 'Yeti texture must be opaque'}}}
+}finally{$yeti.Dispose()}
 $largeImage=[Drawing.Bitmap]::FromFile((Join-Path $assets 'Textures/LargeWildlife.png'))
 try{
     if($largeImage.Width -ne 128 -or $largeImage.Height -ne 32){throw 'Large wildlife texture atlas dimensions'}
@@ -119,7 +134,7 @@ if($Package){
         foreach($name in @($models.Keys) + @($arthropods.Keys) + @($large.Keys)){
             if(-not $zip.GetEntry('Assets/Models/'+$name+'.dae')){throw "Packaged wildlife missing $name"}
         }
-        foreach($entry in @('Assets/Textures/WildlifePalette.png','Assets/Textures/WildArthropods.png','Assets/Database/WildArthropods.xdb','Assets/Textures/LargeWildlife.png','Assets/Database/LargeWildlife.xdb','Assets/Textures/RoyalGuard.png','Assets/Database/RoyalGuard.xdb','Assets/Textures/CastleGuard.png','Assets/Textures/RoyalArcher.png')){
+        foreach($entry in @('Assets/Textures/WildlifePalette.png','Assets/Textures/WildArthropods.png','Assets/Database/WildArthropods.xdb','Assets/Textures/LargeWildlife.png','Assets/Textures/Yeti.png','Assets/Database/Yeti.xdb','Assets/Database/LargeWildlife.xdb','Assets/Textures/RoyalGuard.png','Assets/Database/RoyalGuard.xdb','Assets/Textures/CastleGuard.png','Assets/Textures/RoyalArcher.png')){
             if(-not $zip.GetEntry($entry)){throw "Packaged wildlife missing $entry"}
         }
     }finally{$zip.Dispose()}

@@ -11,36 +11,46 @@ namespace SCIEPort.Features.Creatures
     public sealed class LargeWildlifeSpawnBlock : Block
     {
         public const int Index = 891;
-        private readonly BlockMesh[] meshes = { new BlockMesh(), new BlockMesh() };
-        private Texture2D texture;
+        // DATA is persistent. Append variants without changing the order of existing items.
+        internal static readonly int[] Species = { WildlifeRules.MossbackTurtle, WildlifeRules.CloudwingRay, WildlifeRules.Yeti };
+        private static readonly string[] Labels = { "苔背巨龟生成器", "云翼巨鳐生成器", "雪怪生成器" };
+        private readonly BlockMesh[] meshes = new BlockMesh[Species.Length];
+        private Texture2D texture, yetiTexture;
 
         public override void Initialize()
         {
-            for (int kind = 0; kind < meshes.Length; kind++)
-            {
-                string modelName = kind == 0 ? "MossbackTurtle" : "CloudwingRay";
-                Model model = ContentManager.Get<Model>("Models/" + modelName);
-                float scale = kind == 0 ? .25f : .145f;
-                float y = kind == 0 ? -.72f : -.46f;
-                foreach (ModelMesh modelMesh in model.Meshes)
-                {
-                    Matrix transform = BlockMesh.GetBoneAbsoluteTransform(modelMesh.ParentBone)
-                        * Matrix.CreateTranslation(0f, y, 0f) * Matrix.CreateScale(scale);
-                    foreach (ModelMeshPart part in modelMesh.MeshParts)
-                        meshes[kind].AppendModelMeshPart(part, transform, false, false, false, false, Color.White);
-                }
-            }
+            meshes[0] = CreateIcon("MossbackTurtle", .25f, -.72f);
+            meshes[1] = CreateIcon("CloudwingRay", .145f, -.46f);
+            meshes[2] = CreateIcon("Yeti", .32f, -1.32f);
             texture = ContentManager.Get<Texture2D>("Textures/LargeWildlife");
+            yetiTexture = ContentManager.Get<Texture2D>("Textures/Yeti");
             base.Initialize();
         }
 
+        private static BlockMesh CreateIcon(string modelName, float scale, float y)
+        {
+            var icon = new BlockMesh();
+            Model model = ContentManager.Get<Model>("Models/" + modelName);
+            foreach (ModelMesh mesh in model.Meshes)
+            {
+                Matrix transform = BlockMesh.GetBoneAbsoluteTransform(mesh.ParentBone)
+                    * Matrix.CreateTranslation(0f, y, 0f) * Matrix.CreateScale(scale);
+                foreach (ModelMeshPart part in mesh.MeshParts)
+                    icon.AppendModelMeshPart(part, transform, false, false, false, false, Color.White);
+            }
+            return icon;
+        }
+
         public override string GetDisplayName(SubsystemTerrain terrain, int value)
-            => Terrain.ExtractData(value) == 1 ? "云翼巨鳐生成器" : "苔背巨龟生成器";
+        {
+            int kind = Terrain.ExtractData(value);
+            return Labels[kind < Labels.Length ? kind : 0];
+        }
 
         public override IEnumerable<int> GetCreativeValues()
         {
-            yield return Terrain.MakeBlockValue(Index);
-            yield return Terrain.MakeBlockValue(Index, 0, 1);
+            for (int kind = 0; kind < Species.Length; kind++)
+                yield return Terrain.MakeBlockValue(Index, 0, kind);
         }
 
         public override void GenerateTerrainVertices(BlockGeometryGenerator generator, TerrainGeometry geometry,
@@ -48,8 +58,12 @@ namespace SCIEPort.Features.Creatures
 
         public override void DrawBlock(PrimitivesRenderer3D renderer, int value, Color color, float size,
             ref Matrix matrix, DrawBlockEnvironmentData environment)
-            => BlocksManager.DrawMeshBlock(renderer, meshes[Terrain.ExtractData(value) == 1 ? 1 : 0],
-                texture, color, size, ref matrix, environment);
+        {
+            int kind = Terrain.ExtractData(value);
+            if (kind >= meshes.Length) return;
+            BlocksManager.DrawMeshBlock(renderer, meshes[kind], kind == 2 ? yetiTexture : texture,
+                color, size, ref matrix, environment);
+        }
     }
 
     public sealed class SubsystemLargeWildlifeSpawnBehavior : SubsystemBlockBehavior
@@ -69,15 +83,22 @@ namespace SCIEPort.Features.Creatures
             if (Terrain.ExtractContents(value) != LargeWildlifeSpawnBlock.Index) return false;
             if (CommonLib.WorkType == WorkType.Client) return true;
             int kind = Terrain.ExtractData(value);
-            if (kind > 1) return true;
+            if (kind >= LargeWildlifeSpawnBlock.Species.Length) return true;
+            int species = LargeWildlifeSpawnBlock.Species[kind];
             TerrainRaycastResult? hit = miner.Raycast<TerrainRaycastResult>(ray, RaycastMode.Digging);
             if (!hit.HasValue || hit.Value.CellFace.Face != 4) return true;
             Point3 p = hit.Value.CellFace.Point;
             p.Y++;
             Terrain terrain = spawn.m_subsystemTerrain.Terrain;
-            bool flying = kind == 1;
-            Vector3 destination = LargeWildlifeHabitat.SpawnPosition(p, flying);
-            if (flying)
+            bool flying = species == WildlifeRules.CloudwingRay;
+            bool yeti = species == WildlifeRules.Yeti;
+            if (yeti && terrain.GetCellContents(p.X, p.Y - 1, p.Z) == SnowBlock.Index) p.Y--;
+            Vector3 destination = yeti ? YetiHabitat.Position(p) : LargeWildlifeHabitat.SpawnPosition(p, flying);
+            if (yeti)
+            {
+                if (!YetiHabitat.HasRoom(terrain, p)) return true;
+            }
+            else if (flying)
             {
                 if (destination.Y >= 238 || !LargeWildlifeHabitat.TryFlightFloor(terrain, destination, out float floor)
                     || floor + 4f > destination.Y) return true;
@@ -88,7 +109,7 @@ namespace SCIEPort.Features.Creatures
             foreach (ComponentCreature existing in spawn.Creatures)
                 if (existing.ComponentHealth.Health > 0f && (existing.ComponentBody.Position - destination).LengthSquared() < 2f)
                     return true;
-            string template = WildlifeRules.Names[flying ? WildlifeRules.CloudwingRay : WildlifeRules.MossbackTurtle];
+            string template = WildlifeRules.Names[species];
             if (spawn.SpawnCreature(template, destination, true) != null) miner.RemoveActiveTool(1);
             return true;
         }

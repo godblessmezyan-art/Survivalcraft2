@@ -1,5 +1,7 @@
 > 1.0.0 合并后的现行 ID：古建 1014–1020，猫生成器 1021；以下历史记录中的旧 ID 不适用于当前版本。
 
+荒野探险家 1.22.0 新增 891/DATA2 雪怪生成器，保留 DATA0 苔背巨龟、DATA1 云翼巨鳐。891 全部 DATA 均为不可放置物品，禁止写入蓝图 `cells`。[雪怪](../SCIE-Port/docs/YETI.md)
+
 荒野探险家 1.21.4 的双人驯鹿雪橇仍为世界实体，通过 825/DATA0 生成蛋在创造模式安置。825 全部 DATA 禁止写入蓝图 `cells`。[圣诞老人和驯鹿雪橇](../SCIE-Port/docs/SANTA-VISIT.md)
 
 荒野探险家 1.21.2 修复厨师工作和 825/DATA0 的圣诞老人生成蛋。820–825 的编号和 DATA 沿用原值，仍排除在天工绘卷蓝图 `cells` 之外。[厨师](../SCIE-Port/docs/CHEF.md) · [圣诞老人](../SCIE-Port/docs/SANTA-VISIT.md)

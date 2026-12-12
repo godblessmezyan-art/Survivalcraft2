@@ -1,5 +1,9 @@
 # 测试结果
 
+## 2026-12-12 · 1.22.0 雪怪
+
+在固定的 Net_x25.01.17 Windows 程序集上运行 `Test-Environment.ps1`、Release 编译、`Test-WildlifeAssets.py`、`Test-Wildlife.ps1` 和生态规则测试。模型与原生数据库通过，野生动物夹具共 259 项，生态规则 11,136 项。单机与模拟主机接受雪山，客户端拒绝生成。原生追击测试验证未受击时选择玩家、无害模式、昼夜距离和双手出拳命中帧。[雪怪与实机验收范围](YETI.md)
+
 ## 2026-12-12 · 1.21.4 双人驯鹿雪橇
 
 - 构建提交 `26ee47ca1a9dd1e406b9724d60482034ffa08343`。使用 .NET SDK 9.0.300 和 Microsoft net472 引用程序集 1.0.3，执行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir <仓库绝对路径>/SCIE-Port/artifacts/sleigh-1.21.4/release`。固定目标环境检查、Release 编译、全量回归与包校验通过。

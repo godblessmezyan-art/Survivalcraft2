@@ -68,11 +68,13 @@ public static class WildlifeNativeProbe
         var flags=BindingFlags.Static|BindingFlags.NonPublic;
         var runtime=mod.GetType("SCIEPort.Features.Creatures.CreatureWorldSpawn",true);
         var spawn=new SubsystemCreatureSpawn();
-        for(int repeat=0;repeat<3;repeat++) for(int i=0;i<8;i++) runtime.GetMethod("Register",flags).Invoke(null,new object[]{spawn,i});
-        Check(spawn.m_creatureTypes.Count==8,"world registration idempotent");
+        for(int repeat=0;repeat<3;repeat++) for(int i=0;i<9;i++) runtime.GetMethod("Register",flags).Invoke(null,new object[]{spawn,i});
+        Check(spawn.m_creatureTypes.Count==9,"world registration idempotent");
         var old=Game.NetWork.CommonLib.WorkType;
         try
         {
+            Game.NetWork.CommonLib.WorkType=Game.NetWork.WorkType.Local;
+            CheckYeti(gd, spawn);
             Game.NetWork.CommonLib.WorkType=Game.NetWork.WorkType.Client;
             foreach(var type in spawn.m_creatureTypes) Check(type.SpawnSuitabilityFunction(type,new Engine.Point3())==0,"client suitability rejected before world access");
             foreach(var type in spawn.m_creatureTypes) Check(type.SpawnFunction(type,new Engine.Point3())==0,"client spawn rejected before world access");
@@ -166,15 +168,7 @@ public static class WildlifeNativeProbe
         var project = (Project)FormatterServices.GetUninitializedObject(typeof(Project));
         typeof(Project).GetField("m_subsystems", members).SetValue(project,
             new List<Subsystem> { new SubsystemPlayerStats(), bodies, terrain, time, players });
-        Action<ushort, Component[]> addEntity = (id, components) =>
-        {
-            var entity = (Entity)FormatterServices.GetUninitializedObject(typeof(Entity));
-            entity.EntityId = id;
-            typeof(Entity).GetField("m_project", members).SetValue(entity, project);
-            typeof(Entity).GetField("m_isAddedToProject", members).SetValue(entity, true);
-            typeof(Entity).GetField("m_components", members).SetValue(entity, new List<Component>(components));
-            foreach (Component component in components) component.m_entity = entity;
-        };
+        var addEntity = EntityBinder(project);
         var world = (WorldSettings)FormatterServices.GetUninitializedObject(typeof(WorldSettings));
         world.GameMode = GameMode.Challenging;
         var chase = new ComponentChaseBehavior { m_componentCreature = animal, m_range = 10, m_subsystemTime = time,
@@ -617,6 +611,140 @@ public static class WildlifeNativeProbe
             baitValue(Terrain.MakeBlockValue(SeedsBlock.Index, 0, (int)SeedsBlock.SeedType.WildRye)), "existing rye baits preserved");
     }
 
+    static Action<ushort, Component[]> EntityBinder(Project project)
+    {
+        const BindingFlags members = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        return (id, components) =>
+        {
+            var entity = (Entity)FormatterServices.GetUninitializedObject(typeof(Entity));
+            entity.EntityId = id;
+            typeof(Entity).GetField("m_project", members).SetValue(entity, project);
+            typeof(Entity).GetField("m_isAddedToProject", members).SetValue(entity, true);
+            typeof(Entity).GetField("m_components", members).SetValue(entity, new List<Component>(components));
+            foreach (Component component in components) component.m_entity = entity;
+        };
+    }
+
+    static void CheckYeti(GameDatabase gd, SubsystemCreatureSpawn spawn)
+    {
+        var kind = spawn.m_creatureTypes.Single(t => t.Name == "SCIEPortYeti");
+        Check(kind.SpawnLocationType == SpawnLocationType.Surface && kind.RandomSpawn && !kind.ConstantSpawn, "native surface lists");
+        var values = new ValuesDictionary();
+        values.PopulateFromDatabaseObject(gd.Database.FindDatabaseObject(kind.Name, gd.EntityTemplateType, true));
+        var visual = values.GetValue<ValuesDictionary>("HumanModel");
+        Check(visual.GetValue<string>("Class") == typeof(ComponentHumanModel).FullName &&
+            visual.GetValue<string>("ModelName") == "Models/Yeti" && visual.GetValue<string>("TextureOverride") == "Textures/Yeti",
+            "yeti native biped and dedicated texture");
+        var ai = values.GetValue<ValuesDictionary>("ChaseBehavior");
+        Check(ai.GetValue<string>("Class") == typeof(ComponentChaseBehavior).FullName &&
+            values.GetValue<ValuesDictionary>("Miner").GetValue<float>("AttackPower") == 4.5f, "native chase and melee");
+        Check(values.GetValue<ValuesDictionary>("CreatureEggData").GetValue<int>("EggTypeIndex") == -1, "no stock egg");
+        var sky = (SubsystemSky)FormatterServices.GetUninitializedObject(typeof(SubsystemSky));
+        var terrain = (SubsystemTerrain)FormatterServices.GetUninitializedObject(typeof(SubsystemTerrain));
+        spawn.m_subsystemSky = sky;
+        spawn.m_subsystemTerrain = terrain;
+        var time = new SubsystemTime();
+        var bodies = new SubsystemBodies();
+        var world = (WorldSettings)FormatterServices.GetUninitializedObject(typeof(WorldSettings));
+        var project = (Project)FormatterServices.GetUninitializedObject(typeof(Project));
+        const BindingFlags members = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        typeof(Project).GetField("m_subsystems", members).SetValue(project, new List<Subsystem> {
+            new SubsystemGameInfo { WorldSettings = world }, new SubsystemPlayerStats(), sky, time,
+            new SubsystemNoise(), new SubsystemPlayers(), bodies, terrain });
+        var bind = EntityBinder(project);
+        var model = new ComponentHumanModel();
+        var beast = new ComponentCreature();
+        var chase = new ComponentChaseBehavior();
+        bind(71, new Component[] { beast, new ComponentBody { Position = new Vector3(7.5f,110,7.5f),
+            Rotation = Quaternion.Identity, BoxSize = values.GetValue<ValuesDictionary>("Body").GetValue<Vector3>("BoxSize") },
+            new ComponentHealth { Health = 1 }, new ComponentSpawn(), new ComponentCreatureSounds(), model,
+            new ComponentLocomotion(), new ComponentPathfinding(), new ComponentMiner(), chase });
+        typeof(Entity).GetField("m_valuesDictionary", members).SetValue(beast.Entity, values);
+        beast.Load(values.GetValue<ValuesDictionary>("Creature"), null);
+        Check(beast.Category == CreatureCategory.LandPredator && beast.DisplayName == "雪怪", "yeti predator identity");
+        model.m_componentCreature = beast;
+        model.m_subsystemTime = time;
+        chase.Load(ai, null);
+        var visitor = new ComponentPlayer { ComponentBody = new ComponentBody { Position = new Vector3(7.5f,110,-6.5f),
+            BoxSize = new Vector3(.5f,1.77f,.5f) }, ComponentHealth = new ComponentHealth { Health = 1 } };
+        bind(72, new Component[] { visitor, visitor.ComponentBody, visitor.ComponentHealth });
+        bodies.AddBody(visitor.ComponentBody);
+        var prey = new ComponentCreature { Category = CreatureCategory.LandOther, ComponentBody = new ComponentBody
+            { Position = new Vector3(8,110,8) }, ComponentHealth = new ComponentHealth { Health = 1 } };
+        bind(73, new Component[] { prey, prey.ComponentBody, prey.ComponentHealth });
+        bodies.AddBody(prey.ComponentBody);
+        chase.m_range = chase.m_dayChaseRange;
+        world.GameMode = GameMode.Harmless;
+        Check(chase.FindTarget() == null, "harmless player and nearby animals left alone");
+        world.GameMode = GameMode.Challenging;
+        Check(chase.FindTarget() == visitor, "selects player without provocation");
+        visitor.ComponentBody.Position = new Vector3(7.5f,110,-10.5f);
+        Check(chase.FindTarget() == null, "18 blocks outside daylight range");
+        chase.m_range = chase.m_nightChaseRange;
+        Check(chase.FindTarget() == visitor, "18 blocks inside nighttime range");
+        visitor.ComponentBody.Position = new Vector3(7.5f,110,6.2f);
+        sky.SkyLightIntensity = 1f;
+        for (int i = 0; i < 25 && chase.Target == null; i++) {
+            time.m_gameTime += .4;
+            chase.Update(.1f);
+        }
+        Check(chase.Target == visitor && chase.ImportanceLevel > 0 && chase.IsBodyInAttackRange(visitor.ComponentBody),
+            "native chase activates unprovoked and recognizes a melee target");
+        int hits = 0;
+        for (int i = 0; i < 20; i++) {
+            model.AttackOrder = true;
+            model.Update(.05f);
+            if (model.IsAttackHitMoment) hits++;
+        }
+        Check(hits == 2, "native hand animation produces two contact frames in one second");
+        using (var map = new Terrain())
+        {
+            typeof(SubsystemTerrain).GetProperty("Terrain").SetValue(terrain, map, null);
+            BlocksManager.Blocks[SnowBlock.Index] = new SnowBlock { IsCollidable = false };
+            var chunk = map.AllocateChunk(0, 0);
+            chunk.State = TerrainChunkState.Valid;
+            Action<int,int,int> snow = (x,y,z) => {
+                chunk.SetCellValueFast(x,y-1,z,Terrain.MakeBlockValue(GraniteBlock.Index));
+                chunk.SetCellValueFast(x,y,z,Terrain.MakeBlockValue(SnowBlock.Index));
+                chunk.SetShaftValueFast(x,z,Terrain.ReplaceTopHeight(Terrain.ReplaceTemperature(0,1),y));
+            };
+            var p = new Point3(7,110,7);
+            Func<float> weight = () => kind.SpawnSuitabilityFunction(kind,p);
+            snow(7,110,7);
+            snow(0,110,7);
+            snow(14,110,7);
+            Check(weight() == 0f, "flat high snowfield rejected");
+            snow(7,115,14);
+            Check(spawn.ProcessSpawnPoint(p, SpawnLocationType.Surface) == p && weight() > 0f,
+                "native surface candidate lies inside the thin snow layer");
+            Game.NetWork.CommonLib.WorkType = Game.NetWork.WorkType.Server;
+            Check(weight() > 0f, "host accepts snowy ridge");
+            spawn.m_creatures.Add(beast, true);
+            Check(weight() == 0f, "no duplicate nearby yeti");
+            beast.ComponentBody.Position = new Vector3(55,110,7);
+            Check(weight() > 0f, "spawn resumes beyond local radius");
+            spawn.m_creatures.Clear();
+            map.SeasonTemperature = 8;
+            Check(weight() == 0f, "warm mountain rejected");
+            map.SeasonTemperature = 0;
+            chunk.SetCellValueFast(6,112,6,Terrain.MakeBlockValue(GraniteBlock.Index));
+            Check(weight() == 0f, "occupied head space rejected");
+            chunk.SetCellValueFast(6,112,6,0);
+            chunk.SetShaftValueFast(7,7,Terrain.ReplaceTopHeight(0,116));
+            Check(weight() == 0f, "covered snow cave rejected");
+            snow(7,110,7);
+            chunk.SetCellValueFast(7,110,7,0);
+            Check(weight() == 0f, "no bare peak spawn");
+            p = new Point3(7,71,7);
+            snow(7,71,7);
+            Check(weight() == 0f, "snowy lowland rejected");
+            p = new Point3(0,110,7);
+            Check(weight() == 0f, "unloaded half of footprint rejected");
+            chunk.State = TerrainChunkState.InvalidContents1;
+            Check(weight() == 0f, "unfinished terrain rejected");
+        }
+    }
+
     private static void CheckLargeWildlife(GameDatabase gd, Assembly mod)
     {
         const string prefix = "SCIEPort.Features.Creatures.";
@@ -644,9 +772,10 @@ public static class WildlifeNativeProbe
 
         var block = (Block)Activator.CreateInstance(mod.GetType(prefix + "LargeWildlifeSpawnBlock", true));
         int[] creative = block.GetCreativeValues().ToArray();
-        Check(creative.SequenceEqual(new[] { Terrain.MakeBlockValue(891), Terrain.MakeBlockValue(891, 0, 1) }),
-            "one block exposes both creative variants");
+        Check(creative.SequenceEqual(new[] { Terrain.MakeBlockValue(891), Terrain.MakeBlockValue(891, 0, 1), Terrain.MakeBlockValue(891, 0, 2) }),
+            "one block exposes the three wildlife variants");
         Check(block.GetDisplayName(null, creative[0]) != block.GetDisplayName(null, creative[1]), "distinct spawner labels");
+        Check(block.GetDisplayName(null, creative[2]) == "雪怪生成器", "yeti spawner at 891/data2");
         var modelClass = mod.GetType(prefix + "ComponentLargeWildlifeModel", true);
         Check(typeof(IDrawable).IsAssignableFrom(modelClass), "ray can queue a native shadow even outside creature frustum");
         var packet = (Game.NetWork.IPackage)Activator.CreateInstance(mod.GetType(prefix + "LargeWildlifePosePackage", true));

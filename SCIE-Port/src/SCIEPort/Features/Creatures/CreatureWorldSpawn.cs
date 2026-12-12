@@ -47,9 +47,11 @@ namespace SCIEPort.Features.Creatures
             if (species >= WildlifeRules.SandScorpion)
             {
                 bool large = species >= WildlifeRules.MossbackTurtle;
-                bool suitable = large
-                    ? LargeWildlifeHabitat.Suitable(terrain, species == WildlifeRules.CloudwingRay, point)
-                    : ArthropodHabitat.Suitable(terrain, species, point);
+                bool suitable = species == WildlifeRules.Yeti
+                    ? YetiHabitat.Suitable(terrain, point)
+                    : large
+                        ? LargeWildlifeHabitat.Suitable(terrain, species == WildlifeRules.CloudwingRay, point)
+                        : ArthropodHabitat.Suitable(terrain, species, point);
                 if (!suitable) return 0f;
                 float localRadius = large ? 42f : 14f;
                 var center = new Vector2(point.X, point.Z);
@@ -99,9 +101,11 @@ namespace SCIEPort.Features.Creatures
                     int added;
                     if (species >= WildlifeRules.SandScorpion)
                     {
-                        Vector3 position = species >= WildlifeRules.MossbackTurtle
-                            ? LargeWildlifeHabitat.SpawnPosition(point, species == WildlifeRules.CloudwingRay)
-                            : new Vector3(point.X + .5f, point.Y + .06f, point.Z + .5f);
+                        Vector3 position = species == WildlifeRules.Yeti
+                            ? YetiHabitat.Position(point)
+                            : species >= WildlifeRules.MossbackTurtle
+                                ? LargeWildlifeHabitat.SpawnPosition(point, species == WildlifeRules.CloudwingRay)
+                                : new Vector3(point.X + .5f, point.Y + .06f, point.Z + .5f);
                         added = spawn.SpawnCreature(type.Name, position, type.ConstantSpawn) != null ? 1 : 0;
                     }
                     else added = spawn.SpawnCreatures(type, type.Name, point, 1).Count;

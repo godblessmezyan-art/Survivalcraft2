@@ -60,7 +60,7 @@ namespace SCIEPort.Ecology.Tests
                 Assert(SCIEPort.Features.Creatures.WildlifeRules.SpawnCount(species, cap, 0, 1) == 0, "Arthropod population is capped");
             }
             foreach (int species in new[] { SCIEPort.Features.Creatures.WildlifeRules.MossbackTurtle,
-                SCIEPort.Features.Creatures.WildlifeRules.CloudwingRay })
+                SCIEPort.Features.Creatures.WildlifeRules.CloudwingRay, SCIEPort.Features.Creatures.WildlifeRules.Yeti })
             {
                 int cap = SCIEPort.Features.Creatures.WildlifeRules.Caps[species];
                 Assert(SCIEPort.Features.Creatures.WildlifeRules.SpawnCount(species, 0, 0, 3) == 1, "Large wildlife spawns singly");
@@ -68,7 +68,7 @@ namespace SCIEPort.Ecology.Tests
                 Assert(SCIEPort.Features.Creatures.WildlifeRules.SpawnCount(species, cap, 0, 1) == 0, "Large wildlife population cap");
             }
             Assert(!SCIEPort.Features.Creatures.WildlifeRules.Habitat(-1,8,8,65,true,true),"Unknown species rejected");
-            Assert(SCIEPort.Features.Creatures.WildlifeRules.SpawnCount(8,0,0,1)==0,"Unknown spawn rejected");
+            Assert(SCIEPort.Features.Creatures.WildlifeRules.SpawnCount(SCIEPort.Features.Creatures.WildlifeRules.Names.Length,0,0,1)==0,"Unknown spawn rejected");
         }
 
         private static void TestChunkSeedDeterminism()

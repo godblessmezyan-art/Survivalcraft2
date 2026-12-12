@@ -227,7 +227,7 @@ def crab():
     return animal
 
 
-def export(animal):
+def export(animal, root_matrix=None):
     def add(node, tag, attr=None, value=None):
         result = ET.SubElement(node, tag, attr or {})
         result.text = value
@@ -268,7 +268,8 @@ def export(animal):
         node = add(nodes[parent] if parent else visual, "node", {"id": bone, "name": bone, "type": "NODE"})
         nodes[bone] = node
         p = pivot - animal.bones[parent][1] if parent else pivot
-        add(node, "matrix", {"sid": "transform"}, f"1 0 0 {p[0]:.7g} 0 1 0 {p[1]:.7g} 0 0 1 {p[2]:.7g} 0 0 0 1")
+        matrix = f"1 0 0 {p[0]:.7g} 0 1 0 {p[1]:.7g} 0 0 1 {p[2]:.7g} 0 0 0 1"
+        add(node, "matrix", {"sid": "transform"}, root_matrix if not parent and root_matrix else matrix)
         add(node, "instance_geometry", {"url": "#" + ident})
     add(add(root, "scene"), "instance_visual_scene", {"url": "#Scene"})
     path = ASSETS / "Models" / (animal.name + ".dae")

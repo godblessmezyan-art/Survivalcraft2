@@ -77,6 +77,7 @@ $KnownVanillaParents = @{
     '8e62c6e4-a544-4c09-a3fb-59fd37d5b998' = 'Alpaca (EntityTemplate)'
     '4d02fd7e-3054-4121-b2a5-787db985df5f' = 'Rhino (EntityTemplate, Cerberus metadata only)'
     'e4275171-a39f-413f-8888-4c472868364d' = 'LandAnimal (EntityTemplate)'
+    'aebb86ce-4ee6-4ca0-850d-cd60051e1d71' = 'WalkAroundBehavior (ComponentTemplate)'
     '0566662e-bb24-45f9-84d8-f3c1e5d083df' = 'HumanModel (ComponentTemplate)'
     '31894441-d90a-4549-9264-db9dbe20e234' = 'ChaseBehavior (ComponentTemplate)'
     '6cc7245f-56f2-4a77-a3db-5f628b6369b3' = 'Creature behavior base (ComponentTemplate)'

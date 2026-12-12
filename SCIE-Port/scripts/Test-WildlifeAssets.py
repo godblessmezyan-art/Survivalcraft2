@@ -4,7 +4,7 @@ import math, xml.etree.ElementTree as E
 ROOT=Path(__file__).resolve().parents[1]/'src/SCIEPort/Assets/Models'
 ns={'c':'http://www.collada.org/2005/11/COLLADASchema'}
 checks=0
-for name in ['Fox','Rabbit','Chicken','Cat','SandScorpion','FiddlerCrab','MossbackTurtle','CloudwingRay','RoyalGuard','CastleGuard','RoyalArcher']:
+for name in ['Fox','Rabbit','Chicken','Cat','SandScorpion','FiddlerCrab','MossbackTurtle','CloudwingRay','RoyalGuard','CastleGuard','RoyalArcher','Yeti']:
     r=E.parse(ROOT/(name+'.dae')).getroot()
     assert r.find('c:asset/c:up_axis',ns).text=='Y_UP'
     for mesh in r.findall('.//c:geometry/c:mesh',ns):
@@ -48,6 +48,10 @@ def dimensions(name):
 
     for node in r.findall('.//c:visual_scene/c:node', ns):
         visit(node, (0, 0, 0))
+    if name == 'Yeti':
+        root = r.find('.//c:visual_scene/c:node/c:matrix', ns)
+        assert list(map(float, root.text.split())) == [1,0,0,0, 0,0,1,0, 0,-1,0,0, 0,0,0,1]
+        points = [(x, z, -y) for x, y, z in points]
     minimum = min(p[1] for p in points)
     if name == 'CloudwingRay':
         assert .10 <= minimum < .27, name + ' belly stays above ground at rest'
@@ -60,6 +64,8 @@ cx, cy, cz = dimensions('FiddlerCrab')
 assert .78 <= sx <= .91 and .43 <= sy <= .53 and .90 <= sz <= 1.04, 'scorpion body envelope'
 assert .44 <= cx <= .55 and .20 <= cy <= .28 and .35 <= cz <= .47, 'crab body envelope'
 assert cy < .55 * sy and cx < .65 * sx, 'crab reads as the smaller creature'
+yx, yy, yz = dimensions('Yeti')
+assert 2.20 < yx < 2.38 and 2.7 < yy < 2.9 and 1.35 < yz < 1.55, 'yeti silhouette after native root rotation'
 tx, ty, tz = dimensions('MossbackTurtle')
 rx, ry, rz = dimensions('CloudwingRay')
 assert 2.4 <= tx <= 2.7 and 1.68 <= ty <= 1.86 and 3.82 <= tz <= 4.12, 'turtle envelope'
