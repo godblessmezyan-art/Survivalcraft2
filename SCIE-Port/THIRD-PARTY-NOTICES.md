@@ -7,7 +7,7 @@ The user-supplied WonderfulEra 2.0.0 by Tp16b was examined as a design reference
 | Asset | SHA-256 |
 |---|---|
 | `WinterSanta.dae` | `32f8ef4ffb54588a5794c353f8929930c61cd6df769f62a07aaec7a8a8dd65f2` |
-| `WinterSleigh.dae` | `ffce95ee55716ed956589cab5aa488abefa96daf2a77d6a73f4d2247f430784a` |
+| `WinterSleigh.dae` (1.21.4 rear seat and rearranged gifts) | `e9d4ac474ee9a1ecbb1011281d796c6f758485937d0a91a6dd92a8306d8e9e63` |
 | `SantaVisit.png` | `544e65634bdb2e3011a6724cceefb67017a570b957d5515ea4b0fe6d93823a15` |
 | `SantaEgg.png` | `aa8690583e534672de3601e2ae84746ebfeb11c65b5fd1abde14643f4d429f47` |
 | `SCIESantaBell.wav` | `d1afc1f2874a12f0b7c8347f5e5272bd2fd4d84d6dd3b4aba8fdb2de6a1de057` |

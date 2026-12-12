@@ -61,6 +61,8 @@ namespace SCIEPort.Features.Vehicles
         private Vector3 m_driverMove;
         private Vector3 m_driverSneakMove;
         private bool m_driverJump;
+        private bool m_playersOnly;
+        private bool m_syncWithSoloPassenger;
         private ushort m_driverId;
         private ushort m_passengerId;
 
@@ -95,6 +97,8 @@ namespace SCIEPort.Features.Vehicles
             m_subsystemUpdate.AddUpdateable(m_seatOffsetMaintainer);
             m_driverOffset = valuesDictionary.GetValue<Vector3>("DriverOffset");
             m_passengerOffset = valuesDictionary.GetValue<Vector3>("PassengerOffset");
+            m_playersOnly = valuesDictionary.GetValue("PlayersOnly", false);
+            m_syncWithSoloPassenger = valuesDictionary.GetValue("SyncWithSoloPassenger", false);
         }
 
         /// <inheritdoc />
@@ -277,7 +281,7 @@ namespace SCIEPort.Features.Vehicles
             foreach (ComponentBody child in m_body.ChildBodies)
             {
                 ComponentRider rider = child.Entity.FindComponent<ComponentRider>(throwOnError: false);
-                if (rider != null)
+                if (rider != null && (!m_playersOnly || rider.ComponentCreature is ComponentPlayer))
                 {
                     result.Add(rider);
                 }
@@ -373,7 +377,7 @@ namespace SCIEPort.Features.Vehicles
 
         private void SuppressLocalPassengerBodyEcho()
         {
-            if (CommonLib.WorkType != WorkType.Client)
+            if (CommonLib.WorkType != WorkType.Client || (m_syncWithSoloPassenger && Driver == null))
             {
                 return;
             }
@@ -456,7 +460,10 @@ namespace SCIEPort.Features.Vehicles
             }
 
             rider.StartNetDismounting();
-            CommonLib.Net.QueuePackage(new ComponentMountPackage(rider));
+            if (CommonLib.WorkType == WorkType.Server)
+            {
+                CommonLib.Net?.QueuePackage(new ComponentMountPackage(rider));
+            }
         }
 
         private void ClearDetachedRejections(List<ComponentRider> riders)

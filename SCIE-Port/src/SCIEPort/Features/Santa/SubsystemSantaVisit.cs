@@ -29,8 +29,8 @@ namespace SCIEPort.Features.Santa
         internal static bool IsAuthority => CommonLib.WorkType != WorkType.Client;
         internal ComponentWinterSleigh Cargo { get; private set; }
         public override int[] HandledBlocks => new[] { SantaEggBlock.Index };
-        // Native ComponentInput finishes touch sampling at -10. ComponentPlayer consumes it at 0.
-        public UpdateOrder UpdateOrder => (UpdateOrder)(-5);
+        // The seat manager captures driver input at -5, before the native player at 0.
+        public UpdateOrder UpdateOrder => (UpdateOrder)(-4);
 
         public override void Load(ValuesDictionary values)
         {
@@ -116,24 +116,29 @@ namespace SCIEPort.Features.Santa
 
         private void UpdatePlayerControls(ComponentWinterSleigh cart, float dt)
         {
-            cart.SetPhysics();
+            bool settled = cart.Stage == ComponentWinterSleigh.Parked && IsSettled(cart);
+            cart.SetPhysics(settled);
             foreach (ComponentPlayer player in players.ComponentPlayers)
             {
-                if (player.ComponentInput == null || CommonLib.WorkType != WorkType.Local && !player.PlayerData.IsMainPlayer)
+                if (player.ComponentInput == null || !IsLocalPlayer(player))
                     continue;
-                ComponentInput controls = player.ComponentInput;
-                SantaCargoWidget.HandleInput(controls);
+                SantaCargoWidget.HandleInput(player.ComponentInput, cart, settled);
                 if (!cart.CanDrive(player)) continue;
-                PlayerInput input = controls.m_playerInput;
-                cart.Drive(player.ComponentGui?.ModalPanelWidget == null ? input.Move : Vector3.Zero, dt, this);
-                input.Move = Vector3.Zero;
-                input.SneakMove = Vector3.Zero;
-                input.VrMove = null;
-                input.Jump = false;
-                input.ToggleCreativeFly = false;
-                controls.m_playerInput = input;
+                bool acceptInput = player.ComponentGui?.ModalPanelWidget == null && player.ComponentInput.AllowHandleInput;
+                int lift = acceptInput ? SantaCargoWidget.LiftOrder(player) : 0;
+                if (acceptInput && lift == 0 && cart.Seats.DriverJump) lift = 1;
+                cart.Drive(acceptInput ? cart.Seats.DriverMove : Vector3.Zero, lift, true, settled, dt, this);
             }
+            if (!cart.IsParked || settled || cart.HasDriver) return;
+            // The first attached player owns native parent-body integration. With only a
+            // passenger aboard that peer runs the automatic descent, with no pilot input.
+            var firstRider = cart.Body.ChildBodies.Count > 0 ? cart.Body.ChildBodies[0].Player : null;
+            if (firstRider != null ? IsLocalPlayer(firstRider) : IsAuthority)
+                cart.Drive(Vector3.Zero, 0, false, false, dt, this);
         }
+
+        private static bool IsLocalPlayer(ComponentPlayer player)
+            => CommonLib.WorkType == WorkType.Local || player.PlayerData.IsMainPlayer;
 
         private void Search(double now)
         {
@@ -228,7 +233,7 @@ namespace SCIEPort.Features.Santa
                     }
                     cart.Stage = ComponentWinterSleigh.Boarding;
                     cart.StageStarted = now;
-                    DismountPassengers(cart, false);
+                    DismountPassengers(cart);
                     return;
                 }
                 float fraction = MathUtils.Saturate(elapsed / ComponentWinterSleigh.FlightSeconds);
@@ -251,8 +256,16 @@ namespace SCIEPort.Features.Santa
             if (cart.Stage == ComponentWinterSleigh.Parked)
             {
                 if (guest?.Rider.Mount == cart.Mount) Dismount(guest.Rider);
-                DismountPassengers(cart, true);
                 if (elapsed < ComponentWinterSleigh.VisitSeconds) return;
+                if (!IsSettled(cart))
+                {
+                    if (!cart.Recall)
+                    {
+                        cart.Present(SantaVisitPackage.Recall);
+                        SendPresentation(cart.Entity, SantaVisitPackage.Recall);
+                    }
+                    return;
+                }
                 cart.Landing = cart.Body.Position;
                 cart.Body.Velocity = Vector3.Zero;
                 cart.Stage = ComponentWinterSleigh.Boarding;
@@ -261,7 +274,7 @@ namespace SCIEPort.Features.Santa
                 SendPresentation(cart.Entity, SantaVisitPackage.Depart);
                 return;
             }
-            if (DismountPassengers(cart, false)) return;
+            if (DismountPassengers(cart)) return;
             if (elapsed < 1.1f) return;
             if (guest?.Alive == true && guest.Rider.Mount != cart.Mount)
             {
@@ -329,7 +342,7 @@ namespace SCIEPort.Features.Santa
             return false;
         }
 
-        private static bool DismountPassengers(ComponentWinterSleigh cart, bool keepFirst)
+        private static bool DismountPassengers(ComponentWinterSleigh cart)
         {
             bool pending = false;
             foreach (ComponentBody child in cart.Body.ChildBodies)
@@ -337,7 +350,6 @@ namespace SCIEPort.Features.Santa
                 ComponentPlayer player = child.Entity.FindComponent<ComponentPlayer>(false);
                 ComponentRider rider = player?.Entity.FindComponent<ComponentRider>(false);
                 if (rider == null) continue;
-                if (keepFirst) { keepFirst = false; continue; }
                 pending = true;
                 Dismount(rider);
             }
@@ -404,6 +416,31 @@ namespace SCIEPort.Features.Santa
         }
 
         private bool Loaded(int x, int z) => terrain.Terrain.GetChunkAtCell(x, z)?.State >= TerrainChunkState.InvalidLight;
+
+        internal bool FootprintLoaded(Vector3 position, Vector3 size)
+        {
+            int minX = Terrain.ToCell(position.X - .5f * size.X), maxX = Terrain.ToCell(position.X + .5f * size.X);
+            int minZ = Terrain.ToCell(position.Z - .5f * size.Z), maxZ = Terrain.ToCell(position.Z + .5f * size.Z);
+            return Loaded(minX, minZ) && Loaded(minX, maxZ) && Loaded(maxX, minZ) && Loaded(maxX, maxZ);
+        }
+
+        internal bool IsSettled(ComponentWinterSleigh cart)
+        {
+            ComponentBody body = cart.Body;
+            if (MathUtils.Abs(body.Velocity.Y) > .35f) return false;
+            if (body.StandingOnValue.HasValue || body.StandingOnBody != null) return true;
+            // Native collision can skip resting contact while interpolating a remote body's pose.
+            Vector3 radius = body.BoxSize * .39f;
+            return NearFloor(body.Position) ||
+                NearFloor(body.Position + new Vector3(radius.X, 0f, radius.Z)) ||
+                NearFloor(body.Position + new Vector3(radius.X, 0f, -radius.Z)) ||
+                NearFloor(body.Position + new Vector3(-radius.X, 0f, radius.Z)) ||
+                NearFloor(body.Position + new Vector3(-radius.X, 0f, -radius.Z));
+        }
+
+        private bool NearFloor(Vector3 from)
+            => terrain.Raycast(from + Vector3.UnitY * .02f, from - Vector3.UnitY * .11f,
+                false, true, (v, _) => IsSolid(v)).HasValue;
 
         private bool Open(int x, int y, int z)
         {

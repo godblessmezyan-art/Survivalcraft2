@@ -73,6 +73,12 @@
         <Parameter Name="MountOffset" Guid="8f867469-1875-56a3-b5f2-96f7d09e746e" Value="0,0.78,-0.4" Type="Vector3" />
         <Parameter Name="DismountOffset" Guid="6075b1d6-3402-54fc-9826-e6136a77cdd7" Value="1.72,0.02,0" Type="Vector3" />
       </MemberComponentTemplate>
+      <MemberComponentTemplate Name="TwoSeatManager" Guid="6a47db92-6dce-43f5-a289-18b840c2bd0d" InheritanceParent="115f884a-48ba-43d5-a8f9-6547c45f36c1">
+        <Parameter Name="DriverOffset" Guid="3962e335-2445-490c-96b5-3d98911048f6" Value="0,0.78,-0.4" Type="Vector3" />
+        <Parameter Name="PassengerOffset" Guid="be1465e7-3ab5-431a-8da8-f7b832008645" Value="0,0.78,0.68" Type="Vector3" />
+        <Parameter Name="PlayersOnly" Guid="72105b31-9180-426a-8af1-178a8167c86a" Value="True" Type="bool" />
+        <Parameter Name="SyncWithSoloPassenger" Guid="2ce6c73b-f4e8-475f-a7a0-c99e8c77599f" Value="True" Type="bool" />
+      </MemberComponentTemplate>
       <MemberComponentTemplate Name="Chest" Guid="ee5ec045-25c7-5e88-8a6c-2c067474a683" InheritanceParent="7312ec8c-10c7-4133-85b4-4a35bd44c956">
         <Parameter Name="Class" Guid="f0cbe871-d442-523f-a56a-5f6aeaa89c7b" Value="SCIEPort.Features.Santa.ComponentSantaCargo" Type="string" />
       </MemberComponentTemplate>

@@ -7,7 +7,7 @@ namespace SCIEPort.Features.Santa
 {
     public sealed class SantaVisitPackage : IPackage
     {
-        internal const byte Take = 0, Land = 1, Depart = 2, Swing = 3, Throw = 4, Arrive = 5, Full = 6;
+        internal const byte Take = 0, Land = 1, Depart = 2, Swing = 3, Throw = 4, Arrive = 5, Full = 6, Recall = 7;
         public byte ID => 224;
         public Client To { get; set; }
         public Client Except { get; set; }
@@ -53,7 +53,7 @@ namespace SCIEPort.Features.Santa
                     entity.FindComponent<ComponentSantaModel>(false)?.BeginAttack(Action == Throw);
                 else if (Action == Full)
                     SubsystemSantaVisit.ShowFull(entity.FindComponent<ComponentPlayer>(false));
-                else if (Action == Land || Action == Depart || Action == Arrive)
+                else if (Action == Land || Action == Depart || Action == Arrive || Action == Recall)
                     entity.FindComponent<ComponentWinterSleigh>(false)?.Present(Action);
             });
         }

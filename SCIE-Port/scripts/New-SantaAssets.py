@@ -139,6 +139,10 @@ def sleigh():
     box(.691, .775, 1.104, .509, GREEN, z=-.405)
     box(.702, 1.041, 1.12, .108, DARK_WOOD, z=-.158)
     box(.803, 1.028, 1.06, .145, GREEN, z=-.147)
+    box(.573, .701, 1.11, .47, WOOD, z=.667)
+    box(.691, .775, 1.104, .47, GREEN, z=.68)
+    box(.702, 1.041, 1.12, .108, DARK_WOOD, z=.90)
+    box(.803, 1.028, 1.06, .145, GREEN, z=.91)
     model.piece('Body', .48, .995, (.92, .21), (.79, .37), DARK_RED, (0, -1.047), .09)
     model.piece('Body', .874, 1.416, (.276, .304), (.386, .399), WOOD, (0, -1.276), .04)
     model.piece('Body', 1.114, 1.433, (.30, .44), (.348, .298), IVORY, (0, -1.49), .052)
@@ -155,9 +159,9 @@ def sleigh():
                                   (c, (sign*.552, 1.846, -1.191), .066)):
             antler(model, start, end, width)
 
-    for x, z, y, size, color in ((-.36, 1.25, .569, .453, PAPER), (.26, 1.252, .569, .535, COAT),
-                                  (-.15, .749, .569, .407, GREEN), (.27, .69, .569, .329, IVORY),
-                                  (.275, 1.252, 1.104, .285, DARK_RED)):
+    for x, z, y, size, color in ((-.38, 1.31, .569, .40, PAPER), (.14, 1.31, .569, .48, COAT),
+                                  (.46, 1.38, .569, .23, GREEN), (-.38, 1.31, .969, .27, IVORY),
+                                  (.13, 1.32, 1.049, .27, DARK_RED)):
         box(y, y + size, size, size, color, x, z)
         box(y, y + size + .009, .068, size + .016, RIBBON, x, z)
         box(y, y + size + .011, size + .017, .064, RIBBON, x, z)

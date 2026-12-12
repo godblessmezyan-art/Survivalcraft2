@@ -1,5 +1,6 @@
 #pragma warning disable CS1591
 using System.Collections.Generic;
+using System.Linq;
 using Engine;
 using Game;
 using Game.NetWork;
@@ -43,15 +44,15 @@ namespace SCIEPort.Features.Santa
             else base.Update();
         }
 
-        internal static void HandleInput(ComponentInput input)
+        internal static void HandleInput(ComponentInput input, ComponentWinterSleigh cart, bool settled)
         {
             ComponentPlayer p = input?.m_componentPlayer;
             if (p?.ComponentGui == null || p.ComponentGui.ModalPanelWidget != null) return;
             if (input.m_playerInput.ToggleMount && p.ComponentRider.Mount == null)
             {
                 var mount = p.ComponentRider.FindNearestMount();
-                var sleigh = mount?.Entity.FindComponent<ComponentWinterSleigh>(false);
-                if (sleigh != null && (!sleigh.IsParked || mount.Rider != null))
+                if (mount == cart.Mount && (!cart.IsParked || !settled || cart.Recall ||
+                    (cart.Seats.Driver != null && cart.Seats.Passenger != null)))
                     input.m_playerInput.ToggleMount = false;
             }
             Ray3? ray = input.m_playerInput.Interact ?? input.m_playerInput.Hit;
@@ -79,23 +80,41 @@ namespace SCIEPort.Features.Santa
             if (player == null || CommonLib.WorkType != WorkType.Local && !player.PlayerData.IsMainPlayer) return;
             var service = player.Project.FindSubsystem<SubsystemSantaVisit>(false);
             var cart = service?.Cargo;
-            bool available = cart?.IsParked == true && gui.ModalPanelWidget == null &&
+            bool showControls = cart?.IsParked == true && gui.ModalPanelWidget == null &&
                 gui.ControlsContainerWidget.IsVisibleGlobal && !DialogsManager.HasDialogs(player.GuiWidget) &&
-                player.GameWidget.ActiveCamera.IsEntityControlEnabled && player.ComponentMiner.Inventory != null &&
-                Vector3.DistanceSquared(player.ComponentBody.Position, cart.Body.Position) <= 4.5f * 4.5f &&
+                player.GameWidget.ActiveCamera.IsEntityControlEnabled;
+            bool canFly = showControls && cart.CanDrive(player);
+            bool canCollect = showControls && player.ComponentMiner.Inventory != null &&
+                (player.ComponentRider.Mount == cart.Mount ||
+                    Vector3.DistanceSquared(player.ComponentBody.Position, cart.Body.Position) <= 4.5f * 4.5f) &&
                 service.CanOpen(player, cart);
             if (!prompts.TryGetValue(player.Entity, out GiftPrompt prompt))
             {
-                if (!available) return;
+                if (!canCollect && !canFly) return;
                 prompts.Add(player.Entity, prompt = new GiftPrompt(gui));
             }
-            if (!available)
+            if (!canCollect && !canFly)
             {
                 prompt.Root.IsVisible = false;
                 return;
             }
-            if (ArtifactSkillHud.ArrangeVehicleControl(gui, prompt.Root, prompt.Slots) && prompt.Button.IsClicked)
+            prompt.GiftSlot.IsVisible = canCollect;
+            prompt.UpSlot.IsVisible = canFly;
+            prompt.DownSlot.IsVisible = canFly;
+            prompt.Up.IsEnabled = canFly && !cart.Recall;
+            CanvasWidget[] visibleSlots = canFly ? (canCollect ? prompt.AllSlots : prompt.FlightSlots) : prompt.GiftSlots;
+            if (ArtifactSkillHud.ArrangeVehicleControl(gui, prompt.Root, visibleSlots) && canCollect && prompt.Gift.IsClicked)
                 Open(player, cart, service);
+        }
+
+        internal static int LiftOrder(ComponentPlayer player)
+        {
+            if (!prompts.TryGetValue(player.Entity, out GiftPrompt prompt) || !prompt.UpSlot.IsVisibleGlobal ||
+                DialogsManager.HasDialogs(player.GuiWidget) || !player.GameWidget.ActiveCamera.IsEntityControlEnabled)
+                return 0;
+            bool up = prompt.Up.IsEnabled && prompt.UpHit.IsPressed;
+            bool down = prompt.DownHit.IsPressed;
+            return (up ? 1 : 0) - (down ? 1 : 0);
         }
 
         internal static void Remove(Entity entity)
@@ -108,19 +127,37 @@ namespace SCIEPort.Features.Santa
         private sealed class GiftPrompt
         {
             internal readonly CanvasWidget Root = new CanvasWidget { IsHitTestVisible = false };
-            internal readonly CanvasWidget[] Slots = { new CanvasWidget { Size = new Vector2(76f), IsHitTestVisible = false } };
-            internal readonly BevelledButtonWidget Button = new BevelledButtonWidget
-            {
-                Text = "取礼", Size = new Vector2(76f, 56f), FontScale = .65f,
-                CenterColor = new Color(62, 44, 47), BevelColor = new Color(169, 132, 81)
-            };
+            internal readonly BevelledButtonWidget Gift = MakeButton("取礼"), Up = MakeButton("上升"), Down = MakeButton("下降");
+            internal readonly CanvasWidget GiftSlot, UpSlot, DownSlot;
+            internal readonly CanvasWidget[] AllSlots, FlightSlots, GiftSlots;
+            internal readonly ClickableWidget UpHit, DownHit;
 
             internal GiftPrompt(ComponentGui gui)
             {
-                Slots[0].Children.Add(Button);
-                Root.Children.Add(Slots[0]);
+                GiftSlot = AddSlot(Gift);
+                UpSlot = AddSlot(Up);
+                DownSlot = AddSlot(Down);
+                AllSlots = new[] { UpSlot, DownSlot, GiftSlot };
+                FlightSlots = new[] { UpSlot, DownSlot };
+                GiftSlots = new[] { GiftSlot };
+                UpHit = Up.AllChildren.OfType<ClickableWidget>().First();
+                DownHit = Down.AllChildren.OfType<ClickableWidget>().First();
                 gui.ControlsContainerWidget.Children.Add(Root);
             }
+
+            private CanvasWidget AddSlot(BevelledButtonWidget button)
+            {
+                var slot = new CanvasWidget { Size = new Vector2(76f), IsHitTestVisible = false };
+                slot.Children.Add(button);
+                Root.Children.Add(slot);
+                return slot;
+            }
+
+            private static BevelledButtonWidget MakeButton(string label) => new BevelledButtonWidget
+            {
+                Text = label, Size = new Vector2(76f, 56f), FontScale = .65f,
+                CenterColor = new Color(62, 44, 47), BevelColor = new Color(169, 132, 81)
+            };
         }
 
         private sealed class GiftSlot : InventorySlotWidget, IDragTargetWidget
