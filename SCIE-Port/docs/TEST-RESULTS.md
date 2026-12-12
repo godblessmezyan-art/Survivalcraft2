@@ -1,5 +1,12 @@
 # 测试结果
 
+## 2026-12-12 · 1.22.1 皇家喷泉
+
+- 构建源码对应本地提交 `8811dc28c866195ddfe5069e55c4fbc1eb22de08`。使用 .NET SDK 9.0.300、Microsoft net472 引用程序集 1.0.3，设置 `DOTNET_ROLL_FORWARD=Major` 以运行 net8 测试。执行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir <仓库绝对路径>/SCIE-Port/artifacts/fountain/release`，环境检查、完整回归、Release 构建和包校验通过。保留书典、五分类、书柜、钓鱼、双人雪橇和雪怪。
+- 固定 Windows 程序集下，建筑套件 150 种造型、1,200 个朝向状态通过，蓝图测试 4,053,141 项。原生地形夹具在负坐标与四区块交界验证单喷口、组合、拆分、额外邻接、盘心对齐与移除水面。近景样本 7,548 个水效顶点，远景 764 个。用最终 DLL 分别执行 `SCIEPort.Blueprints.Tests.exe <GameDir> <DLL> --blueprint <JSON>`，R15、R16、R17 完整宫殿各 24 组定向施工、取消、失败保护和撤销通过。
+- 在 Net_x25.01.17 的离屏渲染目标中以相同机位比较 1.22.0 和 1.22.1 的实际喷口网格、装饰水面和粒子绘制。测试庭院使用简化环境与原前庭尺寸，144 帧预览覆盖正视和俯视。未进入玩家存档。Android 7723 真机帧率、实际昼夜与联机表现待验证。[皇家喷泉](AZURE-PALACE-R15.md)
+- 两份统一包字节一致，296 个条目，14,689,526 字节，SHA-256 为 `9d6854f03de4c824697f33ebc1fdf905c4ff94f6e4b702c0b7d5dc18c3cf759f`。相比 1.22.0 仅更新 SCIEPort.dll 和 modinfo.json。已通过 `scripts/Publish-WildernessExplorerRelease.ps1 -Direct` 在云天幻境预发布，[公开包](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.22.1/netmod)目录、大小、完整下载和哈希回验通过。1.22.0 内置更新器在隔离目录发现、下载并安装 1.22.1，备份与[上一版](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.22.0/netmod)字节一致。
+
 ## 2026-12-12 · 1.22.0 雪怪
 
 - 构建提交 `2d5be160b4400574312d841561086b5451a1374c`。使用 .NET SDK 9.0.300 和 Microsoft net472 引用程序集 1.0.3，执行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir <仓库绝对路径>/SCIE-Port/artifacts/yeti/release`。完整构建、回归和安装包校验通过，书典、五分类、书柜、钓鱼和双座雪橇保留。
