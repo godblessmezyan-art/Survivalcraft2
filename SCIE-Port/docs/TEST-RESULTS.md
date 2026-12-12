@@ -1,5 +1,12 @@
 # 测试结果
 
+## 2026-12-12 · 1.21.3 雪橇取礼与驾驶
+
+- 构建提交 `a25b55465bff330cdf04342f217ffa004e046a3b`。使用 .NET SDK 9.0.300 和 Microsoft net472 引用程序集 1.0.3，执行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir <仓库绝对路径>/SCIE-Port/artifacts/sleigh-1.21.3/release`。固定目标环境检查、Release 编译、全量回归和包校验通过。
+- Windows 原生程序集夹具检查触屏输入在原生玩家动作之前被雪橇读取，公开 1.21.2 在此用例中失败。本版验证骑乘时操控加速与转向，使用原生车体碰撞推进到墙边并阻挡穿墙，停车阶段保留驶离后的位置，下车后停止接收驾驶输入。原生骑手同步包包含雪橇车体的位姿更新。
+- 原生夹具验证骑乘时可访问货箱，原有落地和飞行净空、取礼权限与容量、1,000 次奖池抽取均通过。Android 7723 的触屏点按、不同分辨率上的「取礼」按钮和真实联机会话中的驾驶与取礼待验证。
+- 统一安装包和版本副本均含 293 个条目、14,584,669 字节，SHA-256 为 `e14c051aa75d986bd3e9a941ac51622d1d557a1d85e63cb5990e1079a59c578e`。与公开 1.21.2 逐条核对，差异为统一 DLL 与版本元数据。云天幻境预发布目录、下载大小、SHA-256 和完整下载字节均已核对。公开 1.21.2 的内置更新器在 Windows 隔离目录发现、下载并安装 1.21.3，旧包备份与原件逐字节一致。[公开安装包](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.21.3/netmod)
+
 ## 2026-12-12 · 1.21.2 厨师与圣诞老人
 
 - 构建提交 `2864c3e7573bf65de24632d5b2b25519926d27fb`。使用 .NET SDK 9.0.300 和 Microsoft net472 引用程序集 1.0.3，执行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir <仓库绝对路径>/SCIE-Port/artifacts/chef-santa-1.21.2/release`。固定目标环境、Release 编译、全量回归和包校验通过。
