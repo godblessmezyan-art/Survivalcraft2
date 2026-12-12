@@ -2,7 +2,11 @@
 
 ## 2026-12-12 · 1.22.0 雪怪
 
-在固定的 Net_x25.01.17 Windows 程序集上运行 `Test-Environment.ps1`、Release 编译、`Test-WildlifeAssets.py`、`Test-Wildlife.ps1` 和生态规则测试。模型与原生数据库通过，野生动物夹具共 259 项，生态规则 11,136 项。单机与模拟主机接受雪山，客户端拒绝生成。原生追击测试验证未受击时选择玩家、无害模式、昼夜距离和双手出拳命中帧。[雪怪与实机验收范围](YETI.md)
+- 构建提交 `2d5be160b4400574312d841561086b5451a1374c`。使用 .NET SDK 9.0.300 和 Microsoft net472 引用程序集 1.0.3，执行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir <仓库绝对路径>/SCIE-Port/artifacts/yeti/release`。完整构建、回归和安装包校验通过，书典、五分类、书柜、钓鱼和双座雪橇保留。
+- 在固定的 Net_x25.01.17 Windows 程序集上运行 `Test-Environment.ps1`、Release 编译、`Test-WildlifeAssets.py`、`Test-Wildlife.ps1` 和生态规则测试。模型与原生数据库通过，野生动物夹具共 259 项，生态规则 11,136 项。单机与模拟主机接受雪山，客户端拒绝生成。原生追击测试验证未受击时选择玩家、无害模式、昼夜距离和双手出拳命中帧。[雪怪与实机验收范围](YETI.md)
+- 使用最终 DLL 和模组地形扩展，按内部种子 602131 分别抽查 5 片大陆雪山、5 片增强雪山，找到 587 和 553 个符合条件的地表坐标。原生 HumanModel 载入实际 DAE 后以每秒 60 帧驱动一秒，检测到两次命中时机。使用原生创造栏取景离屏绘制，891/DATA0、1、2 分别有 856、355、1,637 个可见像素。Android 7723 实际触控、自然刷新密度、坡面追击和真实联机待验证。
+- 统一包与版本副本均为 296 个条目、14,684,828 字节，SHA-256 为 `ec4a33e69724e42c581d80b9c13320ea2a922ff0d63f6426ad2b1301746a4812`。比公开 1.21.4 新增雪怪 XDB、模型和纹理，改动统一 DLL、版本元数据与资源来源记录，其余 290 个条目字节不变。
+- 首次上传超时，核实目录未更新后使用 `scripts/Publish-WildernessExplorerRelease.ps1 -Direct` 发布。云天幻境 1.22.0 预发布目录、大小、SHA-256 和公开完整下载字节均已核对。公开 1.21.4 内置更新器在 Windows 隔离目录发现、下载并安装 1.22.0，旧包备份与原件逐字节一致。[公开安装包](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.22.0/netmod)
 
 ## 2026-12-12 · 1.21.4 双人驯鹿雪橇
 
