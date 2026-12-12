@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using Engine;
-using Engine.Graphics;
 using Game;
 using SCIEPort.Features.Architecture;
 
@@ -12,18 +11,19 @@ namespace SCIEPort.Features.Home
         private readonly HashSet<Point3> fountainPoints = new HashSet<Point3>();
         private readonly Dictionary<Point3, FountainParticles> fountainEffects = new Dictionary<Point3, FountainParticles>();
 
-        private static bool IsFountain(int value)
-            => Terrain.ExtractContents(value) == AzureArchitecture.Botanical
-            && ArchitectureRules.Form(AzureArchitecture.Botanical, Terrain.ExtractData(value)) == AzureArchitecture.FountainNozzle;
+        private bool fountainsDirty;
+
+        private static bool IsFountain(int value) => FountainLayout.IsNozzle(value);
 
         private void FountainAdded(int value, int x, int y, int z)
         {
-            if (fountainPoints.Count < 512 && IsFountain(value)) fountainPoints.Add(new Point3(x, y, z));
+            if (fountainPoints.Count < 512 && IsFountain(value) && fountainPoints.Add(new Point3(x, y, z)))
+                fountainsDirty = true;
         }
 
         private void RemoveFountain(Point3 point)
         {
-            fountainPoints.Remove(point);
+            if (fountainPoints.Remove(point)) fountainsDirty = true;
             if (!fountainEffects.TryGetValue(point, out FountainParticles effect)) return;
             Project.FindSubsystem<SubsystemParticles>(false)?.RemoveParticleSystem(effect);
             fountainEffects.Remove(point);
@@ -56,16 +56,30 @@ namespace SCIEPort.Features.Home
 
         private void UpdateFountains()
         {
-            if (fountainEffects.Count >= FountainLimit || fountainEffects.Count == fountainPoints.Count) return;
+            if (!fountainsDirty) return;
             SubsystemParticles particles = Project.FindSubsystem<SubsystemParticles>(false);
             if (particles == null) return;
+            fountainsDirty = false;
+            Terrain terrain = SubsystemTerrain.Terrain;
+            // Release obsolete streams before applying the system limit. A
+            // completed square replaces its four individual streams with one.
             foreach (Point3 point in fountainPoints)
             {
+                if (!fountainEffects.TryGetValue(point, out FountainParticles effect)) continue;
+                int quarter = FountainLayout.Quarter(terrain, point.X, point.Y, point.Z);
+                if (effect.Joined ? quarter == 2 : quarter < 0) continue;
+                particles.RemoveParticleSystem(effect);
+                fountainEffects.Remove(point);
+            }
+            foreach (Point3 point in fountainPoints)
+            {
+                if (fountainEffects.Count >= FountainLimit) break;
                 if (fountainEffects.ContainsKey(point)) continue;
-                var effect = new FountainParticles(new Vector3(point.X + .5f, point.Y + .42f, point.Z + .5f));
+                int quarter = FountainLayout.Quarter(terrain, point.X, point.Y, point.Z);
+                if (quarter >= 0 && quarter != 2) continue;
+                var effect = new FountainParticles(terrain, point, quarter == 2);
                 particles.AddParticleSystem(effect);
                 fountainEffects.Add(point, effect);
-                if (fountainEffects.Count >= FountainLimit) break;
             }
         }
 
@@ -78,42 +92,6 @@ namespace SCIEPort.Features.Home
             }
             fountainEffects.Clear();
             fountainPoints.Clear();
-        }
-    }
-
-    internal sealed class FountainParticles : ParticleSystem<Particle>
-    {
-        internal const float Cycle = 1.6f;
-        private readonly Vector3 origin;
-        private float age;
-
-        internal FountainParticles(Vector3 origin) : base(24)
-        {
-            this.origin = origin;
-            Texture = ContentManager.Get<Texture2D>("Textures/StormhammerEffects");
-            TextureSlotsCount = 4;
-            foreach (Particle drop in Particles)
-            {
-                drop.IsActive = true;
-                drop.TextureSlot = 0;
-                drop.BillboardingMode = ParticleBillboardingMode.Camera;
-                drop.Size = new Vector2(.07f);
-                drop.Color = new Color(173, 226, 255, 205);
-            }
-        }
-
-        internal static Vector3 Offset(float t, float angle)
-            => new Vector3(MathUtils.Cos(angle) * .90f * t, 2f * t - 2.12f * t * t, MathUtils.Sin(angle) * .90f * t);
-
-        public override bool Simulate(float dt)
-        {
-            age = (age + MathUtils.Clamp(dt, 0f, .1f)) % Cycle;
-            for (int i = 0; i < Particles.Length; i++)
-            {
-                float t = (age + (i / 8) * (Cycle / 3f)) % Cycle;
-                Particles[i].Position = origin + Offset(t, 2f * MathUtils.PI * (i % 8) / 8f);
-            }
-            return false;
         }
     }
 }

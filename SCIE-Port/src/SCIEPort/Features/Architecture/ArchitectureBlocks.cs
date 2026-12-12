@@ -21,7 +21,7 @@ namespace SCIEPort.Features.Architecture
                 texture = new Texture2D(1, 1, 1, ColorFormat.Rgba8888);
                 texture.SetData(0, new byte[] { 255, 255, 255, 255 });
             }
-            if (BlockIndex == AzureArchitecture.Glass)
+            if (BlockIndex == AzureArchitecture.Glass || BlockIndex == AzureArchitecture.Botanical)
                 glazingTexture = AzureGlazingTexture.Create();
             for (int v = 0; v < ArchitectureRules.Variants(BlockIndex); v++)
             for (int state = 0; state < 8; state++)
@@ -67,6 +67,11 @@ namespace SCIEPort.Features.Architecture
         public override void GenerateTerrainVertices(BlockGeometryGenerator generator, TerrainGeometry geometry, int value, int x, int y, int z)
         {
             ArchitectureGeometry.Shape shape = Shape(value);
+            if (FountainLayout.IsNozzle(value))
+            {
+                int quarter = FountainLayout.Quarter(generator.Terrain, x, y, z);
+                if (quarter >= 0) shape = FountainLayout.Quarters[quarter];
+            }
             generator.GenerateShadedMeshVertices(this, x, y, z, shape.Opaque, Color.White, null, null, geometry.GetGeometry(texture).SubsetOpaque);
             if (shape.Glass.Vertices.Count > 0)
                 generator.GenerateMeshVertices(this, x, y, z, shape.Glass, Color.White, null,

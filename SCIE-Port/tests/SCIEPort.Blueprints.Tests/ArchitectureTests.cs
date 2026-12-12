@@ -16,10 +16,7 @@ internal static partial class BlueprintTests
 {
     private static void ArchitectureTests()
     {
-        var rising = FountainParticles.Offset(.3f, 0f);
-        var falling = FountainParticles.Offset(1.5f, 0f);
-        Check(rising.Y > 0 && falling.Y < -1.5f && falling.X > rising.X && falling.X < 1.5f,
-            "fountain droplets rise, spread and fall within the bounded basin");
+        CheckFountain();
         var previous = new Dictionary<int, Block>();
         int forms = 0, meshes = 0, maxTriangles = 0;
         var cells = new List<BlueprintCell>();
@@ -75,13 +72,14 @@ internal static partial class BlueprintTests
                                 var vertex = mesh.Vertices.Array[i];
                                 Check(!float.IsNaN(vertex.Position.X) && !float.IsInfinity(vertex.Position.Y) && vertex.Face <= 5, "finite vertex and native lighting face");
                                 Vector2 uv = vertex.TextureCoordinates;
-                                bool opacityUv = id == AzureArchitecture.Glass && ReferenceEquals(mesh,shape.Glass);
+                                bool opacityUv = (id == AzureArchitecture.Glass || id == AzureArchitecture.Botanical) && ReferenceEquals(mesh,shape.Glass);
                                 Check(opacityUv ? uv.X > 0 && uv.X < 1 && uv.Y == .5f : AzureArchitecture.Owns(id)
                                     ? uv.X >= 1.5f / 64 && uv.X <= 62.5f / 64 && uv.Y >= 1.5f / 16 && uv.Y <= 14.5f / 16
                                     : uv.X == .5f && uv.Y == .5f, "bounded architecture UV");
                             }
                         }
-                        Check(shape.Glass.Vertices.Count > 0 == ((id == 1016 && variant == 0) || id == AzureArchitecture.Glass), "glass goes only into transparent mesh");
+                        Check(shape.Glass.Vertices.Count > 0 == ((id == 1016 && variant == 0) || id == AzureArchitecture.Glass ||
+                            (id == AzureArchitecture.Botanical && variant == AzureArchitecture.FountainWater)), "only windows and pool surfaces have transparent meshes");
                         bool glow = false; foreach (var vertex in shape.Opaque.Vertices) glow |= vertex.IsEmissive;
                         Check(glow == (ArchitectureRules.Light(id, data) > 0), "emissive panels match native terrain light");
                         for (int turn = 0; turn < 4; turn++) foreach (bool mirrored in new[] { false, true })

@@ -58,7 +58,6 @@ namespace SCIEPort.Features.Home
         {
             UpdateFountains();
             UpdateSeats(dt);
-            UpdateFountains();
             if (CommonLib.WorkType == WorkType.Client) return;
             chandelierUsedThisFrame = false;
             for (int i = 0; i < 32 && added.Count > 0; i++)

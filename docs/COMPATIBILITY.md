@@ -1,5 +1,9 @@
 # 兼容性矩阵
 
+## 荒野探险家 1.22.1 · 皇家喷泉
+
+固定目标 Net_x25.01.17。875 的喷口与装饰水面沿用原有 DATA，未新增网络包、存档字段或流体。Windows 原生程序集的组合、拆分、渲染及 R15 至 R17 离线施工回归**已确认**。Android 7723 与真实联机**待验证**。[皇家喷泉](../SCIE-Port/docs/AZURE-PALACE-R15.md)
+
 ## 荒野探险家 1.22.0 · 雪怪
 
 固定目标 Net_x25.01.17。新增实体 SCIEPortYeti，继承原生 LandAnimal，使用 HumanModel 和 ChaseBehavior。891/DATA2 为雪怪生成器，原 DATA0、1 的归属不变。沿用原生实体同步和攻击动作，无新增网络包。Windows 原生程序集的模型导入、数据库合并、自然选址与主动追击 **已确认**。Android 7723 和真实联机 **待验证**。[雪怪](../SCIE-Port/docs/YETI.md)
