@@ -1,7 +1,7 @@
 #pragma warning disable CS1591
 using System.Collections.Generic;
-using System.Linq;
 using Engine;
+using Engine.Input;
 using Game;
 using Game.NetWork;
 using GameEntitySystem;
@@ -112,8 +112,8 @@ namespace SCIEPort.Features.Santa
             if (!prompts.TryGetValue(player.Entity, out GiftPrompt prompt) || !prompt.UpSlot.IsVisibleGlobal ||
                 DialogsManager.HasDialogs(player.GuiWidget) || !player.GameWidget.ActiveCamera.IsEntityControlEnabled)
                 return 0;
-            bool up = prompt.Up.IsEnabled && prompt.UpHit.IsPressed;
-            bool down = prompt.DownHit.IsPressed;
+            bool up = prompt.Up.IsEnabled && prompt.Up.IsHeld;
+            bool down = prompt.Down.IsHeld;
             return (up ? 1 : 0) - (down ? 1 : 0);
         }
 
@@ -127,10 +127,10 @@ namespace SCIEPort.Features.Santa
         private sealed class GiftPrompt
         {
             internal readonly CanvasWidget Root = new CanvasWidget { IsHitTestVisible = false };
-            internal readonly BevelledButtonWidget Gift = MakeButton("取礼"), Up = MakeButton("上升"), Down = MakeButton("下降");
+            internal readonly BevelledButtonWidget Gift = Style(new BevelledButtonWidget(), "取礼");
+            internal readonly LiftButton Up = Style(new LiftButton(), "上升"), Down = Style(new LiftButton(), "下降");
             internal readonly CanvasWidget GiftSlot, UpSlot, DownSlot;
             internal readonly CanvasWidget[] AllSlots, FlightSlots, GiftSlots;
-            internal readonly ClickableWidget UpHit, DownHit;
 
             internal GiftPrompt(ComponentGui gui)
             {
@@ -140,8 +140,6 @@ namespace SCIEPort.Features.Santa
                 AllSlots = new[] { UpSlot, DownSlot, GiftSlot };
                 FlightSlots = new[] { UpSlot, DownSlot };
                 GiftSlots = new[] { GiftSlot };
-                UpHit = Up.AllChildren.OfType<ClickableWidget>().First();
-                DownHit = Down.AllChildren.OfType<ClickableWidget>().First();
                 gui.ControlsContainerWidget.Children.Add(Root);
             }
 
@@ -153,11 +151,48 @@ namespace SCIEPort.Features.Santa
                 return slot;
             }
 
-            private static BevelledButtonWidget MakeButton(string label) => new BevelledButtonWidget
+            private static T Style<T>(T button, string label) where T : BevelledButtonWidget
             {
-                Text = label, Size = new Vector2(76f, 56f), FontScale = .65f,
-                CenterColor = new Color(62, 44, 47), BevelColor = new Color(169, 132, 81)
-            };
+                button.Text = label;
+                button.Size = new Vector2(76f, 56f);
+                button.FontScale = .65f;
+                button.CenterColor = new Color(62, 44, 47);
+                button.BevelColor = new Color(169, 132, 81);
+                return button;
+            }
+        }
+
+        // The vanilla click target shares a single Press with other touch controls.
+        // Track the finger that started on each lift button so steering can stay held.
+        private sealed class LiftButton : BevelledButtonWidget
+        {
+            private int? touchId;
+            internal bool IsHeld => touchId.HasValue || (Input.TouchLocations.Count == 0 && m_clickableWidget.IsPressed);
+
+            public override void Update()
+            {
+                base.Update();
+                if (!IsEnabledGlobal || !IsVisibleGlobal)
+                {
+                    touchId = null;
+                    return;
+                }
+                foreach (TouchLocation touch in Input.TouchLocations)
+                {
+                    if (touch.State == TouchLocationState.Released ||
+                        (touchId.HasValue ? touchId != touch.Id : touch.State != TouchLocationState.Pressed) ||
+                        HitTestGlobal(touch.Position) != m_clickableWidget) continue;
+                    touchId = touch.Id;
+                    return;
+                }
+                touchId = null;
+            }
+
+            public override void UpdateCeases()
+            {
+                touchId = null;
+                base.UpdateCeases();
+            }
         }
 
         private sealed class GiftSlot : InventorySlotWidget, IDragTargetWidget
