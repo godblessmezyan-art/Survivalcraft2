@@ -1,5 +1,13 @@
 # 测试结果
 
+## 2026-12-12 · 1.22.2 施工、家居、地形和书典
+
+- 本地 main 构建源码对应 `4afeb7ef4ecb1cfbae7ff3f7e0510b7df51dc986`。[命令、目标程序集和项目复测](../../docs/PROJECT-REPAIR-2026-12-12.md)。Windows Net_x25.01.17 的完整 Build-NetMod.ps1 及统一包检查已确认。天工绘卷追加运行世界队列用例后共 4059699 项检查。书典离线 627 项，目标程序集 35871 项。
+- 固定包和版本副本均有 296 个条目、14694059 字节，SHA-256 为 `d2d96985d463f95c38553904aa8e7f5b460e22939bf7dfae318c2ef71c77112b`。与公开 1.22.1 逐条比较，仅 SCIEPort.dll、modinfo.json 的内容改变。内置书典资源和运行类型校验通过。
+- 使用 `scripts/Publish-WildernessExplorerRelease.ps1 -Direct` 发布到[云天幻境模组更新](https://wxhappylife.top/digital-study/index.html#mod-updates)。[公开目录](https://wxhappylife.top/digital-study/api/game-mods/v1/releases?packageName=SCIEPort)列出 SCIEPort 1.22.2，预发布为 true。[完整下载](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.22.2/netmod)的大小、SHA-256 和逐字节比较通过。
+- 使用校验过的[公开 1.22.1](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.22.1/netmod)中的 SCIEPort.dll 执行 FindCloudAssets。公开目录返回唯一升级目标 1.22.2，下载路径与版本一致。用该旧版的 Install 在临时 NetMods 目录安装回读文件，安装结果和 SCIEPort.previous 分别与新旧包哈希一致。
+- Android 7723、触屏、GPU 和真实联机房间待验证。未改动玩家安装或存档。源码和本次记录仅提交到本地 main。
+
 ## 2026-12-12 · 1.22.1 皇家喷泉
 
 - 构建源码对应本地提交 `8811dc28c866195ddfe5069e55c4fbc1eb22de08`。使用 .NET SDK 9.0.300、Microsoft net472 引用程序集 1.0.3，设置 `DOTNET_ROLL_FORWARD=Major` 以运行 net8 测试。执行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir <仓库绝对路径>/SCIE-Port/artifacts/fountain/release`，环境检查、完整回归、Release 构建和包校验通过。保留书典、五分类、书柜、钓鱼、双人雪橇和雪怪。

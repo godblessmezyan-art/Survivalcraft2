@@ -53,7 +53,7 @@ dotnet test SurvivalcraftRuins-Port/tests/SurvivalcraftRuins.Tests -c Release --
 ./scripts/Test-ProjectVersions.ps1 -WildernessArtifacts SCIE-Port/artifacts/project-repair-1.22.2 -VerifyPackages
 ```
 
-建筑助手离线 3443 项、目标 2043 项检查通过。天工绘卷使用最终 DLL 追加运行世界队列回归，合计 4059699 项检查通过。书典离线 627 项和目标程序集检查通过。检查次数包括逐格断言。遗迹 xUnit 通过 89/89。
+建筑助手离线 3443 项、目标 2043 项检查通过。天工绘卷使用最终 DLL 追加运行世界队列回归，合计 4059699 项检查通过。书典离线 627 项、目标程序集 35871 项检查通过。检查次数包括逐格断言。遗迹 xUnit 通过 89/89。
 
 | 安装包 | 字节 | SHA-256 |
 | --- | ---: | --- |
@@ -62,3 +62,5 @@ dotnet test SurvivalcraftRuins-Port/tests/SurvivalcraftRuins.Tests -c Release --
 | SurvivalcraftRuins 1.0.3 | 337613 | `ea0a4bfa11431ec3a25acd6533092f6197847f8af91a539fcd388b2d8c8b8c05` |
 
 性能测量来自 Windows 隔离样本，分配量取当前线程累计值。未启动玩家主存档。Android 7723、触屏、真实房间内的主机和普通客户端同步、实机渲染帧耗时均待验证。独立工程的 GitHub Release 等待构建提交可从远端访问。
+
+构建对应本地提交 `4afeb7ef4ecb1cfbae7ff3f7e0510b7df51dc986`。荒野探险家已在云天幻境预发布。[公开下载与旧版更新器验证](../SCIE-Port/docs/TEST-RESULTS.md)。
