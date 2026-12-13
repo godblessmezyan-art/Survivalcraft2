@@ -1,5 +1,10 @@
 # 测试结果
 
+## 2026-12-13 · 1.22.4 自然体态重建
+
+- 本地 main 构建提交 1787685。沿用下方 1.22.3 的 Windows PowerShell Build-NetMod.ps1 命令和目标程序集，Release 与内置测试通过。鸡 984、兔子 920、狐狸 976 个三角面，保留原生骨架。眼眶对称测试发现截面收窄引起的偏移，修正后共 21206 个三角面检查通过。方块、DATA 和蓝图不变。
+- 按用户要求直接用 Publish-WildernessExplorerRelease.ps1 -Direct [预发布](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.22.4/netmod)，14730272 字节，SHA-256 `62a6c0208f2f0f1028e3fc4f8ec4908c4d27e5f5b917a26f24798cf79b02e1ca`，发布脚本的目录及完整下载校验通过。未另跑上一版更新器。Android 7723 和真实联机待验证。
+
 ## 2026-12-13 · 1.22.3 鸡、兔子与狐狸
 
 - 构建提交 968eecda82417508e5b1a718c8efbd138df3ba03。Blender 5.1.1 生成模型与[预览](../design/wildlife/faces.png)。Test-WildlifeAssets.py 共检查 20644 个三角面及眼眶边界。Windows Net_x25.01.17 原生导入鸡 7 骨骼 728 面、兔 6 骨骼 760 面、狐狸 6 骨骼 830 面。蓝图材料和 DATA 不变。
