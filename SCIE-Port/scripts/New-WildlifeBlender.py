@@ -48,7 +48,8 @@ def shape(species,bone,name,verts,faces,color):
     for poly in mesh.polygons:
         # Every closed surface gets an explicit UV island inside its padded swatch.
         for j,li in enumerate(poly.loop_indices):
-            uv.data[li].uv=((color+(0.30 if j%2 else .70))/16, .30 if j<2 else .70)
+            swatch=color[poly.index] if isinstance(color,list) else color
+            uv.data[li].uv=((swatch+(0.30 if j%2 else .70))/16, .30 if j<2 else .70)
     obj=bpy.data.objects.new('GEO-'+species+'-'+bone+'-'+name,mesh)
     scene.collection.objects.link(obj)
     obj.parent=bpy.data.objects['ARM-'+species+'-'+bone]
@@ -92,10 +93,43 @@ def ear(s,n,x,y,z,w,h,m):
     shape(s,'Head',n+'Inner',[(x-w*.55,y+.035,z-.047),(x+w*.55,y+.035,z-.047),
                            (x,y+h*.77,z-.005)],[(0,1,2)],6)
 
-def eyes(s,y,z,width,size):
-    for side in [-1,1]:
-        ell(s,'Head','Eye'+str(side),(side*width,y,z),(size,size,size*.65),2,8,3)
-        ell(s,'Head','EyeLight'+str(side),(side*width-size*.2,y+size*.3,z-size*.55),(size*.28,)*3,14,4,3)
+def face(s,center,radii,fur,chin,angle,width,height,tilt):
+    # Continuous skull. Two flat temple facets contain recessed eyes and a narrow lid.
+    vs=[]; fs=[]; colors=[]
+    def add(indices,m):
+        fs.append(indices); colors.append(m)
+    angles=[0,angle-26,angle+26,115,150,180,210,245,360-angle-26,360-angle+26]
+    for y,scale in [(-.93,.47),(-.34,1),(.49,1),(.89,.65)]:
+        for a in map(math.radians,angles):
+            vs.append(Vector((scale*math.sin(a),y,-scale*math.cos(a))))
+    add(tuple(range(10)),chin)
+    add(tuple(range(30,40)),fur)
+    for j in range(3):
+        for k in range(10):
+            a=j*10+k; b=j*10+(k+1)%10
+            quad=(a,b,b+10,a+10)
+            if j!=1 or k not in (1,8):
+                add(quad,chin if j==0 and k in (0,1,8,9) else fur)
+                continue
+            mid=(vs[a]+vs[b+10])*.5
+            tangent=(vs[b]-vs[a]).normalized()
+            inward=Vector((-mid.x,0,-mid.z)).normalized()
+            start=len(vs)
+            for scale,depth in [(1.22,0),(1,.033)]:
+                for i in range(8):
+                    u=math.cos(math.radians(202.5+45*i))
+                    v=math.sin(math.radians(202.5+45*i))
+                    dy=v*height+u*tilt*(1 if k==1 else -1)
+                    vs.append(mid+tangent*(scale*u*width)+Vector((0,scale*dy,0))+depth*inward)
+            for i,q in enumerate(quad):
+                v=start+2*i
+                add((q,v,v+1),fur)
+                add((q,quad[(i+1)%4],start+(2*i+2)%8,v+1),fur)
+            for i in range(8):
+                v=start+i; w=start+(i+1)%8
+                add((v,w,w+8,v+8),3 if i in (4,5,6) else fur)
+            add(tuple(range(start+8,start+16)),2)
+    shape(s,'Head','FacetedSkull',[Vector(center)+Vector(radii)*v for v in vs],fs,colors)
 
 def fox():
     s='Fox'
@@ -103,16 +137,15 @@ def fox():
     ell(s,'Body','Chest',(0,.57,-.31),(.24,.27,.25),1)
     sweep(s,'Body','Brush',[(0,.53,.43),(0,.50,.74),(0,.36,1.03),(0,.27,1.28)],[.13,.21,.18,.075],0,8)
     sweep(s,'Body','WhiteTailTip',[(0,.29,1.20),(0,.26,1.40),(0,.29,1.49)],[.12,.085,.012],1,8)
-    ell(s,'Head','Skull',(0,.73,-.59),(.215,.195,.24),0)
+    face(s,(0,.735,-.59),(.212,.19,.24),0,1,41,.19,.092,.052)
     sweep(s,'Head','TaperedMuzzle',[(0,.67,-.66),(0,.64,-.85),(0,.65,-1.01)],[.16,.11,.043],1)
     ell(s,'Head','Nose',(0,.65,-1.015),(.055,.043,.035),2)
-    eyes(s,.77,-.77,.16,.031)
     for side in [-1,1]:
         ear(s,'Ear'+str(side),side*.14,.84,-.56,.10,.25,3)
-        ell(s,'Head','Cheek'+str(side),(side*.16,.66,-.65),(.105,.08,.16),1,6,3)
+        sweep(s,'Head','Ruff'+str(side),[(side*.09,.664,-.78),(side*.166,.643,-.651),(side*.254,.687,-.516)],[.054,.092,.009],1)
     for i in range(1,5):
         p=pivot(s,'Leg'+str(i)); x,y,z=p
-        ell(s,'Leg'+str(i),'Upper', (x,.32,z),(.075,.20,.10),0,6,3)
+        sweep(s,'Leg'+str(i),'Upper',[(x*.75,.54,z*.92),(x*.94,.394,z),(x,.219,z)],[.078,.105,.057],0,7)
         sweep(s,'Leg'+str(i),'Stocking',[(x,.23,z),(x,.07,z-.025)],[.056,.04],3)
         ell(s,'Leg'+str(i),'Paw',(x,.055,z-.055),(.068,.05,.11),2,6,3)
 
@@ -121,31 +154,31 @@ def rabbit():
     ell(s,'Body','Rump',(0,.36,.17),(.235,.28,.33),4)
     ell(s,'Body','Chest',(0,.38,-.18),(.18,.23,.27),5)
     ell(s,'Body','CottonTail',(0,.42,.48),(.115,.12,.105),7,8,3)
-    ell(s,'Head','Skull',(0,.57,-.39),(.18,.18,.205),5)
+    face(s,(0,.577,-.393),(.18,.174,.196),5,7,55,.15,.17,.012)
     ell(s,'Head','Muzzle',(0,.49,-.54),(.115,.085,.12),7,6,3)
     ell(s,'Head','Nose',(0,.51,-.65),(.027,.023,.02),6,4,3)
-    eyes(s,.61,-.52,.15,.035)
     for side in [-1,1]:
-        ell(s,'Head','LongEar'+str(side),(side*.095,.89,-.36),(.065,.32,.055),4,6,4)
-        ell(s,'Head','PinkEar'+str(side),(side*.095,.89,-.402),(.037,.25,.015),6,6,3)
+        sweep(s,'Head','LongEar'+str(side),[(side*.065,.69,-.37),(side*.12,.99,-.31),(side*.147,1.15,-.27),(side*.15,1.195,-.26)],[.045,.069,.046,.012],4,8)
+        sweep(s,'Head','PinkEar'+str(side),[(side*.08,.773,-.404),(side*.12,.99,-.359),(side*.145,1.153,-.31)],[.014,.039,.009],6)
     for i in range(1,5):
         b='Leg'+str(i); x,y,z=pivot(s,b)
-        ell(s,b,'Haunch' if i>2 else 'Foreleg',(x,.22,z),(.115 if i>2 else .045,.18,.15 if i>2 else .055),4,6,3)
+        if i>2: ell(s,b,'Haunch',(x,.245,z),(.132,.215,.174),4,8,4)
+        else: sweep(s,b,'Foreleg',[(x*.64,.39,z+.032),(x*.84,.253,z),(x,.065,z)],[.075,.057,.036],5,7)
         ell(s,b,'LongFoot',(x,.045,z-.09),(.09 if i>2 else .05,.045,.20 if i>2 else .09),5,6,3)
 
 def chicken():
     s='Chicken'
     ell(s,'Body','PearBody',(0,.38,.04),(.215,.25,.29),7)
     ell(s,'Neck','RaisedNeck',(0,.55,-.18),(.105,.18,.105),7)
-    ell(s,'Head','Head',(0,.69,-.26),(.115,.125,.12),7)
-    sweep(s,'Head','Beak',[(0,.665,-.34),(0,.65,-.46)],[.064,.005],9,4)
-    eyes(s,.71,-.325,.098,.023)
-    for i in range(3): ell(s,'Head','Comb'+str(i),(0,.80,-.32+i*.065),(.028,.065,.045),8,6,3)
+    face(s,(0,.69,-.26),(.114,.116,.121),7,7,62,.137,.138,0)
+    sweep(s,'Head','Beak',[(0,.666,-.348),(0,.667,-.405),(0,.636,-.465)],[.057,.044,.005],9,6)
+    for i,h in enumerate([.052,.083,.064]):
+        ell(s,'Head','Comb'+str(i),(0,.798,-.32+i*.061),(.024,h,.048),8,6,3)
     ell(s,'Head','Wattle',(0,.58,-.32),(.037,.062,.025),8,6,3)
     for side in [-1,1]:
         b='Wing1' if side<0 else 'Wing2'
-        ell(s,b,'FoldedWing',(side*.185,.40,.055),(.055,.14,.205),5,6,4)
-        for k in range(3): sweep(s,'Body','TailFeather'+str(side)+str(k),[(side*.035,.47,.23),(side*(.055+k*.02),.65+k*.025,.45)],[.05,.025],3,4)
+        ell(s,b,'FoldedWing',(side*.185,.40,.055),(.069,.155,.222),5,8,4)
+        for k in range(3): sweep(s,'Body','TailFeather'+str(side)+str(k),[(side*.035,.47,.215),(side*(.05+k*.028),.60-k*.026,.36),(side*(.045+k*.035),.748-k*.076,.43+k*.045)],[.056,.064,.014],3 if k==0 else 12,5)
     for i in [1,2]:
         x,y,z=pivot(s,'Leg'+str(i))
         sweep(s,'Leg'+str(i),'Shank',[(x,.24,.005),(x,.055,-.015)],[.025,.018],9)
@@ -269,3 +302,31 @@ def render(view='overview'):
     cam.location=pos; cam.rotation_euler=(Vector(target)-cam.location).to_track_quat('-Z','Y').to_euler()
     scene.render.filepath=str(OUT/(view+'.png')); bpy.ops.render.render(write_still=True)
     return {'path':scene.render.filepath}
+
+def portraits():
+    scene=bpy.data.scenes[SCENE]
+    cam=scene.camera
+    scene.cycles.samples=12
+    scene.render.resolution_x=1320
+    scene.render.resolution_y=560
+    for i,(s,scale,z) in enumerate([('Chicken',1.38,.03),('Rabbit',1,.04),('Fox',.99,.02)]):
+        obj=bpy.data.objects['ARM-'+s+'-Body']
+        obj.location=(3.74-i*1.25,0,z)
+        obj.scale=(scale,)*3
+        obj.rotation_euler.z=.52
+    bpy.data.objects['ARM-Cat-Body'].hide_render=True
+    for obj in scene.objects:
+        if obj.name.startswith('GEO-Cat'): obj.hide_render=True
+    cam.data.ortho_scale=3.99
+    cam.location=(2.5,8,2.35)
+    cam.rotation_euler=(Vector((2.5,0,.62))-cam.location).to_track_quat('-Z','Y').to_euler()
+    scene.render.filepath=str(OUT/'faces.png')
+    bpy.ops.render.render(write_still=True)
+
+if __name__=='__main__':
+    build()
+    print(export())
+    scene=bpy.data.scenes[SCENE]
+    scene.cycles.samples=6
+    for view in ('overview','side','back'): render(view)
+    portraits()

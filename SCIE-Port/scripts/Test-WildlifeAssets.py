@@ -18,6 +18,16 @@ for name in ['Fox','Rabbit','Chicken','Cat','SandScorpion','FiddlerCrab','Mossba
         assert all(0<=v<=1 for v in tex)
         indices=[int(x) for x in tri.find('c:p',ns).text.split()]
         assert len(indices)==int(tri.get('count'))*9
+        if name in ('Fox','Rabbit','Chicken') and vertices.startswith(name+'_Head'):
+            # The dark eye polygons share their whole boundary with the eyelids.
+            dark=set(); skin=set()
+            for j in range(0,len(indices),3):
+                x=indices[j]*3
+                color=int(tex[indices[j+2]*2]*16)
+                assert color!=14, 'detached white glint'
+                (dark if color==2 else skin).add(tuple(pos[x:x+3]))
+            rim=dark & skin
+            assert len(rim)==16 and all((-x,y,z) in rim for x,y,z in rim), name
         for offset in range(0,len(indices),9):
             p=[pos[indices[offset+j]*3:indices[offset+j]*3+3] for j in [0,3,6]]
             u=[p[1][k]-p[0][k] for k in range(3)];v=[p[2][k]-p[0][k] for k in range(3)]
