@@ -1,5 +1,11 @@
 # 测试结果
 
+## 2026-12-13 · 1.22.3 鸡、兔子与狐狸
+
+- 构建提交 968eecda82417508e5b1a718c8efbd138df3ba03。Blender 5.1.1 生成模型与[预览](../design/wildlife/faces.png)。Test-WildlifeAssets.py 共检查 20644 个三角面及眼眶边界。Windows Net_x25.01.17 原生导入鸡 7 骨骼 728 面、兔 6 骨骼 760 面、狐狸 6 骨骼 830 面。蓝图材料和 DATA 不变。
+- PowerShell 7 的钓鱼 CodeDOM 校验不支持，改用 Windows PowerShell 运行 `powershell -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17`，SDK 9.0.300、FrameworkPathOverride 指向 NuGet net472 1.0.3，环境、Release、书典与包校验通过。296 个条目中仅三件 DAE、SCIEPort.dll、modinfo.json 与公开 1.22.2 不同。
+- Publish-WildernessExplorerRelease.ps1 -Direct 已[预发布](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.22.3/netmod)。目录和完整回下载哈希核对通过，14711816 字节，SHA-256 `0fdb37ba58b6fae48d2c8997e71af9890cdb0297ac029c8e106c9391b0d91e0e`。公开 1.22.2 的 FindCloudAssets 返回唯一升级目标 1.22.3。Android 7723 和真实联机待验证。
+
 ## 2026-12-12 · 1.22.2 施工、家居、地形和书典
 
 - 本地 main 构建源码对应 `4afeb7ef4ecb1cfbae7ff3f7e0510b7df51dc986`。[命令、目标程序集和项目复测](../../docs/PROJECT-REPAIR-2026-12-12.md)。Windows Net_x25.01.17 的完整 Build-NetMod.ps1 及统一包检查已确认。天工绘卷追加运行世界队列用例后共 4059699 项检查。书典离线 627 项，目标程序集 35871 项。
