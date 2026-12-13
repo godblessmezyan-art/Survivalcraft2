@@ -1,18 +1,18 @@
 {
   "Fox": {
-    "triangles": 830,
+    "triangles": 976,
     "bones": 6,
-    "sha256": "78608f1e86b4977b16907a2e19fbe87fd8dbf947967c66cfa8f01d55956841a0"
+    "sha256": "d53a769d07165a297889dc71933c68b0782b16262892a787821f69dbfbf94d00"
   },
   "Rabbit": {
-    "triangles": 760,
+    "triangles": 920,
     "bones": 6,
-    "sha256": "a72e2f3500234fe84468522b948c425e7838e93bb2eddc4065dbb8c9796b24cd"
+    "sha256": "d652036617654cc14ccd7acf557e5070d2f105cfd290d21a786c467fb62e8388"
   },
   "Chicken": {
-    "triangles": 728,
+    "triangles": 984,
     "bones": 7,
-    "sha256": "3e7e05402b90ead1812ff0e20a4892e1b3b273356a98141cf3a85fd2ca1f6ae9"
+    "sha256": "7ef2710f3f593e5b4eed0c9d1f8a148bcc8773e9ebc2cf8d3d6d81a08464a8ac"
   },
   "Cat": {
     "triangles": 722,

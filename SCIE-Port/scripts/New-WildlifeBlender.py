@@ -99,23 +99,23 @@ def face(s,center,radii,fur,chin,angle,width,height,tilt):
     def add(indices,m):
         fs.append(indices); colors.append(m)
     angles=[0,angle-26,angle+26,115,150,180,210,245,360-angle-26,360-angle+26]
-    for y,scale in [(-.93,.47),(-.34,1),(.49,1),(.89,.65)]:
+    for y,scale in [(-.95,.45),(-.305,1),(.36,.969),(.819,.671),(.994,.28)]:
         for a in map(math.radians,angles):
-            vs.append(Vector((scale*math.sin(a),y,-scale*math.cos(a))))
+            vs.append(Vector((scale*math.sin(a),y,-scale*math.cos(a)+y*.17)))
     add(tuple(range(10)),chin)
-    add(tuple(range(30,40)),fur)
-    for j in range(3):
+    add(tuple(range(40,50)),fur)
+    for j in range(4):
         for k in range(10):
             a=j*10+k; b=j*10+(k+1)%10
             quad=(a,b,b+10,a+10)
             if j!=1 or k not in (1,8):
                 add(quad,chin if j==0 and k in (0,1,8,9) else fur)
                 continue
-            mid=(vs[a]+vs[b+10])*.5
+            mid=(vs[a]+vs[b])*.199+(vs[a+10]+vs[b+10])*.301
             tangent=(vs[b]-vs[a]).normalized()
             inward=Vector((-mid.x,0,-mid.z)).normalized()
             start=len(vs)
-            for scale,depth in [(1.22,0),(1,.033)]:
+            for scale,depth in [(1.13,0),(1,.013)]:
                 for i in range(8):
                     u=math.cos(math.radians(202.5+45*i))
                     v=math.sin(math.radians(202.5+45*i))
@@ -127,62 +127,82 @@ def face(s,center,radii,fur,chin,angle,width,height,tilt):
                 add((q,quad[(i+1)%4],start+(2*i+2)%8,v+1),fur)
             for i in range(8):
                 v=start+i; w=start+(i+1)%8
-                add((v,w,w+8,v+8),3 if i in (4,5,6) else fur)
+                add((v,w,w+8,v+8),3 if i in (4,5,6) else 12 if s=="Fox" else fur)
             add(tuple(range(start+8,start+16)),2)
     shape(s,'Head','FacetedSkull',[Vector(center)+Vector(radii)*v for v in vs],fs,colors)
 
+def contour(s,b,n,rows,m,vertical=False,count=8):
+    """Loft elliptical cross sections along the spine or up a limb."""
+    vs=[]; fs=[]; colors=[]
+    for x,y,z,w,h in rows:
+        for k in range(count):
+            a=math.tau*k/count
+            dx=w*math.sin(a); dy=h*math.cos(a)
+            vs.append((x+dx,y,z-dy) if vertical else (x+dx,y+dy,z))
+    for i in range(len(rows)-1):
+        for k in range(count):
+            a=i*count+k; d=i*count+(k+1)%count
+            fs.append((a,d,d+count,a+count))
+            colors.append(m(i,k) if callable(m) else m)
+    fs.extend([tuple(range(count)),tuple(range(len(vs)-count,len(vs)))])
+    colors.extend([colors[0],colors[-1]])
+    shape(s,b,n,vs,fs,colors)
+
 def fox():
     s='Fox'
-    ell(s,'Body','Torso',(0,.52,.03),(.26,.25,.57),0)
-    ell(s,'Body','Chest',(0,.57,-.31),(.24,.27,.25),1)
-    sweep(s,'Body','Brush',[(0,.53,.43),(0,.50,.74),(0,.36,1.03),(0,.27,1.28)],[.13,.21,.18,.075],0,8)
-    sweep(s,'Body','WhiteTailTip',[(0,.29,1.20),(0,.26,1.40),(0,.29,1.49)],[.12,.085,.012],1,8)
-    face(s,(0,.735,-.59),(.212,.19,.24),0,1,41,.19,.092,.052)
-    sweep(s,'Head','TaperedMuzzle',[(0,.67,-.66),(0,.64,-.85),(0,.65,-1.01)],[.16,.11,.043],1)
-    ell(s,'Head','Nose',(0,.65,-1.015),(.055,.043,.035),2)
-    for side in [-1,1]:
-        ear(s,'Ear'+str(side),side*.14,.84,-.56,.10,.25,3)
-        sweep(s,'Head','Ruff'+str(side),[(side*.09,.664,-.78),(side*.166,.643,-.651),(side*.254,.687,-.516)],[.054,.092,.009],1)
+    contour(s,'Body','Mantle',[(0,.66,-.56,.12,.14),(0,.566,-.395,.221,.283),(0,.525,-.18,.245,.246),(0,.544,.135,.199,.193),(0,.531,.362,.232,.229),(0,.525,.515,.15,.155)],lambda i,k: 1 if i<2 and k in (4,5) else 0,False,10)
+    contour(s,'Body','Bib',[(0,.265,-.392,.024,.02),(0,.418,-.436,.166,.109),(0,.605,-.47,.187,.137),(0,.719,-.478,.141,.119)],1,True,6)
+    contour(s,'Body','Plume',[(0,.537,.412,.124,.12),(.044,.484,.72,.172,.18),(.132,.35,.973,.208,.222),(.224,.295,1.20,.153,.167),(.31,.329,1.395,.098,.098),(.408,.406,1.522,.009,.012)],lambda i,k:1 if i>=3 else 0,False,7)
+    face(s,(0,.763,-.597),(.218,.182,.228),0,1,39,.171,.119,.017)
+    contour(s,'Head','Snout',[(0,.671,-.99,.041,.031),(0,.672,-.919,.081,.064),(0,.686,-.792,.112,.085),(0,.697,-.678,.159,.125)],lambda i,k:0 if k in (0,7) else 1)
+    ell(s,'Head','Nose',(0,.688,-.986),(.052,.038,.039),2,7,3)
+    for d in (-1,1):
+        contour(s,'Head','Ear',[(d*.118,.835,-.548,.105,.075),(d*.15,.945,-.525,.076,.05),(d*.182,1.084,-.498,.012,.012)],lambda i,k:3 if k in (2,3,4) else 0,True,6)
+        contour(s,'Head','EarTuft',[(d*.125,.888,-.61,.053,.009),(d*.164,1.03,-.546,.007,.008)],1,True,5)
+        contour(s,'Head','WhiskerPad',[(d*.083,.672,-.866,.037,.029),(d*.128,.66,-.725,.069,.068),(d*.16,.665,-.597,.073,.077),(d*.227,.693,-.487,.009,.015)],1,False,6)
     for i in range(1,5):
-        p=pivot(s,'Leg'+str(i)); x,y,z=p
-        sweep(s,'Leg'+str(i),'Upper',[(x*.75,.54,z*.92),(x*.94,.394,z),(x,.219,z)],[.078,.105,.057],0,7)
-        sweep(s,'Leg'+str(i),'Stocking',[(x,.23,z),(x,.07,z-.025)],[.056,.04],3)
-        ell(s,'Leg'+str(i),'Paw',(x,.055,z-.055),(.068,.05,.11),2,6,3)
+        b='Leg'+str(i); x,_,z=pivot(s,b)
+        hind=i>2
+        contour(s,b,'Leg',[(x*.82,.053,z,.04,.047),(x*.85,.185,z+.061 if hind else z+.016,.039,.045),(x*.83,.265,z+.05 if hind else z+.026,.052,.059),(x*.77,.376,z-.032 if hind else z,.091,.121 if hind else .088),(x*.64,.558,z,.11,.155 if hind else .1),(x*.59,.649,z,.071,.08)],lambda j,k:3 if j<2 else 0,True,5)
+        ell(s,b,'Paw',(x*.82,.045,z-.044),(.061,.046,.096),3,5,3)
 
 def rabbit():
     s='Rabbit'
-    ell(s,'Body','Rump',(0,.36,.17),(.235,.28,.33),4)
-    ell(s,'Body','Chest',(0,.38,-.18),(.18,.23,.27),5)
-    ell(s,'Body','CottonTail',(0,.42,.48),(.115,.12,.105),7,8,3)
-    face(s,(0,.577,-.393),(.18,.174,.196),5,7,55,.15,.17,.012)
-    ell(s,'Head','Muzzle',(0,.49,-.54),(.115,.085,.12),7,6,3)
-    ell(s,'Head','Nose',(0,.51,-.65),(.027,.023,.02),6,4,3)
-    for side in [-1,1]:
-        sweep(s,'Head','LongEar'+str(side),[(side*.065,.69,-.37),(side*.12,.99,-.31),(side*.147,1.15,-.27),(side*.15,1.195,-.26)],[.045,.069,.046,.012],4,8)
-        sweep(s,'Head','PinkEar'+str(side),[(side*.08,.773,-.404),(side*.12,.99,-.359),(side*.145,1.153,-.31)],[.014,.039,.009],6)
+    contour(s,'Body','Coat',[(0,.409,-.372,.124,.146),(0,.372,-.247,.191,.212),(0,.343,-.062,.211,.227),(0,.357,.156,.263,.296),(0,.349,.34,.223,.248),(0,.353,.449,.133,.128)],lambda i,k:7 if k in (4,5) else (5 if i<2 else 4),False,10)
+    ell(s,'Body','Cotton',(0,.434,.478),(.112,.112,.11),7,8,4)
+    face(s,(0,.555,-.411),(.193,.181,.211),5,7,52,.147,.155,.016)
+    for d in (-1,1):
+        ell(s,'Head','Cheek',(d*.05,.481,-.553),(.078,.064,.09),7,8,4)
+        contour(s,'Head','Ear',[(d*.064,.663,-.378,.048,.042),(d*.099,.789,-.322,.062,.043),(d*.147,1.005,-.236,.073,.046),(d*.166,1.108,-.19,.051,.033),(d*.172,1.146,-.166,.013,.011)],lambda i,k:6 if k in (0,7) and i in (1,2) else 4,True)
+    ell(s,'Head','Nose',(0,.51,-.634),(.029,.021,.016),6,5,3)
     for i in range(1,5):
-        b='Leg'+str(i); x,y,z=pivot(s,b)
-        if i>2: ell(s,b,'Haunch',(x,.245,z),(.132,.215,.174),4,8,4)
-        else: sweep(s,b,'Foreleg',[(x*.64,.39,z+.032),(x*.84,.253,z),(x,.065,z)],[.075,.057,.036],5,7)
-        ell(s,b,'LongFoot',(x,.045,z-.09),(.09 if i>2 else .05,.045,.20 if i>2 else .09),5,6,3)
+        b='Leg'+str(i); x,_,z=pivot(s,b)
+        if i>2:
+            ell(s,b,'Haunch',(x,.268,.203),(.135,.236,.201),4,8,5)
+        else:
+            contour(s,b,'Foreleg',[(x*.79,.051,z-.034,.038,.039),(x*.84,.165,z+.013,.046,.062),(x*.74,.29,z+.052,.083,.08),(x*.63,.422,z+.061,.074,.084)],5,True,6)
+        ell(s,b,'Foot',(x if i>2 else x*.79,.046,z-.121 if i>2 else z-.079),(.08 if i>2 else .058,.052,.19 if i>2 else .102),5 if i>2 else 7,7,3)
 
 def chicken():
     s='Chicken'
-    ell(s,'Body','PearBody',(0,.38,.04),(.215,.25,.29),7)
-    ell(s,'Neck','RaisedNeck',(0,.55,-.18),(.105,.18,.105),7)
-    face(s,(0,.69,-.26),(.114,.116,.121),7,7,62,.137,.138,0)
-    sweep(s,'Head','Beak',[(0,.666,-.348),(0,.667,-.405),(0,.636,-.465)],[.057,.044,.005],9,6)
-    for i,h in enumerate([.052,.083,.064]):
-        ell(s,'Head','Comb'+str(i),(0,.798,-.32+i*.061),(.024,h,.048),8,6,3)
-    ell(s,'Head','Wattle',(0,.58,-.32),(.037,.062,.025),8,6,3)
-    for side in [-1,1]:
-        b='Wing1' if side<0 else 'Wing2'
-        ell(s,b,'FoldedWing',(side*.185,.40,.055),(.069,.155,.222),5,8,4)
-        for k in range(3): sweep(s,'Body','TailFeather'+str(side)+str(k),[(side*.035,.47,.215),(side*(.05+k*.028),.60-k*.026,.36),(side*(.045+k*.035),.748-k*.076,.43+k*.045)],[.056,.064,.014],3 if k==0 else 12,5)
+    contour(s,'Body','Breast',[(0,.421,-.254,.093,.144),(0,.378,-.163,.183,.22),(0,.364,.009,.237,.24),(0,.397,.193,.209,.195),(0,.478,.309,.104,.098)],7,False,8)
+    contour(s,'Neck','Cape',[(0,.393,-.121,.169,.138),(0,.49,-.157,.156,.14),(0,.601,-.202,.116,.105),(0,.699,-.245,.094,.097)],lambda i,k:5 if i==0 and k in (2,5) else 7,True,6)
+    face(s,(0,.699,-.254),(.111,.113,.135),7,7,60,.133,.133,0)
+    contour(s,'Head','Bill',[(0,.646,-.473,.007,.006),(0,.672,-.408,.046,.033),(0,.68,-.353,.062,.046)],9,False,6)
+    for i,(h,z) in enumerate([(.049,-.332),(.082,-.272),(.07,-.212),(.042,-.168)]):
+        contour(s,'Head','Crest',[(0,.766,z,.022,.044),(0,.806,z+.008,.029,.043),(0,.801+h,z+.038,.009,.012)],8,True,5)
+    for d in (-1,1):
+        ell(s,'Head','Wattle',(d*.017,.606,-.355),(.024,.053,.026),8,5,3)
+        b='Wing1' if d<0 else 'Wing2'
+        contour(s,b,'Wing',[(d*.161,.426,-.119,.036,.063),(d*.201,.401,.002,.074,.133),(d*.206,.405,.144,.063,.115),(d*.133,.455,.309,.014,.023)],lambda i,k:5 if i==2 or k in (3,4) else 7)
+        for j in range(2):
+            contour(s,b,'Coverts',[(d*.247,.438-j*.059,.026,.017,.046),(d*.258,.445-j*.061,.121,.025,.047),(d*.205,.474-j*.054,.253,.008,.014)],7 if j==0 else 5,False,4)
+        for i in range(3):
+            contour(s,'Body','Flight',[(d*.034,.474,.222,.047,.047),(d*(.046+i*.024),.607-i*.043,.363,.064,.082),(d*(.036+i*.03),.699-i*.06,.462+i*.025,.039,.047),(d*(.025+i*.031),.708-i*.071,.524+i*.021,.008,.009)],(3,12,5)[i],False,4)
     for i in [1,2]:
-        x,y,z=pivot(s,'Leg'+str(i))
-        sweep(s,'Leg'+str(i),'Shank',[(x,.24,.005),(x,.055,-.015)],[.025,.018],9)
-        for d in [-1,0,1]: sweep(s,'Leg'+str(i),'Toe'+str(d),[(x,.035,-.005),(x+d*.045,.025,-.13)],[.014,.006],9,4)
+        b='Leg'+str(i); x,_,_=pivot(s,b)
+        contour(s,b,'Leg',[(x,.036,-.021,.018,.017),(x,.136,.008,.022,.024),(x,.197,.021,.061,.064),(x,.274,.012,.069,.073)],lambda i,k:9 if i==0 else 7,True,6)
+        for d in (-1,0,1): sweep(s,b,'Toe',[(x,.032,-.008),(x+d*.053,.018,-.128)],[.015,.006],9,4)
 
 def cat():
     s='Cat'
@@ -234,11 +254,12 @@ def build():
             objs=[o for o in scene.objects if o.type=='MESH' and o.parent==bpy.data.objects['ARM-'+s+'-'+b]]
             bpy.ops.object.select_all(action='DESELECT')
             for o in objs: o.select_set(True)
-            bpy.context.view_layer.objects.active=objs[0]; bpy.ops.object.join()
+            bpy.context.view_layer.objects.active=objs[0]
+            if len(objs)>1: bpy.ops.object.join()
             objs[0].name='GEO-'+s+'-'+b
     scene.render.engine='CYCLES'; scene.cycles.samples=24; scene.cycles.use_denoising=True
     scene.render.resolution_x=1600; scene.render.resolution_y=800; scene.render.resolution_percentage=100
-    scene.view_settings.view_transform='Standard'
+    scene.view_settings.view_transform='AgX'
     cam=bpy.data.objects.new('CAM-wildlife',bpy.data.cameras.new('CAM-wildlife')); scene.collection.objects.link(cam)
     cam.data.type='ORTHO'; cam.data.ortho_scale=7.6; cam.location=(4.6,8,4)
     cam.rotation_euler=(Vector((2.6,0,.5))-cam.location).to_track_quat('-Z','Y').to_euler(); scene.camera=cam
@@ -306,18 +327,18 @@ def render(view='overview'):
 def portraits():
     scene=bpy.data.scenes[SCENE]
     cam=scene.camera
-    scene.cycles.samples=12
-    scene.render.resolution_x=1320
-    scene.render.resolution_y=560
+    scene.cycles.samples=16
+    scene.render.resolution_x=1740
+    scene.render.resolution_y=630
     for i,(s,scale,z) in enumerate([('Chicken',1.38,.03),('Rabbit',1,.04),('Fox',.99,.02)]):
         obj=bpy.data.objects['ARM-'+s+'-Body']
-        obj.location=(3.74-i*1.25,0,z)
+        obj.location=((4.17,2.99,1.075)[i],0,z)
         obj.scale=(scale,)*3
-        obj.rotation_euler.z=.52
+        obj.rotation_euler.z=.82 if s=="Fox" else .65
     bpy.data.objects['ARM-Cat-Body'].hide_render=True
     for obj in scene.objects:
         if obj.name.startswith('GEO-Cat'): obj.hide_render=True
-    cam.data.ortho_scale=3.99
+    cam.data.ortho_scale=4.61
     cam.location=(2.5,8,2.35)
     cam.rotation_euler=(Vector((2.5,0,.62))-cam.location).to_track_quat('-Z','Y').to_euler()
     scene.render.filepath=str(OUT/'faces.png')
@@ -328,5 +349,6 @@ if __name__=='__main__':
     print(export())
     scene=bpy.data.scenes[SCENE]
     scene.cycles.samples=6
-    for view in ('overview','side','back'): render(view)
+
+    for view in ('overview','back','side'): render(view)
     portraits()
