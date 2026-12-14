@@ -3,14 +3,52 @@ using System.Collections.Generic;
 using Engine;
 using Game;
 using Game.NetWork;
+using Game.NetWork.Packages;
 
 namespace SCIEPort.Features.Home
 {
     public sealed partial class SubsystemHomeFurniture
     {
         private readonly Queue<SeatRequest> pianoRequests = new Queue<SeatRequest>();
+        private readonly Queue<KeyValuePair<Point3, int>> pianoChecks = new Queue<KeyValuePair<Point3, int>>();
         private Point3? pendingPiano;
         private double pendingUntil;
+
+        // A saved chunk can contain just one half after interruption or removal over an unloaded seam.
+        // Validation never places a missing half, especially beside an old single-cell piano.
+        private void CheckPianoLater(Point3 p, int value)
+        {
+            if (CommonLib.WorkType == WorkType.Client || pianoChecks.Count >= 128 || !HomeSeatRules.Valid(p)) return;
+            int id = Terrain.ExtractContents(value), data = Terrain.ExtractData(value);
+            if (HomeRules.IsPianoPart(id, data)) p -= HomeExtensionGeometry.Offset(data, 1);
+            else if (!HomeRules.IsPianoRoot(id, data)) return;
+            if (HomeSeatRules.Valid(p)) pianoChecks.Enqueue(new KeyValuePair<Point3, int>(p, data & 3));
+        }
+
+        private void CheckPianoPairs()
+        {
+            int limit = Math.Min(8, pianoChecks.Count);
+            for (int i = 0; i < limit && !placementHalted; i++)
+            {
+                var check = pianoChecks.Dequeue();
+                Point3 root = check.Key, part = root + HomeExtensionGeometry.Offset(check.Value, 1);
+                if (!HomeSeatRules.Valid(part)) continue;
+                if (!Ready(root) || !Ready(part) || waiting.Contains(root))
+                {
+                    if (PartAvailable(root, HomeRules.Piano) || PartAvailable(part, HomeRules.Piano)) pianoChecks.Enqueue(check);
+                    continue;
+                }
+                bool hasRoot = Signature(root) == Terrain.MakeBlockValue(HomeRules.Piano, 0, HomeRules.PianoRoot | check.Value);
+                bool hasPart = Signature(part) == PartValue(HomeRules.Piano, check.Value, 1);
+                if (hasRoot == hasPart) continue;
+                if (hasRoot) RemoveRoot(root, null);
+                else
+                {
+                    SubsystemTerrain.ChangeCellNet(part.X, part.Y, part.Z, 0);
+                    CommonLib.Net.QueuePackage(new SubsystemTerrainPackage(part.X, part.Y, part.Z, 0));
+                }
+            }
+        }
 
         private void BeginPiano(SeatState seat)
         {

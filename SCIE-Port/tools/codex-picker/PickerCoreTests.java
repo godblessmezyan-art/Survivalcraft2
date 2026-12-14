@@ -34,6 +34,20 @@ public final class PickerCoreTests {
             try { CodexDocumentPicker.validateName(name, true); throw new AssertionError(name); }
             catch (IllegalArgumentException expected) { checks++; }
         }
+        check(CodexDocumentPicker.displayTitle(" 曲名 ", "track.mp3").equals("曲名"));
+        for (String tag : new String[]{null, "  ", "line\nbreak", new String(new char[151]).replace('\0', 'a')})
+            check(CodexDocumentPicker.displayTitle(tag, "track.mp3").equals("track.mp3"));
+        check(CodexDocumentPicker.pianoPosition() == 0 && CodexDocumentPicker.pianoDuration() == 0);
+        String sample = System.getenv("SCIE_PIANO_MP3");
+        if (sample != null && !sample.isEmpty()) {
+            File track = new File(sample);
+            CodexDocumentPicker.validateName(track.getName(), true);
+            try (FileInputStream stream = new FileInputStream(track)) {
+                ByteArrayOutputStream copy = new ByteArrayOutputStream();
+                check(CodexDocumentPicker.copyLimited(stream, copy, 0, true) == track.length());
+                check(java.util.Arrays.equals(copy.toByteArray(), java.nio.file.Files.readAllBytes(track.toPath())));
+            }
+        }
         final int audioLimit = 96*1024*1024;
         for (final int bytes : new int[]{audioLimit, audioLimit + 1}) {
             InputStream generated = new InputStream() {

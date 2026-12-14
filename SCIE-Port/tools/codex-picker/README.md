@@ -13,7 +13,7 @@ python SCIE-Port/scripts/Build-CodexPicker.py --tools artifacts/codex-picker-aud
 python SCIE-Port/scripts/Test-CodexPicker.py
 ```
 
-第一条执行41项JVM文件名/输入流/上限/取消检查，生成DEX及清单；第二条不需要JDK，校验源码指纹、DEX SHA256/SHA1/Adler32、类边界和入口。普通Build-NetMod强制运行第二条；目标书典检查另核验DLL内嵌字节、原生API引用和用户原文件保护。
+第一条执行 47 项 JVM 文件名、输入流、上限、取消、曲名回退及初始时长检查，生成 DEX 及清单。若设置 `SCIE_PIANO_MP3` 指向本地 MP3，另检查样本复制长度与字节，共 49 项。第二条不需要 JDK，校验源码指纹、DEX SHA256/SHA1/Adler32、类边界和入口。普通 Build-NetMod 强制运行第二条，目标书典检查另核验 DLL 内嵌字节、原生 API 引用和用户原文件保护。
 
 系统API依据：[Android文档选择与存储](https://developer.android.com/training/data-storage/shared/documents-files)、[Android14只读动态代码要求](https://developer.android.com/about/versions/14/behavior-changes-14)。Android6/7的宿主空闲检查依据固定AOSP的只读 `mActive` 字段，Android8起使用公共 `getFragments`，不在新系统回退访问私有字段：[Android6](https://android.googlesource.com/platform/frameworks/base/+/android-6.0.1_r81/core/java/android/app/FragmentManager.java)、[Android7](https://android.googlesource.com/platform/frameworks/base/+/android-7.1.2_r39/core/java/android/app/FragmentManager.java)。有其它原生Fragment时拒绝启动。保存Activity状态时仅在本桥接独占Fragment宿主的情况下排除自己的动态Fragment，避免下次进程启动早于Mod加载时恢复未知类。
 

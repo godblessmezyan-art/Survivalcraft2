@@ -44,12 +44,19 @@ namespace SCIEPort.Features.Home
         {
             base.OnBlockGenerated(value, x, y, z, isLoaded);
             FountainAdded(value, x, y, z);
+            if (Terrain.ExtractContents(value) == HomeRules.Piano) CheckPianoLater(new Point3(x, y, z), value);
         }
 
         /// <inheritdoc/>
         public override void OnBlockModified(int value, int oldValue, int x, int y, int z)
         {
             base.OnBlockModified(value, oldValue, x, y, z);
+            if (Terrain.ExtractContents(value) == HomeRules.Piano)
+            {
+                var point = new Point3(x, y, z);
+                CheckPianoLater(point, oldValue);
+                CheckPianoLater(point, value);
+            }
             if (IsFountain(oldValue) && !IsFountain(value)) RemoveFountain(new Point3(x, y, z));
             FountainAdded(value, x, y, z);
         }

@@ -12,18 +12,27 @@ namespace SCIEPort.Features.Home
         private readonly HashSet<Point3> footprintBusy = new HashSet<Point3>();
         private int Signature(Point3 p) => Terrain.ReplaceLight(Value(p), 0);
         private static int PartValue(int id, int rotation, int part)
-            => Terrain.MakeBlockValue(HomeRules.PartId(id), 0, (rotation & 3) | (part << 2));
+            => id == HomeRules.Piano ? Terrain.MakeBlockValue(id, 0, HomeRules.PianoPart | (rotation & 3))
+                : Terrain.MakeBlockValue(HomeRules.PartId(id), 0, (rotation & 3) | (part << 2));
+        // ChangeCellNet invalidates lighting *before* OnBlockRemoved in x25.01.17.
+        // Contents on either side of a chunk seam are still available for paired cleanup.
+        private bool PartAvailable(Point3 p, int id) => id == HomeRules.Piano
+            ? HomeSeatRules.Valid(p) && SubsystemTerrain.Terrain.GetChunkAtCell(p.X, p.Z)?.State >= TerrainChunkState.InvalidLight
+            : Ready(p);
         private bool TryFootprintRoot(Point3 point, int value, out Point3 root)
         {
             root = point;
             int id = Terrain.ExtractContents(value), data = Terrain.ExtractData(value), part = (data >> 2) & 3;
-            if (!HomeRules.IsFootprintPart(id) || part == 0 || data != ((part << 2) | (data & 3))) return false;
+            if (!HomeRules.IsFootprintPart(id, data) || part == 0 || data != ((part << 2) | (data & 3))) return false;
+            if (id == HomeRules.Piano) part = 1;
             Point3 delta = HomeExtensionGeometry.Offset(data & 3, part);
             long x = (long)point.X - delta.X, z = (long)point.Z - delta.Z;
             if (x < int.MinValue || x > int.MaxValue || z < int.MinValue || z > int.MaxValue) return false;
             root = new Point3((int)x, point.Y, (int)z);
-            if (!Ready(root)) return false;
+            if (!PartAvailable(root, id)) return false;
             int actual = Value(root);
+            if (id == HomeRules.Piano)
+                return Terrain.ExtractContents(actual) == id && Terrain.ExtractData(actual) == (HomeRules.PianoRoot | (data & 3));
             return Terrain.ExtractContents(actual) == HomeRules.PartRootId(id) && Terrain.ExtractData(actual) == (data & 3);
         }
         private void HaltFootprints(Exception error)
@@ -35,18 +44,22 @@ namespace SCIEPort.Features.Home
         {
             if (!footprintBusy.Add(root)) return;
             int id = Terrain.ExtractContents(rootValue), rotation = HomeRules.Rotation(Terrain.ExtractData(rootValue));
-            var cells = new Point3[3]; var before = new int[3]; var after = new int[3];
-            var written = new List<int>(3); bool applied = false, halted = false;
+            int count = HomeRules.PartCount(id);
+            var cells = new Point3[count]; var before = new int[count]; var after = new int[count];
+            var written = new List<int>(count); bool applied = false, halted = false;
             try
             {
                 // Capture the entire bounded air-only plan before the first proxy write.
-                for (int i = 0; i < 3; i++)
+                if (id == HomeRules.Piano && !HomeSeatRules.Valid(root)) return;
+                for (int i = 0; i < count; i++)
                 {
                     if (!HomeExtensionGeometry.Cell(root, rotation, i + 1, out cells[i]) || !Ready(cells[i])) return;
+                    if (id == HomeRules.Piano && (!HomeSeatRules.Valid(cells[i]) ||
+                        miner?.ComponentPlayer != null && !SeatPermission(miner.ComponentPlayer, cells[i]))) return;
                     before[i] = Signature(cells[i]); after[i] = PartValue(id, rotation, i + 1);
                     if (before[i] != after[i] && Terrain.ExtractContents(before[i]) != 0) return;
                 }
-                for (int i = 0; i < 3; i++)
+                for (int i = 0; i < count; i++)
                 {
                     if (Signature(root) != Terrain.ReplaceLight(rootValue, 0)) return;
                     if (before[i] == after[i]) continue;
@@ -79,7 +92,7 @@ namespace SCIEPort.Features.Home
                 footprintBusy.Remove(root);
                 if (!applied && !halted)
                 {
-                    try { if (Ready(root) && Signature(root) == Terrain.ReplaceLight(rootValue, 0)) RemoveRoot(root, miner); }
+                    try { if (PartAvailable(root, id) && Signature(root) == Terrain.ReplaceLight(rootValue, 0)) RemoveRoot(root, miner); }
                     catch (Exception error) { HaltFootprints(error); }
                 }
             }
@@ -95,10 +108,10 @@ namespace SCIEPort.Features.Home
             try
             {
                 int id = Terrain.ExtractContents(oldValue), rotation = HomeRules.Rotation(Terrain.ExtractData(oldValue));
-                for (int i = 1; i < 4; i++)
+                for (int i = 1; i <= HomeRules.PartCount(id); i++)
                 {
                     Point3 p;
-                    if (!HomeExtensionGeometry.Cell(root, rotation, i, out p) || !Ready(p) || Signature(p) != PartValue(id, rotation, i)) continue;
+                    if (!HomeExtensionGeometry.Cell(root, rotation, i, out p) || !PartAvailable(p, id) || Signature(p) != PartValue(id, rotation, i)) continue;
                     // Structural cleanup of verified owned occupancy after authoritative removal.
                     SubsystemTerrain.ChangeCellNet(p.X, p.Y, p.Z, 0);
                     CommonLib.Net.QueuePackage(new SubsystemTerrainPackage(p.X, p.Y, p.Z, 0));
@@ -110,7 +123,7 @@ namespace SCIEPort.Features.Home
         {
             if (waiting.Contains(root) || footprintBusy.Contains(root)) return;
             int id = Terrain.ExtractContents(value), rotation = HomeRules.Rotation(Terrain.ExtractData(value));
-            for (int i = 1; i < 4; i++)
+            for (int i = 1; i <= HomeRules.PartCount(id); i++)
             {
                 Point3 p;
                 if (!HomeExtensionGeometry.Cell(root, rotation, i, out p) || !Ready(p)) return;
@@ -123,7 +136,7 @@ namespace SCIEPort.Features.Home
             if (HomeRules.IsTall(id)) return hit.X == root.X && hit.Y == root.Y + 1 && hit.Z == root.Z;
             if (id == SCIEPort.Features.Architecture.AzureArchitecture.Storage && hit == Above(root) && AzureWardrobeReady(root, Value(root))) return true;
             Point3 actual;
-            return HomeRules.HasFootprint(id) && Ready(hit) && TryFootprintRoot(hit, Value(hit), out actual)
+            return (id == HomeRules.Piano || HomeRules.HasFootprint(id)) && Ready(hit) && TryFootprintRoot(hit, Value(hit), out actual)
                 && actual.X == root.X && actual.Y == root.Y && actual.Z == root.Z;
         }
         private void TrySleep(ComponentPlayer player, Point3 root, int data, Client reply)

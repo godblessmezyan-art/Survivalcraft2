@@ -38,6 +38,8 @@ namespace SCIEPort.Features.CelestialCodex.Mod
             return jni.StaticText(bridge,"pianoTitle");
         }
         internal static int PianoState() => jni.StaticInt(bridge,"pianoState");
+        internal static int PianoPosition() => jni.StaticInt(bridge,"pianoPosition");
+        internal static int PianoDuration() => jni.StaticInt(bridge,"pianoDuration");
         internal static void PausePiano() => jni.StaticVoid(bridge,"pausePiano","()V");
         internal static void StopPiano() => jni.StaticVoid(bridge,"stopPiano","()V");
         internal static void PlayPiano(float volume)
@@ -51,7 +53,7 @@ namespace SCIEPort.Features.CelestialCodex.Mod
         private static bool Launch(Action<string> completed,bool audio)
         {
             if(!Available) return false;
-            if(active!=null){BookFilePicker.LastError="选书正在进行";return false;}
+            if(active!=null){BookFilePicker.LastError="文件选择器已打开";return false;}
             AndroidBookPicker operation=null;
             try
             {

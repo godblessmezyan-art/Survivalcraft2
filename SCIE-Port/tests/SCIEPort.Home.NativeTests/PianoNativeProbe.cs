@@ -32,20 +32,33 @@ public static class PianoNativeProbe
         Check(item.GetIconViewOffset(0, null).Z < 0, "icon faces keyboard");
         var behavior = (SubsystemBlockBehavior)Activator.CreateInstance(Home(mod, "SubsystemHomeFurniture"));
         Check(behavior.HandledBlocks.Contains(826), "interaction registered");
+        var icon = (BlockMesh)Invoke(item, "CreateMesh", 12, 0);
+        BoundingBox iconBox = icon.CalculateBoundingBox();
+        Check(iconBox.Min.X >= 0 && iconBox.Max.X <= 1 && iconBox.Max.X - iconBox.Min.X >= .97f &&
+            iconBox.Max.Y < .6f && icon.Vertices.Array.Take(icon.Vertices.Count).Any(v => v.Position.X < .1f && v.Position.Y < .03f) &&
+            icon.Vertices.Array.Take(icon.Vertices.Count).Any(v => v.Position.X > .9f && v.Position.Y < .03f), "complete two-legged inventory model");
         for (int turn = 0; turn < 4; turn++)
+        for (int role = 0; role < 3; role++)
         {
-            BlockMesh mesh = (BlockMesh)Invoke(item, "CreateMesh", 0, turn);
+            BlockMesh mesh = (BlockMesh)Invoke(item, "CreateMesh", role * 4, turn);
             BoundingBox bounds = mesh.CalculateBoundingBox();
-            Check(mesh.Indices.Count / 3 >= 600 && mesh.Indices.Count / 3 <= 1400 &&
+            Check(mesh.Indices.Count / 3 >= 600 && mesh.Indices.Count / 3 <= 1800 &&
                 bounds.Min.X >= 0 && bounds.Min.Y >= 0 && bounds.Min.Z >= 0 &&
                 bounds.Max.X <= 1 && bounds.Max.Y <= 1 && bounds.Max.Z <= 1, "upright geometry");
-            var boxes = (BoundingBox[])Invoke(Home(mod, "HomeBlock"), "Boxes", 826, 0, turn, false, false);
-            Check(boxes.Length == 5 && boxes.All(b => b.Min.X >= 0 && b.Min.Y >= 0 && b.Min.Z >= 0 &&
+            if (role > 0)
+            {
+                var tops = mesh.Vertices.Array.Take(mesh.Vertices.Count).Where(v => v.Face == 4);
+                Check(tops.Count(v => v.Position.Y == .556f && v.Color.R == 255) == 26 * 4 &&
+                    tops.Count(v => v.Position.Y == .582f && v.Color.R == 17) == 18 * 4, "44 key tops per half");
+            }
+            var boxes = (BoundingBox[])Invoke(Home(mod, "HomeBlock"), "Boxes", 826, role, turn, false, false);
+            Check(boxes.Length == (role == 0 ? 5 : 4) && boxes.All(b => b.Min.X >= 0 && b.Min.Y >= 0 && b.Min.Z >= 0 &&
                 b.Max.X <= 1 && b.Max.Y <= 1 && b.Max.Z <= 1), "collision within cell");
             var drops = new List<BlockDropValue>();
             bool debris;
-            item.GetDropValues(null, Terrain.MakeBlockValue(826, 0, turn), 0, 0, drops, out debris);
-            Check(drops.Single().Value == Terrain.MakeBlockValue(826) && drops[0].Count == 1, "drop normalization");
+            item.GetDropValues(null, Terrain.MakeBlockValue(826, 0, role * 4 + turn), 0, 0, drops, out debris);
+            Check(role == 2 ? drops.Count == 0 && !debris :
+                drops.Single().Value == Terrain.MakeBlockValue(826) && drops[0].Count == 1, "drop normalization");
         }
         var old = (Block[])BlocksManager.Blocks.Clone();
         try
@@ -84,11 +97,12 @@ public static class PianoNativeProbe
         try
         {
             cache["Fonts/Pericles"] = new List<object> { Metrics(zip) };
-            foreach (Vector2 size in new[] { new Vector2(320,240), new Vector2(360,640), new Vector2(568,320), new Vector2(800,480),
+            foreach (Vector2 size in new[] { new Vector2(320,240), new Vector2(360,640), new Vector2(414,896),
+                new Vector2(506,280), new Vector2(568,320), new Vector2(800,480),
                 new Vector2(1024,768), new Vector2(1560,720) }) Keyboard(mod, size);
         }
         finally { if (oldFont != null) cache["Fonts/Pericles"] = oldFont; else cache.Remove("Fonts/Pericles"); }
-        Console.WriteLine("Piano native: creative, recipe, 4 rotations, collision/drop, 6 widget layouts, all keys, chord, slide, release, PCM and local playback passed.");
+        Console.WriteLine("Piano native: creative, recipe, 4 rotations, collision/drop, 8 widget layouts, transport, all keys, chord, slide, release, PCM and local playback passed.");
     }
 
     static void Music(Assembly mod)
@@ -159,16 +173,32 @@ public static class PianoNativeProbe
             var keys = (RectangleWidget[])Field(d, "keys");
             var header = (LabelWidget)Field(d, "title");
             Check(header.m_lines.Single() == "钢琴", "title fits " + size);
+            Check(((LabelWidget)Field(d, "range")).m_lines.Single() == "C3", "octave fits " + size);
+            foreach (var label in (LabelWidget[])Field(d, "labels"))
+                if (label.IsVisible) Check(label.m_lines.Single() == label.Text, "key name fits " + size);
             int count = keyboard.ActualSize.X < 720 ? 13 : 25;
             Check(keys.Count(k => k.IsVisible) == count, "key count " + size);
             foreach (string name in new[] { "lower", "higher", "import", "play", "stop", "close" })
             {
                 var button = (ClickableWidget)Field(d, name);
                 var caption = (LabelWidget)button.ParentWidget.Children[1];
-                Check(caption.m_lines.Single() == caption.Text, "unclipped " + name + " " + size);
+                Check(caption.m_lines.Single() == caption.Text, "unclipped " + name + " " + size + " [" + caption.m_lines.Single() + "]");
+                if (name == "import") Check(caption.Text.Contains("MP3"), "MP3 import discoverable");
                 Check(button.ActualSize.X >= 45 && button.ActualSize.Y >= 48 &&
                     d.HitTestGlobal(button.WidgetToScreen(.5f * button.ActualSize)) == button, name + " touch " + size);
             }
+            var progress = (RectangleWidget)Field(d, "progress");
+            var track = (RectangleWidget)Field(d, "track");
+            var timer = (LabelWidget)Field(d, "time");
+            Check(!track.IsVisible && !progress.IsVisible, "empty transport hidden");
+            Invoke(d, "SetProgress", 35200, 70400);
+            Widget.LayoutWidgetsHierarchy(d, size);
+            Check(timer.m_lines.Single() == "0:35 / 1:10" && progress.IsVisible &&
+                Math.Abs(progress.ActualSize.X * 2 - track.ActualSize.X) < .01f, "music progress and time " + size);
+            Invoke(d, "SetProgress", 75000, 70400);
+            Check(progress.Size.X == track.Size.X, "clamp time to end of track");
+            Invoke(d, "SetProgress", 0, 0);
+            Check(!progress.IsVisible && !track.IsVisible && timer.Text == "", "reset progress");
             for (int n = 0; n < count; n++)
             {
                 Vector2 p = keys[n].WidgetToScreen(new Vector2(.5f, .80f) * keys[n].ActualSize);

@@ -227,8 +227,9 @@ namespace SCIEPort.Features.Blueprints
             if (id == 0) return true;
             Block block = BlockById(id);
             if (block == null || block is DoorBlock || block is Suspension.SuspendedItemBlock) return false;
-            if (Home.HomeRules.IsStorage(id) || Home.HomeRules.HasFootprint(id) || Home.HomeRules.IsTall(id) ||
-                Home.HomeRules.IsFootprintPart(id) || id == Home.HomeRules.Upper ||
+            int data = Terrain.ExtractData(value);
+            if (Home.HomeRules.IsStorage(id) || Home.HomeRules.HasFootprint(id, data) || Home.HomeRules.IsTall(id) ||
+                Home.HomeRules.IsFootprintPart(id, data) || id == Home.HomeRules.Upper ||
                 id == Architecture.AzureArchitecture.WardrobeUpper || id == Architecture.AzureArchitecture.Stove) return false;
             switch (block.GetType().Name)
             {

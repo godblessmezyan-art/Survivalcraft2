@@ -15,8 +15,14 @@ namespace SCIEPort.Features.Home
         private readonly bool android = AndroidBookPicker.Available;
         private readonly Action<string> chosen;
         private bool ready;
-        private static string desktopPath;
+        private static string desktopPath, desktopTitle;
+        private static int desktopDuration;
+        private string selectedPath;
+        private int lastPoll;
+        private PianoMp3 mp3;
         private StreamingSound stream;
+        internal int PositionMs { get; private set; }
+        internal int DurationMs { get; private set; }
         internal bool Choosing { get; private set; }
         internal string Title { get; private set; }
         internal string Message { get; private set; }
@@ -27,8 +33,18 @@ namespace SCIEPort.Features.Home
             chosen = Receive;
             try
             {
-                if (android) { Title = AndroidBookPicker.PianoTitle(); ready = true; }
-                else if (File.Exists(desktopPath)) Title = Path.GetFileName(desktopPath);
+                if (android)
+                {
+                    Title = AndroidBookPicker.PianoTitle();
+                    ready = true;
+                    if (Title != null) DurationMs = AndroidDuration();
+                }
+                else if (File.Exists(desktopPath))
+                {
+                    selectedPath = desktopPath;
+                    Title = desktopTitle ?? Path.GetFileName(selectedPath);
+                    DurationMs = desktopDuration;
+                }
             }
             catch (Exception) { Message = "音乐暂不可用"; }
         }
@@ -51,24 +67,58 @@ namespace SCIEPort.Features.Home
             Type type = Type.GetType("System.Windows.Forms.OpenFileDialog, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089", true);
             using (var dialog = (IDisposable)Activator.CreateInstance(type))
             {
-                type.GetProperty("Filter").SetValue(dialog, "音乐 (*.wav, *.ogg)|*.wav;*.ogg");
+                type.GetProperty("Filter").SetValue(dialog, "音乐 (*.mp3, *.wav, *.ogg)|*.mp3;*.wav;*.ogg");
+                type.GetProperty("RestoreDirectory").SetValue(dialog, true);
                 if (type.GetMethod("ShowDialog", Type.EmptyTypes).Invoke(dialog, null).ToString() != "OK") return;
-                string path = (string)type.GetProperty("FileName").GetValue(dialog);
+                SelectDesktop((string)type.GetProperty("FileName").GetValue(dialog));
+            }
+        }
+
+        private void SelectDesktop(string path)
+        {
+            string title = Path.GetFileName(path);
+            int duration;
+            if (path.EndsWith(".mp3", StringComparison.OrdinalIgnoreCase))
+            {
+                using (var audio = new PianoMp3(path))
+                {
+                    title = audio.Title;
+                    duration = audio.DurationMs;
+                }
+            }
+            else
+            {
                 using (StreamingSource source = Open(path))
                 {
                     byte[] probe = new byte[1024];
                     if (source.Read(probe, 0, probe.Length) <= 0) throw new InvalidDataException();
+                    duration = SourceDuration(path, source);
                 }
-                desktopPath = path;
-                Title = Path.GetFileName(path);
             }
+            desktopPath = selectedPath = path;
+            desktopTitle = Title = title;
+            desktopDuration = DurationMs = duration;
+        }
+
+        private static int SourceDuration(string path, StreamingSource source)
+        {
+            // x25 Vorbis reports TotalSamples * 2, WAV reports interleaved PCM bytes.
+            int channels = path.EndsWith(".wav", StringComparison.OrdinalIgnoreCase) ? source.ChannelsCount : 1;
+            return (int)Math.Min(int.MaxValue, source.BytesCount / 2 / channels * 1000 / source.SamplingFrequency);
         }
 
         private void Receive(string title)
         {
             Choosing = false;
             if (string.IsNullOrEmpty(title)) Message = BookFilePicker.LastError;
-            else { Title = title; Message = null; ready = true; }
+            else { Title = title; DurationMs = AndroidDuration(); Message = null; ready = true; }
+        }
+
+        // Metadata can be missing for a track imported by an earlier picker.
+        private static int AndroidDuration()
+        {
+            try { return Math.Max(0, AndroidBookPicker.PianoDuration()); }
+            catch (Exception) { return 0; }
         }
 
         internal static StreamingSource Open(string path)
@@ -142,28 +192,68 @@ namespace SCIEPort.Features.Home
                 AndroidBookPicker.PlayPiano(SettingsManager.MusicVolume);
                 State = Phase.Preparing;
             }
+            else if (selectedPath.EndsWith(".mp3", StringComparison.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    if (mp3 == null) mp3 = new PianoMp3(selectedPath);
+                    mp3.Play(SettingsManager.MusicVolume, State == Phase.Paused);
+                    Title = mp3.Title;
+                    DurationMs = mp3.DurationMs;
+                    State = Phase.Playing;
+                }
+                catch { Stop(); throw; }
+            }
             else
             {
                 if (stream == null)
                 {
-                    StreamingSource source = Open(desktopPath);
-                    try { stream = new StreamingSound(source, SettingsManager.MusicVolume); }
+                    StreamingSource source = Open(selectedPath);
+                    try
+                    {
+                        DurationMs = SourceDuration(selectedPath, source);
+                        stream = new StreamingSound(source, SettingsManager.MusicVolume);
+                    }
                     catch { source.Dispose(); throw; }
                 }
                 stream.Play();
                 State = Phase.Playing;
             }
+            lastPoll = Environment.TickCount;
         }
 
         internal void Poll()
         {
             if (State != Phase.Playing && State != Phase.Preparing) return;
+            int now = Environment.TickCount;
+            if (unchecked((uint)(now - lastPoll)) < 100) return;
+            lastPoll = now;
             if (android)
             {
                 State = (Phase)AndroidBookPicker.PianoState();
                 if (State == Phase.Failed) Message = "音乐播放失败";
+                if (State == Phase.Playing)
+                {
+                    if (DurationMs <= 0) DurationMs = AndroidDuration();
+                    PositionMs = AndroidBookPicker.PianoPosition();
+                }
+                else if (State != Phase.Paused) PositionMs = 0;
+            }
+            else if (mp3 != null)
+            {
+                try
+                {
+                    if (mp3.Ended) Stop();
+                    else PositionMs = mp3.PositionMs;
+                }
+                catch { Stop(); throw; }
             }
             else if (stream?.State == SoundState.Stopped) Stop();
+            else if (stream != null)
+            {
+                StreamingSource source = stream.StreamingSource;
+                PositionMs = (int)Math.Min(DurationMs, source.Position * 1000 / source.SamplingFrequency);
+            }
         }
 
         internal void Pause()
@@ -174,13 +264,27 @@ namespace SCIEPort.Features.Home
                 AndroidBookPicker.PausePiano();
                 State = (Phase)AndroidBookPicker.PianoState();
             }
+            else if (mp3 != null)
+            {
+                try
+                {
+                    if (mp3.Ended) { Stop(); return; }
+                    mp3.Pause();
+                    PositionMs = mp3.PositionMs;
+                    State = Phase.Paused;
+                }
+                catch { Stop(); throw; }
+            }
             else { stream?.Pause(); State = Phase.Paused; }
         }
         internal void Stop()
         {
             State = Phase.Stopped;
+            PositionMs = 0;
             Message = null;
             if (android && ready) AndroidBookPicker.StopPiano();
+            mp3?.Dispose();
+            mp3 = null;
             stream?.Dispose();
             stream = null;
         }

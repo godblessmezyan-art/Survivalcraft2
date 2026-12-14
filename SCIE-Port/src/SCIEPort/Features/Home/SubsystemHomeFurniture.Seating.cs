@@ -95,11 +95,19 @@ namespace SCIEPort.Features.Home
                 || (region.AllowBlockBehavior && (!region.IsVisible || !SubsystemBedrockBlockBehavior.IsInTerritoriyBorder(region, root.X, root.Z)))
                 || SubsystemBedrockBlockBehavior.AllowPlayerAction(p, region);
         }
+        private bool SeatAvailable(ComponentPlayer player, Point3 root, int value)
+        {
+            if (!SeatPermission(player, root)) return false;
+            int id = Terrain.ExtractContents(value), data = Terrain.ExtractData(value);
+            if (!HomeRules.IsPianoRoot(id, data)) return true;
+            return HomeExtensionGeometry.Cell(root, data, 1, out Point3 part) && HomeSeatRules.Valid(part)
+                && Ready(part) && Signature(part) == PartValue(id, data, 1) && SeatPermission(player, part);
+        }
         private void StartSeat(ComponentPlayer p, HomeSeatingPackage q)
         {
             if (!MaySit(p) || seats.ContainsKey(p.Entity.EntityId) || seats.Count >= HomeSeatRules.MaxSeats || !HomeSeatRules.Valid(q.Root) || !Ready(q.Root)) return;
             int actual = Signature(q.Root), id = Terrain.ExtractContents(actual);
-            if (!HomeSeatRules.IsSeatValue(actual) || actual != q.Expected || q.Seat >= HomeSeatRules.Count(id) || !SeatPermission(p, q.Root)) return;
+            if (!HomeSeatRules.IsSeatValue(actual) || actual != q.Expected || q.Seat >= HomeSeatRules.Count(id) || !SeatAvailable(p, q.Root, actual)) return;
             var box = p.ComponentBody.BoxSize;
             if (!HomeSeatRules.Finite(box) || box.X <= 0 || box.Z <= 0 || box.Y < .5f || box.Y > 3 || box.X > 1 || box.Z > 1) return;
             for (int n = 0; n < HomeSeatRules.Count(id); n++)
@@ -149,6 +157,8 @@ namespace SCIEPort.Features.Home
         {
             int data = Terrain.ExtractData(s.Value); bool dining = Terrain.ExtractContents(s.Value) == HomeRules.Dining;
             Vector3[] candidates = dining ? new[] { new Vector3(s.Seat == 0 ? -.6f : 2.6f,0,1),new Vector3(.5f,0,-.6f),new Vector3(.5f,0,2.6f),new Vector3(1,0,1) }
+                : HomeRules.IsPianoRoot(Terrain.ExtractContents(s.Value), data) ? new[] { new Vector3(1,0,-.6f),
+                    new Vector3(.5f,0,-.6f),new Vector3(1.5f,0,-.6f),new Vector3(-.6f,0,.4f),new Vector3(2.6f,0,.4f) }
                 : new[] { new Vector3(.5f,0,-.6f),new Vector3(-.6f,0,.4f),new Vector3(1.6f,0,.4f),new Vector3(.5f,.6f,.42f) };
             foreach (Vector3 local in candidates) if (ExitAt(s, HomeSeatRules.Transform(s.Root,data,local),out exit)) return true;
             if (Vector3.DistanceSquared(s.Entry, HomeSeatRules.Position(s.Root,s.Value,s.Seat)) < 16 && ExitAt(s,s.Entry,out exit)) return true;
@@ -283,7 +293,7 @@ namespace SCIEPort.Features.Home
                 {
                     if(!p.PlayerData.IsMainPlayer&&clock.GameTime>s.Lease)valid=false;
                     if(clock.GameTime>=s.NextCheck)
-                    { s.NextCheck=clock.GameTime+.5; if(!Ready(s.Root)||Signature(s.Root)!=s.Value||!SeatPermission(p,s.Root)||!RoomFor(p,HomeSeatRules.Position(s.Root,s.Value,s.Seat),s.AppliedBox))valid=false; }
+                    { s.NextCheck=clock.GameTime+.5; if(!Ready(s.Root)||Signature(s.Root)!=s.Value||!SeatAvailable(p,s.Root,s.Value)||!RoomFor(p,HomeSeatRules.Position(s.Root,s.Value,s.Seat),s.AppliedBox))valid=false; }
                     if(clock.GameTime>=s.NextPublish){s.NextPublish=clock.GameTime+1.25;PublishSeat(s);}
                 }
                 if(!valid)endedSeats.Add(pair.Key);

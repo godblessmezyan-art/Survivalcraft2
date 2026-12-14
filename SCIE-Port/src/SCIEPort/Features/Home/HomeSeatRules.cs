@@ -14,7 +14,7 @@ namespace SCIEPort.Features.Home
         {
             int id = Terrain.ExtractContents(value), data = Terrain.ExtractData(value);
             return id == AzureArchitecture.Salon ? AzureArchitecture.IsSeat(data) :
-                IsSeat(id) && data == HomeRules.Normalize(id, data);
+                IsSeat(id) && !HomeRules.IsPianoPart(id, data) && data == HomeRules.Normalize(id, data);
         }
         internal static int Count(int id) => id == HomeRules.Dining ? 2 : IsSeat(id) ? 1 : 0;
         internal static bool Finite(Vector3 v) => !float.IsNaN(v.X) && !float.IsInfinity(v.X) && !float.IsNaN(v.Y) && !float.IsInfinity(v.Y) && !float.IsNaN(v.Z) && !float.IsInfinity(v.Z);
@@ -24,7 +24,8 @@ namespace SCIEPort.Features.Home
         {
             int id = Terrain.ExtractContents(value), data = Terrain.ExtractData(value), variant = HomeRules.Variant(data);
             if (id == HomeRules.Piano)
-                return Transform(root, data, new Vector3(.5f, PianoBlock.CushionTop + .012f, PianoBlock.BenchCenter));
+                return Transform(root, data, new Vector3(HomeRules.IsPianoRoot(id, data) ? 1f : .5f,
+                    PianoBlock.CushionTop + .012f, PianoBlock.BenchCenter));
             if (id == AzureArchitecture.Salon)
             {
                 float center = variant == 9 ? ((data & 4) != 0 ? .34f : .66f) : .5f;

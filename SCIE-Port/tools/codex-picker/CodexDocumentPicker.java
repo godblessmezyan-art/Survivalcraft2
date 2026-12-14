@@ -7,6 +7,7 @@ import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
 import android.media.MediaPlayer;
+import android.media.MediaMetadataRetriever;
 import android.content.SharedPreferences;
 import java.io.FileInputStream;
 import android.os.Bundle;
@@ -202,20 +203,23 @@ public final class CodexDocumentPicker extends Fragment {
                     copyLimited(input, output, current, music);
                 } finally { output.close(); }
             } finally { input.close(); }
+            int duration = 0;
             if (music) {
                 // Validate a local descriptor on the copy worker before replacing the last song.
                 MediaPlayer probe = new MediaPlayer();
                 try {
                     source(probe, file);
                     probe.prepare();
-                    if (probe.getDuration() <= 0) throw new IllegalArgumentException("音频无效");
+                    duration = probe.getDuration();
+                    if (duration <= 0) throw new IllegalArgumentException("音频无效");
                 } finally { probe.release(); }
+                name = musicTitle(file, name);
             }
             synchronized (CodexDocumentPicker.class) {
                 if (current != generation) return;
                 if (music) {
                     if (!file.renameTo(song)) throw new IOException("无法保存音乐");
-                    library.edit().putString("title", name).apply();
+                    library.edit().putString("title", name).putInt("duration", duration).apply();
                     // Never expose the persistent song to book staging cleanup or cancel().
                 } else {
                     path = file.getAbsolutePath();
@@ -269,6 +273,26 @@ public final class CodexDocumentPicker extends Fragment {
         }
     }
 
+    static String displayTitle(String tag, String fallback) {
+        if (tag == null) return fallback;
+        tag = tag.trim();
+        if (tag.length() == 0 || tag.length() > 150) return fallback;
+        for (int i = 0; i < tag.length(); i++)
+            if (Character.isISOControl(tag.charAt(i))) return fallback;
+        return tag;
+    }
+
+    // Metadata is optional. Read the already validated local copy, never a URI from the tags.
+    private static String musicTitle(File file, String fallback) {
+        try (FileInputStream stream = new FileInputStream(file)) {
+            MediaMetadataRetriever tags = new MediaMetadataRetriever();
+            try {
+                tags.setDataSource(stream.getFD());
+                return displayTitle(tags.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE), fallback);
+            } finally { tags.release(); }
+        } catch (Exception ignored) { return fallback; }
+    }
+
     private static void source(MediaPlayer player, File file) throws IOException {
         FileInputStream stream = new FileInputStream(file);
         try { player.setDataSource(stream.getFD()); }
@@ -279,6 +303,18 @@ public final class CodexDocumentPicker extends Fragment {
     // Stopped, preparing, playing, paused, failed. Late callbacks may only affect their own player.
     private static volatile int playback;
     public static int pianoState() { return playback; }
+    public static synchronized int pianoPosition() {
+        if (playback != 2 && playback != 3) return 0;
+        try { return Math.max(0, player.getCurrentPosition()); }
+        catch (IllegalStateException ended) { return 0; }
+    }
+    public static synchronized int pianoDuration() {
+        if (playback == 2 || playback == 3) {
+            try { return Math.max(0, player.getDuration()); }
+            catch (IllegalStateException ended) { return 0; }
+        }
+        return library == null ? 0 : library.getInt("duration", 0);
+    }
     public static synchronized void stopPiano() {
         MediaPlayer old = player;
         player = null;

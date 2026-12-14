@@ -107,13 +107,13 @@ namespace SCIEPort.Features.Home
             if (x < int.MinValue || x > int.MaxValue || z < int.MinValue || z > int.MaxValue) return false;
             point = new Point3((int)x, root.Y, (int)z); return true;
         }
-        internal static bool CanPlace(SubsystemTerrain terrain, Point3 root, int rotation)
+        internal static bool CanPlace(SubsystemTerrain terrain, Point3 root, int rotation, int id)
         {
             if (root.Y < 1 || root.Y > 254) return false;
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i <= HomeRules.PartCount(id); i++)
             {
                 Point3 p;
-                if (!Cell(root, rotation, i, out p)) return false;
+                if (!Cell(root, rotation, i, out p) || id == HomeRules.Piano && !HomeSeatRules.Valid(p)) return false;
                 var chunk = terrain.Terrain.GetChunkAtCell(p.X, p.Z);
                 if (chunk == null || chunk.State < TerrainChunkState.Valid || terrain.Terrain.GetCellContents(p.X, p.Y, p.Z) != 0) return false;
             }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using Engine;
 using Game;
 using SCIEPort.Features.Blueprints;
@@ -12,20 +13,32 @@ internal static partial class BlueprintTests
     private static void HomeBlueprintTests()
     {
         var saved=(Block[])BlocksManager.Blocks.Clone();int states=0;
+        // Earlier fixtures populate the lookup before our temporary furniture registration.
+        var lookup = typeof(GameTerrainGateway).GetField("_idToBlock", BindingFlags.Static | BindingFlags.NonPublic);
+        object savedLookup = lookup.GetValue(null);
         try
         {
             var cells=new List<BlueprintCell>();
+            var gateway = new GameTerrainGateway(Bare<SubsystemTerrain>());
             foreach(string name in HomeBlueprintRules.Types)
             {
                 int id=HomeBlueprintRules.Id(name);
                 Check(!SCIEPort.Features.Home.HomeRules.IsTall(id)&&!SCIEPort.Features.Home.HomeRules.IsStorage(id)&&!SCIEPort.Features.Home.HomeRules.HasFootprint(id),"authorable furniture has no paired cells or storage entity");
                 var type=typeof(HomeBlueprintRules).Assembly.GetType("SCIEPort.Features.Home."+name,true);
                 var block=(Block)Activator.CreateInstance(type);block.BlockIndex=id;BlocksManager.Blocks[id]=block;
+                if (name == "PianoBlock") lookup.SetValue(null, null);
                 VanillaBlockCapability cap;Check(VanillaBlockCapabilities.TryGetByTypeName(name,out cap),"single-cell furniture catalog");
                 Check(cap.Family==BlockFamily.Home,"furniture has its own DATA codec");
                 for(int data=-1;data<140;data++)
                 {
                     Check(cap.IsValidData(data)==HomeBlueprintRules.Valid(name,data),"strict furniture DATA and module boundary");
+                    if (name == "PianoBlock")
+                    {
+                        Check(cap.IsValidData(data) == (data >= 0 && data <= 3), "only legacy compact piano is a blueprint cell");
+                        if (data >= 0 && data < 12)
+                            Check(gateway.CanReplace(new CellPos(0,64,0), Terrain.MakeBlockValue(id,0,data)) == (data < 4),
+                                "clearance of existing piano DATA " + data);
+                    }
                     if(!cap.IsValidData(data))continue;
                     states++;cells.Add(new BlueprintCell(new CellPos(states%20,states/20,0),name,BlockFamily.Home,data));
                     int rotated=data;for(int i=0;i<4;i++)rotated=BlockOrientation.Rotate(BlockFamily.Home,rotated,1);
@@ -49,7 +62,7 @@ internal static partial class BlueprintTests
             NativeDirectTests(requests.ToArray());
             Console.WriteLine("Home blueprint codec: "+states+" single-cell states, exact runtime identities, negative multi-cell/storage cases passed.");
         }
-        finally {for(int i=0;i<saved.Length;i++)BlocksManager.Blocks[i]=saved[i];VanillaBlockRegistry.Reset();}
+        finally {lookup.SetValue(null, savedLookup); saved.CopyTo(BlocksManager.Blocks,0);VanillaBlockRegistry.Reset();}
     }
 
     private static void CompactFacingAudit(Blueprint bp)

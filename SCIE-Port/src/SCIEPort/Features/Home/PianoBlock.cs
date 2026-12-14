@@ -4,7 +4,7 @@ using Game;
 
 namespace SCIEPort.Features.Home
 {
-    /// <summary>Single-cell upright piano and matching bench. The keyboard faces the placer (local -Z).</summary>
+    /// <summary>Upright piano and matching bench. The keyboard faces the placer (local -Z).</summary>
     public sealed class PianoBlock : ColoredHomeBlock
     {
         /// <summary>Stable terrain content index.</summary>
@@ -34,6 +34,8 @@ namespace SCIEPort.Features.Home
         /// <inheritdoc/>
         protected override BlockMesh CreateMesh(int data, int rotation)
         {
+            // Existing worlds may have furniture immediately beside a compact piano.
+            if (data >= HomeRules.PianoRoot) return PianoGeometry.Build(data, rotation);
             var mesh = new BlockMesh();
             Matrix t = Matrix.CreateRotationY(rotation * MathUtils.PI / 2) * Matrix.CreateTranslation(.5f, 0, .5f);
             void Part(float left, float bottom, float front, float right, float top, float back, Color color)

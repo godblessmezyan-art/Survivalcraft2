@@ -17,7 +17,7 @@ namespace SCIEPort.Features.Home
         {
             texture = CreateTexture();
             for (int variant = 0; variant < HomeRules.VariantCount(BlockIndex); variant++)
-            for (int state = 0; state < (HomeRules.IsSwitchable(BlockIndex) ? 2 : 1); state++)
+            for (int state = 0; state < (BlockIndex == HomeRules.Piano ? 3 : HomeRules.IsSwitchable(BlockIndex) ? 2 : 1); state++)
             {
                 int data = (variant << 3) | (state << 2);
                 for (int rotation = 0; rotation < 4; rotation++)
@@ -25,13 +25,20 @@ namespace SCIEPort.Features.Home
                     BlockMesh mesh = CreateMesh(data, rotation);
                     mesh.GenerateSidesData();
                     meshes[data | rotation] = mesh;
-                    if (state == 0 && rotation == 0)
+                    if (state == 0 && rotation == 0 && BlockIndex != HomeRules.Piano)
                     {
                         BoundingBox bounds = mesh.CalculateBoundingBox();
                         iconOffsets[data] = -.5f * (bounds.Min + bounds.Max);
                     }
-                    collisions[data | rotation] = Boxes(BlockIndex, variant, rotation, false, state != 0);
+                    collisions[data | rotation] = Boxes(BlockIndex, BlockIndex == HomeRules.Piano ? state : variant, rotation, false, state != 0);
                 }
+            }
+            if (BlockIndex == HomeRules.Piano)
+            {
+                // Inventory and held models show both halves. This cache key is never a terrain value.
+                var icon = meshes[HomeRules.PianoIcon] = CreateMesh(HomeRules.PianoIcon, 0);
+                BoundingBox bounds = icon.CalculateBoundingBox();
+                iconOffsets[0] = -.5f * (bounds.Min + bounds.Max);
             }
             base.Initialize();
         }
@@ -67,7 +74,18 @@ namespace SCIEPort.Features.Home
                 // The fixed target's Block.Raycast still reads boxes[0] on a miss.
                 return Compatibility.BlockRaycastSafety.NonSolid;
             }
-            if (id == HomeRules.Piano)
+            if (id == HomeRules.Piano && variant != 0)
+            {
+                bool main = variant == 1;
+                float left = main ? .09f : 0, right = main ? 1 : .91f;
+                boxes.Add(new BoundingBox(new Vector3(left, 0, .68f), new Vector3(right, .99f, .99f)));
+                boxes.Add(new BoundingBox(new Vector3(left, .45f, .50f), new Vector3(right, .61f, .68f)));
+                boxes.Add(new BoundingBox(new Vector3(main ? .105f : .79f, 0, .51f),
+                    new Vector3(main ? .21f : .895f, .45f, .70f)));
+                boxes.Add(new BoundingBox(new Vector3(main ? .61f : 0, 0, PianoBlock.BenchCenter - .142f),
+                    new Vector3(main ? 1 : .39f, PianoBlock.CushionTop, PianoBlock.BenchCenter + .142f)));
+            }
+            else if (id == HomeRules.Piano)
             {
                 boxes.Add(new BoundingBox(new Vector3(.02f, 0, .70f), new Vector3(.98f, .94f, .99f)));
                 boxes.Add(new BoundingBox(new Vector3(.02f, .46f, .51f), new Vector3(.98f, .60f, .70f)));
@@ -102,7 +120,10 @@ namespace SCIEPort.Features.Home
             for (int i = 0; i < boxes.Count; i++)
             {
                 BoundingBox b = boxes[i]; Vector3 a = Vector3.Transform(b.Min, transform), c = Vector3.Transform(b.Max, transform);
-                boxes[i] = new BoundingBox(Vector3.Min(a, c), Vector3.Max(a, c));
+                Vector3 min = Vector3.Min(a, c), max = Vector3.Max(a, c);
+                // The two halves meet exactly at the boundary despite the rotation's float round-off.
+                boxes[i] = id == HomeRules.Piano ? new BoundingBox(Vector3.Max(min, Vector3.Zero), Vector3.Min(max, Vector3.One))
+                    : new BoundingBox(min, max);
             }
             return boxes.ToArray();
         }
@@ -120,7 +141,8 @@ namespace SCIEPort.Features.Home
             => generator.GenerateShadedMeshVertices(this, x, y, z, meshes[Data(value)], Color.White, null, null, geometry.GetGeometry(texture).SubsetOpaque);
         /// <inheritdoc/>
         public override void DrawBlock(PrimitivesRenderer3D renderer, int value, Color color, float size, ref Matrix matrix, DrawBlockEnvironmentData environment)
-            => BlocksManager.DrawMeshBlock(renderer, meshes[HomeRules.ItemData(BlockIndex, Terrain.ExtractData(value))], texture, color, size, ref matrix, environment);
+            => BlocksManager.DrawMeshBlock(renderer, meshes[BlockIndex == HomeRules.Piano ? HomeRules.PianoIcon :
+                HomeRules.ItemData(BlockIndex, Terrain.ExtractData(value))], texture, color, size, ref matrix, environment);
         /// <inheritdoc/>
         public override Vector3 GetIconBlockOffset(int value, DrawBlockEnvironmentData environment) => iconOffsets[HomeRules.ItemData(BlockIndex, Terrain.ExtractData(value))];
         /// <inheritdoc/>
@@ -144,14 +166,16 @@ namespace SCIEPort.Features.Home
                 && p.Y > 0 && p.Y < (HomeRules.IsTall(BlockIndex) ? 254 : 255)
                 && terrain.Terrain.GetCellContents(p.X, p.Y, p.Z) == 0;
             if (HomeRules.IsTall(BlockIndex)) valid &= terrain.Terrain.GetCellContents(p.X, p.Y + 1, p.Z) == 0;
-            if (HomeRules.HasFootprint(BlockIndex)) valid &= HomeExtensionGeometry.CanPlace(terrain, p, rotation);
+            int data = (BlockIndex == HomeRules.Piano ? HomeRules.PianoRoot : HomeRules.ItemData(BlockIndex, Terrain.ExtractData(value))) | rotation;
+            if (HomeRules.HasFootprint(BlockIndex, data)) valid &= HomeExtensionGeometry.CanPlace(terrain, p, rotation, BlockIndex);
             if (BlockIndex == HomeRules.WallArt) valid &= HomeExtensionGeometry.HasWall(terrain, p, rotation);
-            return new BlockPlacementData { CellFace = hit.CellFace, Value = valid ? Terrain.MakeBlockValue(BlockIndex, 0, HomeRules.ItemData(BlockIndex, Terrain.ExtractData(value)) | rotation) : 0 };
+            return new BlockPlacementData { CellFace = hit.CellFace, Value = valid ? Terrain.MakeBlockValue(BlockIndex, 0, data) : 0 };
         }
         /// <inheritdoc/>
         public override void GetDropValues(SubsystemTerrain terrain, int oldValue, int newValue, int toolLevel, List<BlockDropValue> drops, out bool showDebris)
         {
-            showDebris = true;
+            showDebris = !HomeRules.IsPianoPart(BlockIndex, Terrain.ExtractData(oldValue));
+            if (!showDebris) return; // The paired root alone owns the drop.
             drops.Add(new BlockDropValue { Value = Terrain.MakeBlockValue(BlockIndex, 0, HomeRules.ItemData(BlockIndex, Terrain.ExtractData(oldValue))), Count = 1 });
         }
         /// <inheritdoc/>

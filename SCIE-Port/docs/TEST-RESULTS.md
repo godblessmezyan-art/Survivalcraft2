@@ -1,5 +1,14 @@
 # 测试结果
 
+## 2026-12-14 · 1.22.6 两格钢琴与 MP3
+
+- Release 全量构建、回归和安装包校验通过。固定名和版本副本逐字节一致，共 14,750,896 字节，SHA-256 `8ce519c27a333850ba08efd1ee38a8d387e847f935f229876f1402df7fa4e57b`。与已核对哈希的 1.22.5 逐项比较，共 297 个条目，只有 SCIEPort.dll 和 modinfo.json 的内容变化。内嵌 DEX 匹配，未打包测试音乐，保留书柜、五分类、钓鱼、书典和既有资源。
+- Windows `Net_x25.01.17`、程序集 2.4.0.0、API 1.42、net472。根目录与移植目录的 `scripts/Test-Environment.ps1 -GameDir D:/Games/SCNET-x25.01.17` 通过，指纹同[目标记录](../../docs/PROJECT-REPAIR-2026-12-12.md)。GitHub main 的 a81c84b 和另一工作副本 main 的 2287275 均为本地 d9da158 的祖先。
+- JDK 17.0.21.1.1 使用清单固定的两个编译引用。设置 `SCIE_PIANO_MP3` 指向外部测试曲，运行 `python SCIE-Port/scripts/Build-CodexPicker.py --tools artifacts/piano226/tools --output artifacts/piano226/rebuild`。49 项 JVM 检查通过，含样本限量复制和逐字节核对。Test-CodexPicker.py 校验 DEX 16520 字节、6 个原创类及音乐入口。手机系统选曲和解码待验证。
+- Windows PowerShell 执行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17`。使用 SDK 9.0.300、NuGet net472 1.0.3 参考程序集，测试进程设置 `DOTNET_ROLL_FORWARD=Major` 以使用已安装的 .NET 9 运行时。首轮测试发现蓝图测试沿用了注册钢琴前的方块缓存，改为隔离夹具后还原。统一包解析审计发现 MCI 回执使用了 BCL TryParse，替换为现有 LegacyParsing 后通过。
+- 原生钢琴座位、动作包、地形共 494 项，家居 911 项。四向各半琴 26 个白键、18 个黑键，碰撞限制在所属格。单机四向放置和拆两端均只掉一架。主机覆盖跨区块、延迟占用、取消、写入异常回退、旧琴不扩建及孤格清理。普通客户端等待同步。每帧最多 8 项读档核对，队列上限 128。天工绘卷 4,060,054 项，含两半禁清障、旧琴 DATA 和施工撤销。书典离线 627 项，目标检查 36,015 项。
+- 320×240 至 1560×720 共 8 种原生控件布局检查导入、时长、进度、音域、和弦和滑奏。Windows 用 2,819,336 字节、44.1 kHz、立体声、320 kbps 的外部 MP3 静音检查选曲后的播放、暂停、继续和停止，系统报告 70,484 毫秒。另以本机播放器完整跑到曲终归零，原文件 SHA-256 保持不变。未用文件选择器手动点选，未听测音量。Android 7723、设备触控、实际声音与真实联机待验证。[使用说明和实机清单](PIANO.md)
+
 ## 2026-12-14 · 1.22.5 钢琴主线整合
 
 - 合并远端钢琴提交 72bc41e、a81c84b 与本地 1.22.4；保留雪怪、喷泉、双座雪橇、书柜、五分类、钓鱼及内置书典。

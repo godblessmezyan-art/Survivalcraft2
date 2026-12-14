@@ -1,11 +1,11 @@
 {
   "source": "tools/codex-picker/CodexDocumentPicker.java",
-  "sourceSha256": "419f2d67d0fa2ad8cb7460eafc2cc4d5106db57a62aa291c78b15db121bd09fd",
-  "dexSha256": "b7283e223cb862f1e554b84f0b3c4a5672609aa9372382b359a09475c20a054a",
-  "dexBytes": 15456,
+  "sourceSha256": "33d28953e49e1549564ca38bdf11955d426471c0eebecac654a4ea08614b54eb",
+  "dexSha256": "745c26ce066bc532ee311f18868672be927e32525136e5bda2d4c42d5335ab8d",
+  "dexBytes": 16520,
   "minApi": 23,
   "javaRelease": 8,
-  "compiler": "javac 17.0.19",
+  "compiler": "javac 17.0.21.1.1",
   "tools": {
     "android-4.1.1.4.jar": {
       "sha256": "84072541cbb711eff89f7277100ff854929a446dba7ceb1b195c340e0b4fd3cb",

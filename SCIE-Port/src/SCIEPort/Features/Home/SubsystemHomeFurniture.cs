@@ -46,8 +46,9 @@ namespace SCIEPort.Features.Home
         {
             FountainAdded(value, x, y, z);
             int id = Terrain.ExtractContents(value);
+            if (HomeRules.IsPianoPart(id, Terrain.ExtractData(value))) CheckPianoLater(new Point3(x, y, z), value);
             if (CommonLib.WorkType == WorkType.Client || placementHalted || y <= 0 || y >= 255 ||
-                !(HomeRules.IsTall(id) || HomeRules.HasFootprint(id) || HomeRules.IsStorage(id) ||
+                !(HomeRules.IsTall(id) || HomeRules.HasFootprint(id, Terrain.ExtractData(value)) || HomeRules.IsStorage(id) ||
                   id == HomeRules.WallArt || id == AzureArchitecture.Stove)) return;
             Point3 p = new Point3(x, y, z);
             expected[p] = Terrain.ReplaceLight(value, 0);
@@ -69,6 +70,7 @@ namespace SCIEPort.Features.Home
             UpdateFountains();
             UpdateSeats(dt);
             if (CommonLib.WorkType == WorkType.Client) return;
+            CheckPianoPairs();
             chandelierUsedThisFrame = false;
             int checks = Math.Min(32, added.Count);
             for (int i = 0; i < checks && added.Count > 0; i++)
@@ -102,8 +104,8 @@ namespace SCIEPort.Features.Home
         {
             int id = Terrain.ExtractContents(value), data = Terrain.ExtractData(value);
             int rotation = HomeRules.Rotation(data);
-            if (HomeRules.HasFootprint(id))
-                for (int part = 1; part <= 3; part++)
+            if (HomeRules.HasFootprint(id, data))
+                for (int part = 1; part <= HomeRules.PartCount(id); part++)
                     if (HomeExtensionGeometry.Cell(root, rotation, part, out Point3 cell) && !Ready(cell)) return false;
             if (id == HomeRules.WallArt) return HomeExtensionGeometry.TryWall(SubsystemTerrain, root, rotation, out _);
             if (root.Y < 254 && (HomeRules.IsTall(id) || AzureArchitecture.IsWardrobe(id, data)))
@@ -122,7 +124,7 @@ namespace SCIEPort.Features.Home
             if (id == AzureArchitecture.Stove) { EnsureAzureStove(p, miner); return; }
             if (AzureArchitecture.IsWardrobe(id, Terrain.ExtractData(value)) &&
                 (miner?.ComponentPlayer == null || !InitializeAzureWardrobe(p, value, miner))) return;
-            if (HomeRules.HasFootprint(id)) { InitializeFootprint(p, value, miner); return; }
+            if (HomeRules.HasFootprint(id, Terrain.ExtractData(value))) { InitializeFootprint(p, value, miner); return; }
             if (id == HomeRules.WallArt)
             {
                 bool supported;
@@ -203,8 +205,8 @@ namespace SCIEPort.Features.Home
             }
             if (AzureArchitecture.IsWardrobe(id, Terrain.ExtractData(value))) RemoveAzureWardrobeUpper(p, value);
             if (HomeSeatRules.IsSeat(id)) ReleaseFurnitureSeats(p);
-            if (HomeRules.IsFootprintPart(id)) { RemoveFootprintRootFromPart(p, value); return; }
-            if (HomeRules.HasFootprint(id)) RemoveFootprintParts(p, value);
+            if (HomeRules.IsFootprintPart(id, Terrain.ExtractData(value))) { RemoveFootprintRootFromPart(p, value); return; }
+            if (HomeRules.HasFootprint(id, Terrain.ExtractData(value))) RemoveFootprintParts(p, value);
             if (id == HomeRules.Upper)
             {
                 Point3 lower = new Point3(x, y - 1, z);
@@ -234,7 +236,7 @@ namespace SCIEPort.Features.Home
                     m_subsystemBlockEntities.GetBlockEntity(x, y, z)?.Entity.FindComponent<ComponentHomeStorage>(false) != null) RemoveRoot(p, null);
                 return;
             }
-            if (HomeRules.HasFootprint(id)) { CheckFootprint(p, value); return; }
+            if (HomeRules.HasFootprint(id, Terrain.ExtractData(value))) { CheckFootprint(p, value); return; }
             if (id == HomeRules.WallArt)
             {
                 bool supported;
@@ -255,7 +257,7 @@ namespace SCIEPort.Features.Home
                 if (!TryAzureWardrobeRoot(p, value, out p)) return false;
                 value = Value(p); id = Terrain.ExtractContents(value);
             }
-            if (HomeRules.IsFootprintPart(id))
+            if (HomeRules.IsFootprintPart(id, Terrain.ExtractData(value)))
             {
                 if (!TryFootprintRoot(p, value, out p)) return false;
                 value = Value(p); id = Terrain.ExtractContents(value);
@@ -265,6 +267,7 @@ namespace SCIEPort.Features.Home
             if (miner?.ComponentPlayer == null) return false;
             if (id == HomeRules.Piano)
             {
+                if (!HomeSeatRules.IsSeatValue(value)) return false;
                 var player = miner.ComponentPlayer;
                 if (player.PlayerData == null || !player.PlayerData.IsMainPlayer || player.GameWidget?.GuiWidget == null ||
                     DialogsManager.HasDialogs(player.GameWidget.GuiWidget)) return true;
@@ -356,6 +359,6 @@ namespace SCIEPort.Features.Home
                 gui.ModalPanelWidget = new HomeStorageWidget(gui.m_componentPlayer.ComponentMiner.Inventory, (ComponentHomeStorage)chest.m_componentChest);
         }
         /// <inheritdoc/>
-        public override void Dispose() { if (bedInsulation != null) bedUpdates?.RemoveUpdateable(bedInsulation); bedInsulation = null; bedUpdates = null; ClearSeats(); ClearFountains(); lock (requests) requests.Clear(); added.Clear(); waiting.Clear(); placers.Clear(); expected.Clear(); retryAfter.Clear(); removing.Clear(); lastRequest.Clear(); footprintBusy.Clear(); base.Dispose(); }
+        public override void Dispose() { if (bedInsulation != null) bedUpdates?.RemoveUpdateable(bedInsulation); bedInsulation = null; bedUpdates = null; ClearSeats(); ClearFountains(); pianoChecks.Clear(); lock (requests) requests.Clear(); added.Clear(); waiting.Clear(); placers.Clear(); expected.Clear(); retryAfter.Clear(); removing.Clear(); lastRequest.Clear(); footprintBusy.Clear(); base.Dispose(); }
     }
 }

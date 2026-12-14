@@ -10,6 +10,8 @@ namespace SCIEPort.Features.Blueprints
         internal static bool Valid(string type, int data)
         {
             int id = Id(type);
+            // One blueprint cell can only represent the legacy compact piano, never half a pair.
+            if (id == HomeRules.Piano) return data >= 0 && data < 4;
             return id >= 0 && data >= 0 && data < 64 && (data & 4) == 0 && HomeRules.Variant(data) < HomeRules.VariantCount(id)
                 && (id != HomeRules.Sofa || HomeRules.Variant(data) == 0 || HomeRules.Variant(data) == 2);
         }

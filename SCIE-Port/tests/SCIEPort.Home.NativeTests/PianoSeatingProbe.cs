@@ -58,12 +58,14 @@ public static class PianoSeatingProbe
             BlocksManager.Blocks[826] = piano;
             var seat = Home("HomeSeatRules");
             Check((int)Call(seat, "Count", 826) == 1 && (int)Call(seat, "Count", 965) == 2, "seat counts");
-            Check(!(bool)Call(seat, "IsSeatValue", Terrain.MakeBlockValue(826, 0, 4)), "reject non-rotation DATA");
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < 16; i++)
             {
-                var boxes = (BoundingBox[])Call(Home("HomeBlock"), "Boxes", 826, 0, i, false, false);
+                Check((bool)Call(seat, "IsSeatValue", Terrain.MakeBlockValue(826, 0, i)) == (i < 8), "only old piano or paired root is a seat");
+                if (i >= 12) continue;
+                var boxes = (BoundingBox[])Call(Home("HomeBlock"), "Boxes", 826, i / 4, i & 3, false, false);
                 ((IDictionary)Home("HomeBlock").GetField("collisions", F).GetValue(piano))[i] = boxes;
             }
+            Footprint(piano);
             foreach (string gender in new[] { "Male", "Female" })
             using (var stream = zip.GetEntry("Assets/Models/Human" + gender + ".dae").Open())
             using (var model = new Model())
@@ -73,7 +75,7 @@ public static class PianoSeatingProbe
                     model.NewBone(b.Name, b.Transform, b.ParentBoneIndex < 0 ? null : model.Bones[b.ParentBoneIndex]);
                 var human = new ComponentHumanModel();
                 human.SetModel(model);
-                for (int turn = 0; turn < 4; turn++) Pose(human, data, turn);
+                for (int turn = 0; turn < 8; turn++) Pose(human, data, turn);
                 if (gender == "Male") Network(human);
             }
         }
@@ -93,6 +95,143 @@ public static class PianoSeatingProbe
         foreach (int note in notes) held[48 + note] = true;
         return Call(Home("PianoGesture"), "Read", held, 48, 24, music);
     }
+
+    private sealed class InterruptedWrite : SubsystemBlockBehavior
+    {
+        public override int[] HandledBlocks { get { return new int[] { 826 }; } }
+        public override void OnBlockAdded(int value, int oldValue, int x, int y, int z)
+        {
+            if (Terrain.ExtractData(value) >= 8) throw new InvalidOperationException("interrupted piano part write");
+        }
+    }
+
+    static void Footprint(Block piano)
+    {
+        var project = new Project();
+        var runtime = (SubsystemBlockBehavior)Activator.CreateInstance(Home("SubsystemHomeFurniture"));
+        var clock = new SubsystemTime { m_gameTime = 3 };
+        var world = Bare<SubsystemTerrain>();
+        var info = new SubsystemGameInfo { WorldSettings = Bare<WorldSettings>() };
+        info.WorldSettings.DisableBlocks = string.Empty;
+        var drops = new SubsystemPickables { m_subsystemGameInfo = info };
+        foreach (Subsystem s in new Subsystem[] { world, info, runtime, clock, drops, new SubsystemPlayers(), new SubsystemBodies() })
+        {
+            project.m_subsystems.Add(s);
+            Set(s, "m_project", project);
+        }
+        Set(runtime, "clock", clock);
+        Set(runtime, "SubsystemTerrain", world);
+        Set(runtime, "m_subsystemBlockEntities", new SubsystemBlockEntities());
+        var net = CommonLib.Net = Bare<NetNode>();
+        Set(net, "PendingPackages", new List<IPackage>());
+        net.Clients = new Dictionary<int, Client>();
+        world.m_subsystemPickables = drops;
+        world.m_dropValues = new List<BlockDropValue>();
+        world.m_modifiedCells = new Dictionary<Point3, bool>();
+        world.m_subsystemBlockBehaviors = new SubsystemBlockBehaviors();
+        var handlers = new SubsystemBlockBehavior[BlocksManager.Blocks.Length][];
+        world.m_subsystemBlockBehaviors.m_blockBehaviorsByContents = handlers;
+        for (int i = 0; i < handlers.Length; i++) handlers[i] = new SubsystemBlockBehavior[0];
+        handlers[826] = new[] { runtime };
+        using (var terrain = new Terrain())
+        {
+            Set(world, "Terrain", terrain);
+            var updater = Bare<TerrainUpdater>();
+            Set(updater, "m_terrain", terrain);
+            Set(world, "TerrainUpdater", updater);
+            var a = terrain.AllocateChunk(0, 0);
+            var b = terrain.AllocateChunk(1, 0);
+            Action ready = () => { a.State = b.State = TerrainChunkState.Valid; };
+            Action tick = () => { ready(); clock.m_gameTime += .3; ((IUpdateable)runtime).Update(.03f); };
+            Func<Point3, int> cell = at => terrain.GetCellValue(at.X, at.Y, at.Z);
+            var root = new Point3(15, 64, 8);
+            var part = new Point3(16, 64, 8);
+            int value = Terrain.MakeBlockValue(826, 0, 4);
+            int mate = Terrain.MakeBlockValue(826, 0, 8);
+            var human = new ComponentHumanModel();
+            var player = new ComponentPlayer { ComponentCreatureModel = human };
+            var miner = new ComponentMiner { ComponentCreature = player };
+            var hit = new TerrainRaycastResult { CellFace = new CellFace(15, 63, 8, 4) };
+            var geo = Home("HomeExtensionGeometry");
+            ready();
+            foreach (int y in new[] { 0, 255 })
+                Check(!(bool)Call(geo, "CanPlace", world, new Point3(15, y, 8), 0, 826), "invalid height");
+            Check(!(bool)Call(geo, "CanPlace", world, new Point3(int.MaxValue, 64, 8), 0, 826), "bounded coordinates");
+            CommonLib.WorkType = WorkType.Local;
+            for (int turn = 0; turn < 4; turn++)
+            {
+                ready();
+                human.m_eyeRotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, (turn + 2) * MathUtils.PI / 2);
+                var other = root + (Point3)Call(geo, "Offset", turn, 1);
+                int next = Terrain.MakeBlockValue(826, 0, 4 + turn);
+                Check(piano.GetPlacementValue(world, miner, 826, hit).Value == next, "oriented two-cell placement");
+                terrain.SetCellValueFast(other.X, other.Y, other.Z, 3);
+                Check(piano.GetPlacementValue(world, miner, 826, hit).Value == 0, "obstruction blocks placement before consumption");
+                terrain.SetCellValueFast(other.X, other.Y, other.Z, 0);
+                world.ChangeCell(15, 64, 8, next);
+                tick();
+                Check(cell(root) == next && cell(other) == Terrain.MakeBlockValue(826, 0, 8 + turn), "owned secondary cell");
+                ready();
+                Check((bool)Call(runtime, "InteractionBelongsTo", root, 826, other), "line of sight can hit either half");
+                var target = turn % 2 == 0 ? root : other;
+                world.DestroyCell(1, target.X, target.Y, target.Z, 0, false, true);
+                Check(cell(root) == 0 && cell(other) == 0 && drops.Pickables.Sum(d => d.Count) == turn + 1,
+                    "one drop from either half during relighting");
+            }
+            CommonLib.WorkType = WorkType.Server;
+            ready();
+            b.State = TerrainChunkState.InvalidContents4;
+            Check(!(bool)Call(geo, "CanPlace", world, root, 0, 826), "unfinished second chunk");
+            ready();
+            world.ChangeCell(15, 64, 8, value);
+            world.ChangeCell(15, 64, 8, 0);
+            tick();
+            Check(cell(part) == 0 && drops.Pickables.Count == 4, "cancelled root never writes secondary");
+            world.ChangeCell(15, 64, 8, value);
+            terrain.SetCellValueFast(16, 64, 8, 3);
+            tick();
+            Check(cell(root) == 0 && cell(part) == 3 && drops.Pickables.Count == 5, "late obstruction preserved and root refunded");
+            world.ChangeCell(15, 64, 8, 826);
+            runtime.OnBlockGenerated(826, 15, 64, 8, true);
+            tick();
+            Check(cell(root) == 826 && cell(part) == 3, "legacy piano never expands on reload");
+            world.ChangeCell(15, 64, 8, 0);
+            terrain.SetCellValueFast(16, 64, 8, 0);
+            handlers[826] = new SubsystemBlockBehavior[] { runtime, new InterruptedWrite() };
+            world.ChangeCell(15, 64, 8, value);
+            tick();
+            handlers[826] = new[] { runtime };
+            Check(cell(root) == 0 && cell(part) == 0 && drops.Pickables.Count == 6, "interruption rolls back both cells exactly once");
+            world.ChangeCell(15, 64, 8, value);
+            tick();
+            ready();
+            world.DestroyCell(1, 16, 64, 8, 0, false, true);
+            Check(cell(root) == 0 && cell(part) == 0 && drops.Pickables.Count == 7, "cross-chunk secondary removal on host");
+            terrain.SetCellValueFast(15, 64, 8, 826);
+            terrain.SetCellValueFast(16, 64, 8, mate);
+            runtime.OnBlockGenerated(mate, 16, 64, 8, true);
+            a.State = TerrainChunkState.InvalidContents4;
+            b.State = TerrainChunkState.Valid;
+            ((IUpdateable)runtime).Update(.03f);
+            Check(cell(part) == mate, "orphan checks wait for neighboring chunk");
+            tick();
+            Check(cell(root) == 826 && cell(part) == 0 && drops.Pickables.Count == 7, "orphan cannot bind to or drop a legacy piano");
+            for (int i = 0; i < 140; i++) runtime.OnBlockGenerated(mate, 16, 64, 8, true);
+            Check(((ICollection)Field(runtime, "pianoChecks")).Count == 128, "bounded validation queue");
+            tick();
+            Check(((ICollection)Field(runtime, "pianoChecks")).Count == 120, "eight validations per update");
+            CommonLib.WorkType = WorkType.Client;
+            world.ChangeCellNet(15, 64, 8, 0);
+            world.ChangeCellNet(15, 64, 8, value);
+            tick();
+            Check(cell(part) == 0, "ordinary client waits for native paired update");
+            world.ChangeCellNet(16, 64, 8, mate);
+            world.ChangeCellNet(16, 64, 8, 0);
+            tick();
+            Check(cell(root) == value && drops.Pickables.Count == 7, "ordinary client never writes root or creates drops");
+        }
+    }
+
     static void Pose(ComponentHumanModel h, ModelData data, int turn)
     {
         var rules = Home("HomeSeatRules");
@@ -101,6 +240,16 @@ public static class PianoSeatingProbe
         var yaw = (float)Call(rules, "Yaw", value, 0);
         var boxes = BlocksManager.Blocks[826].GetCustomCollisionBoxes(null, value);
         var bench = boxes.Last();
+        bool paired = turn >= 4;
+        turn &= 3;
+        if (paired)
+        {
+            Point3 offset = (Point3)Call(Home("HomeExtensionGeometry"), "Offset", turn, 1);
+            var opposite = BlocksManager.Blocks[826].GetCustomCollisionBoxes(null, Terrain.MakeBlockValue(826, 0, 8 + turn)).Last();
+            Vector3 shift = new Vector3(offset.X, 0, offset.Z);
+            bench = new BoundingBox(Vector3.Min(bench.Min, opposite.Min + shift), Vector3.Max(bench.Max, opposite.Max + shift));
+            Check(Math.Abs(Math.Max(bench.Max.X - bench.Min.X, bench.Max.Z - bench.Min.Z) - .78f) < .0001f, "continuous paired bench");
+        }
         Check(Vector3.Distance(new Vector3(at.X, bench.Max.Y, at.Z), new Vector3(
             (bench.Min.X + bench.Max.X) / 2, bench.Max.Y, (bench.Min.Z + bench.Max.Z) / 2)) < .001f &&
             at.Y > bench.Max.Y && at.Y - bench.Max.Y < .02f, "seat over cushion");
@@ -120,7 +269,8 @@ public static class PianoSeatingProbe
         for (int i = 0; i < 8; i++) Call(perf, "Step", .05f, i * .05);
         apply();
         var left = tip("Hand1"); var right = tip("Hand2");
-        Check(left.X > .5f && right.X < .5f && left.Z > .5f && right.Z > .5f, "facing the keyboard");
+        float mid = paired ? 1 : .5f;
+        Check(left.X > mid && right.X < mid && left.Z > .5f && right.Z > .5f, "facing the keyboard");
         Call(perf, "Input", Gesture(false, 0, 24), .5);
         for (int i = 0; i < 6; i++) Call(perf, "Step", .04f, .5 + .04 * i);
         apply();
@@ -205,7 +355,8 @@ public static class PianoSeatingProbe
         using (var terrain = new Terrain())
         {
             var root = new Point3(8, 64, 8);
-            int value = Terrain.MakeBlockValue(826);
+            int value = Terrain.MakeBlockValue(826, 0, 4);
+            int part = Terrain.MakeBlockValue(826, 0, 8);
             terrain.AllocateChunk(0, 0).State = TerrainChunkState.Valid;
             terrain.SetCellValueFast(8, 64, 8, value);
             terrain.SetCellValueFast(8, 63, 7, 3);
@@ -217,6 +368,9 @@ public static class PianoSeatingProbe
             Check((bool)Call(runtime, "MaySit", p), "may sit");
             Check((bool)Call(runtime, "Ready", root) && (int)Call(runtime, "Signature", root) == value, "root is ready");
             Check((bool)Call(runtime, "SeatPermission", p, root), "seat permission");
+            Check(!(bool)Call(runtime, "SeatAvailable", p, root, value), "cannot sit on incomplete piano");
+            terrain.SetCellValueFast(9, 64, 8, part);
+            Check((bool)Call(runtime, "SeatAvailable", p, root, value), "complete piano seat");
             Check((bool)Call(runtime, "RoomFor", p, (Vector3)Call(Home("HomeSeatRules"), "Position", root, value, 0),
                 new Vector3(.42f,1.77f,.42f)), "seat has clearance");
             Wire(sit, remote).Handle(project, net, true);
@@ -281,12 +435,14 @@ public static class PianoSeatingProbe
                 clock.m_gameTime += 1;
                 Call(runtime, "ClearSeats");
                 packets.Clear();
-                var hit = new TerrainRaycastResult { CellFace = new CellFace(8,64,8,2), Value = value, CollisionBoxIndex = 4 };
+                bool other = role != WorkType.Server;
+                var hit = new TerrainRaycastResult { CellFace = new CellFace(other ? 9 : 8,64,8,2), Value = other ? part : value, CollisionBoxIndex = 3 };
                 Check(((SubsystemBlockBehavior)runtime).OnInteract(hit, p.ComponentMiner), "touch bench " + role);
                 Check(DialogsManager.Dialogs.Count == 0, "wait for assignment " + role);
                 if (role == WorkType.Client)
                 {
-                    Check((byte)Field(packets.Single(), "Kind") == 0, "ordinary client requests seat");
+                    Check((byte)Field(packets.Single(), "Kind") == 0 && (Point3)Field(packets.Single(), "Root") == root &&
+                        (int)Field(packets.Single(), "Expected") == value, "ordinary client requests root from secondary");
                     Wire(seated, server).Handle(project, net, false);
                 }
                 Call(runtime, "UpdateSeats", .04f);

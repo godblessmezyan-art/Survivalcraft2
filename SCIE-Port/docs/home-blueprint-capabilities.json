@@ -1,5 +1,5 @@
 {
-  "modVersion": "1.22.5",
+  "modVersion": "1.22.6",
   "family": "home",
   "data": "rotation bits0..1, variant bits3..5; bit2 prohibited; canonical facing mirror only, intrinsic book pattern/atlas unchanged",
   "blocks": [
@@ -8,7 +8,7 @@
       "id": 826,
       "variants": [0],
       "allowedData": [0, 1, 2, 3],
-      "note": "Local 1.22.5 only. Single cell including bench, facing only. No audio, filenames, seat occupancy or playback state."
+      "note": "Legacy compact piano including bench. Two-cell pianos (DATA 4-11) require in-game placement. Both halves are protected from blueprint clearing. No audio, filenames, seat occupancy or playback state."
     },
     {
       "key": "BookshelfBlock",
