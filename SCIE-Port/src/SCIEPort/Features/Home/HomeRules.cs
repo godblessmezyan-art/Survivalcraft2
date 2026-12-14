@@ -6,6 +6,7 @@ namespace SCIEPort.Features.Home
     /// <summary>Stable furniture DATA: rotation 0..1, open 2, variant 3..5, upper kind 6/7.</summary>
     internal static class HomeRules
     {
+        internal const int Piano = 826;
         internal const int First = 957, Last = 962, Upper = 963;
         internal const int Fridge = 957, Cabinet = 958, Sink = 959, Sofa = 960, Table = 961, Curtain = 962;
         internal const int Fireplace = 964, Dining = 965, Bed = 966, Nightstand = 967, WallArt = 968;
@@ -14,7 +15,7 @@ namespace SCIEPort.Features.Home
         internal const int StateBit = 4, UpperBit = 64, ShelfUpperBit = 128, Slots = 16;
         // Keep the published physical/save layout. Only the first half accepts deposits.
         internal const int UsableSlots = (Slots + 1) / 2;
-        internal static bool IsHome(int contents) => contents >= First && contents <= Last || contents >= Fireplace && contents <= WallArt || contents >= Bookshelf && contents <= BookPile || contents == AzureArchitecture.Storage || contents == AzureArchitecture.Stove;
+        internal static bool IsHome(int contents) => contents == Piano || contents >= First && contents <= Last || contents >= Fireplace && contents <= WallArt || contents >= Bookshelf && contents <= BookPile || contents == AzureArchitecture.Storage || contents == AzureArchitecture.Stove;
         internal static bool IsTall(int contents) => contents == Fridge || contents == Curtain || contents == BookshelfTall;
         internal static bool IsStorage(int contents) => contents == Fridge || contents == Cabinet || contents == Nightstand || contents == AzureArchitecture.Storage;
         internal static bool IsSwitchable(int contents) => contents == Fridge || contents == Sink || contents == Curtain || contents == Fireplace;
@@ -47,6 +48,7 @@ namespace SCIEPort.Features.Home
             string suffix = IsOpen(data) ? "Open" : "";
             switch (id)
             {
+                case Piano: return "Piano";
                 case Fridge: return "HomeFridge" + suffix;
                 case Cabinet: return "HomeCabinet" + variant;
                 case Sink: return "HomeSink" + suffix;

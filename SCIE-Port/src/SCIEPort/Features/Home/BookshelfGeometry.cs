@@ -185,7 +185,7 @@ namespace SCIEPort.Features.Home
             Box(mesh, t, rotation, centerX - hx, top - .008f, centerZ - hz, centerX + hx, top, centerZ + hz, Color.MultiplyColorOnly(cover, .9f));
         }
 
-        private static void Box(BlockMesh mesh, Matrix transform, int rotation, float x0, float y0, float z0, float x1, float y1, float z1, Color color)
+        internal static void Box(BlockMesh mesh, Matrix transform, int rotation, float x0, float y0, float z0, float x1, float y1, float z1, Color color)
         {
             Face(mesh, transform, rotation, 0,
                 new Vector3(x0, y0, z1), new Vector3(x1, y0, z1), new Vector3(x1, y1, z1), new Vector3(x0, y1, z1), color, .92f);

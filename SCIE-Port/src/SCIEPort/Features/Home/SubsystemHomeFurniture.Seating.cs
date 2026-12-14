@@ -18,6 +18,10 @@ namespace SCIEPort.Features.Home
             internal Vector3 Entry, OriginalBox, AppliedBox;
             internal double Lease, NextCheck, NextPublish;
             internal bool Applied;
+            internal PianoPerformance Performance;
+            internal PianoDialog Dialog;
+            internal ComponentMiner HiddenItemOwner;
+            internal bool LeavePiano;
         }
         private struct SeatRequest { internal ComponentPlayer Player; internal HomeSeatingPackage Packet; internal Client Reply; }
         private sealed class SeatPeer
@@ -40,7 +44,10 @@ namespace SCIEPort.Features.Home
         private double nextSeatIntent;
 
         internal void QueueSeat(ComponentPlayer player, HomeSeatingPackage packet, Client reply)
-        { lock (seatRequests) if (seatRequests.Count < 128) seatRequests.Enqueue(new SeatRequest { Player = player, Packet = packet, Reply = reply }); }
+        {
+            var queue = packet.Kind >= HomeSeatingPackage.PoseIntent ? pianoRequests : seatRequests;
+            lock (queue) if (queue.Count < 128) queue.Enqueue(new SeatRequest { Player = player, Packet = packet, Reply = reply });
+        }
         private ComponentPlayer SeatPlayer(ushort id)
         {
             foreach (var p in Project.FindSubsystem<SubsystemPlayers>(true).ComponentPlayers) if (p.Entity.EntityId == id && p.IsAddedToProject) return p;
@@ -149,6 +156,7 @@ namespace SCIEPort.Features.Home
         }
         private void RestoreSeat(SeatState s)
         {
+            if (s.Performance != null) ClearPiano(s);
             if (s.Player?.ComponentBody != null && s.Applied && s.Player.ComponentBody.BoxSize == s.AppliedBox) s.Player.ComponentBody.BoxSize = s.OriginalBox;
             if (s.Player?.ComponentCreatureModel != null) { s.Player.ComponentCreatureModel.m_eyePosition = null; s.Player.ComponentCreatureModel.m_eyeRotation = null; }
             s.Applied = false;
@@ -185,7 +193,13 @@ namespace SCIEPort.Features.Home
                 body.netPosition.SetNext(body.Position); body.netRotation.SetNext(body.Rotation); body.netVelocity.SetNext(Vector3.Zero);
             }
             var human = p.ComponentCreatureModel as ComponentHumanModel;
-            if (human != null) human.m_eyePosition = human.CalculateEyePosition() - Vector3.UnitY * HomeSeatRules.VisualDrop(s.OriginalBox);
+            if (Terrain.ExtractContents(s.Value) == HomeRules.Piano && s.Performance == null) BeginPiano(s);
+            if (human != null)
+            {
+                float drop = s.Performance != null && human.m_leg1Bone != null && human.m_bodyBone != null
+                    ? PianoPerformance.HipDrop(human) : HomeSeatRules.VisualDrop(s.OriginalBox);
+                human.m_eyePosition = human.CalculateEyePosition() - Vector3.UnitY * drop;
+            }
         }
         private void ReceiveSeatState(HomeSeatingPackage q)
         {
@@ -207,7 +221,8 @@ namespace SCIEPort.Features.Home
             if (seatVersions.Count >= 128) seatVersions.Clear(); seatVersions[q.Actor] = q.Revision;
             var s = new SeatState { Player=player,Root=q.Root,Value=q.Expected,Seat=q.Seat,Revision=q.Revision,Entry=player.ComponentBody.Position,Lease=clock.GameTime+5 };
             seats[q.Actor]=s;
-            if (player.PlayerData.IsMainPlayer) ApplySeat(s,true);
+            if (player.PlayerData.IsMainPlayer || Terrain.ExtractContents(s.Value) == HomeRules.Piano)
+                ApplySeat(s, player.PlayerData.IsMainPlayer);
         }
         private void UpdateSeats(float dt)
         {
@@ -240,7 +255,11 @@ namespace SCIEPort.Features.Home
                 peer.HasSequence=true;peer.Sequence=q.Revision;
                 SeatState s;
                 if(q.Kind==4) { if(seats.TryGetValue(q.Actor,out s)&&s.Root.X==q.Root.X&&s.Root.Y==q.Root.Y&&s.Root.Z==q.Root.Z&&s.Value==q.Expected&&s.Seat==q.Seat)s.Lease=clock.GameTime+5;continue; }
-                if(clock.GameTime<peer.NextIntent)continue;peer.NextIntent=clock.GameTime+.2;
+                if(q.Kind!=3)
+                {
+                    if(clock.GameTime<peer.NextIntent)continue;
+                    peer.NextIntent=clock.GameTime+.2;
+                }
                 if(q.Kind==0)StartSeat(p,q);
                 else if(q.Kind==1)EndSeat(q.Actor,false,true);
                 else if(q.Kind==3)
@@ -280,6 +299,7 @@ namespace SCIEPort.Features.Home
                     EndSeat(actor,true,nearby);
                 }
             }
+            UpdatePianos(dt);
             if(CommonLib.WorkType==WorkType.Client&&CommonLib.MainPlayer!=null&&CommonLib.MainPlayer.IsAddedToProject)
             {
                 var p=CommonLib.MainPlayer;
@@ -297,7 +317,7 @@ namespace SCIEPort.Features.Home
             if(!HasSeat(p))return false;
             var input=p.ComponentInput.m_playerInput;
             bool leave=input.Move.LengthSquared()>.0225f||input.SneakMove.LengthSquared()>.0225f||input.Jump||input.ToggleMount||input.ToggleSneak||input.Interact.HasValue||input.Hit.HasValue||input.Dig.HasValue||input.Aim.HasValue;
-            if(leave)RequestStand(p);
+            if(leave && seats[p.Entity.EntityId].Dialog == null)RequestStand(p);
             p.ComponentInput.m_playerInput.Move=Vector3.Zero;p.ComponentInput.m_playerInput.SneakMove=Vector3.Zero;p.ComponentInput.m_playerInput.Jump=false;
             p.ComponentInput.m_playerInput.Hit=null;p.ComponentInput.m_playerInput.Dig=null;p.ComponentInput.m_playerInput.Aim=null;p.ComponentInput.m_playerInput.Interact=null;
             p.ComponentInput.m_playerInput.ToggleMount=false;
@@ -309,6 +329,11 @@ namespace SCIEPort.Features.Home
             var human=model as ComponentHumanModel;var player=model.Entity.FindComponent<ComponentPlayer>(false);SeatState s;
             if(human==null||player==null||!seats.TryGetValue(player.Entity.EntityId,out s)||!player.IsAddedToProject||player.ComponentHealth.Health<=0||human.Model==null)return false;
             if(human.m_bodyBone==null||human.m_headBone==null||human.m_leg1Bone==null||human.m_leg2Bone==null||human.m_hand1Bone==null||human.m_hand2Bone==null)return false;
+            if (s.Performance != null)
+            {
+                s.Performance.Pose(human, HomeSeatRules.Position(s.Root, s.Value, s.Seat), HomeSeatRules.Yaw(s.Value, s.Seat));
+                return true;
+            }
             var at=player.ComponentBody.Position-Vector3.UnitY*HomeSeatRules.VisualDrop(s.OriginalBox);
             human.SetBoneTransform(human.m_bodyBone.Index,Matrix.CreateRotationY(HomeSeatRules.Yaw(s.Value,s.Seat))*Matrix.CreateTranslation(at));
             var look=player.ComponentLocomotion.LookAngles;
@@ -336,6 +361,7 @@ namespace SCIEPort.Features.Home
         private void ClearSeats()
         {
             foreach(var s in seats.Values)RestoreSeat(s);seats.Clear();foreach(var h in seatHuds.Values)h.Dispose();seatHuds.Clear();
+            lock(pianoRequests)pianoRequests.Clear();
             lock(seatRequests)seatRequests.Clear();seatVersions.Clear();seatPeers.Clear();endedSeats.Clear();
         }
     }

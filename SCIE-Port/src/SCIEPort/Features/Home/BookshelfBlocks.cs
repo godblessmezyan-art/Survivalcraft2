@@ -5,8 +5,8 @@ using Game;
 
 namespace SCIEPort.Features.Home
 {
-    /// <summary>Decorative bookshelf family rendered from procedural meshes with a white one-pixel texture.</summary>
-    public abstract class BookshelfBlockBase : HomeBlock
+    /// <summary>Vertex-colored furniture sharing the same solid white texture format.</summary>
+    public abstract class ColoredHomeBlock : HomeBlock
     {
         private Texture2D texture;
         /// <inheritdoc/>
@@ -19,6 +19,10 @@ namespace SCIEPort.Features.Home
             }
             return texture;
         }
+    }
+    /// <summary>Decorative bookshelf family rendered from procedural meshes.</summary>
+    public abstract class BookshelfBlockBase : ColoredHomeBlock
+    {
         /// <inheritdoc/>
         protected override BlockMesh CreateMesh(int data, int rotation) => BookshelfGeometry.Build(BlockIndex, data, rotation);
         /// <summary>Resolves the four 2x2 slots, or null when a native material is unavailable.</summary>

@@ -6,6 +6,9 @@ import android.app.Fragment;
 import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
+import android.media.MediaPlayer;
+import android.content.SharedPreferences;
+import java.io.FileInputStream;
 import android.os.Bundle;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -26,12 +29,32 @@ public final class CodexDocumentPicker extends Fragment {
     private static CodexDocumentPicker active;
     private static ActivityGuard guard;
     private int ticket;
+    private boolean audio;
+    private static final int AUDIO_LIMIT = 96 * 1024 * 1024;
+    private static File song;
+    private static SharedPreferences library;
+
+    public static synchronized void initPiano(Activity activity) {
+        song = new File(activity.getFilesDir(), "SCIEPortPiano.audio");
+        library = activity.getSharedPreferences("SCIEPortPiano", 0);
+    }
+
+    public static String pianoTitle() {
+        return song != null && song.isFile() ? library.getString("title", "本地音乐") : null;
+    }
+
+    public static void startAudio(Activity activity) {
+        initPiano(activity);
+        launch(activity, true);
+    }
 
     public static int getState() { return state; }
     public static String getPath() { return path; }
     public static String getError() { return error; }
 
-    public static synchronized void start(final Activity activity) {
+    public static void start(Activity activity) { launch(activity, false); }
+
+    private static synchronized void launch(final Activity activity, final boolean music) {
         if (state == 1) throw new IllegalStateException("选择器已打开");
         path = null; error = null; state = 1;
         final int next = ++generation;
@@ -43,7 +66,7 @@ public final class CodexDocumentPicker extends Fragment {
                     guard = new ActivityGuard(activity);
                     activity.getApplication().registerActivityLifecycleCallbacks(guard);
                     CodexDocumentPicker picker = new CodexDocumentPicker();
-                    picker.ticket = next; active = picker;
+                    picker.ticket = next; picker.audio = music; active = picker;
                     activity.getFragmentManager().beginTransaction()
                         .add(picker, "SCIEPort.CodexPicker").commitAllowingStateLoss();
                 } catch (Exception failure) { fail(next, "无法打开系统文件选择器"); }
@@ -73,7 +96,9 @@ public final class CodexDocumentPicker extends Fragment {
             Intent intent = new Intent("android.intent.action.OPEN_DOCUMENT");
             intent.addCategory("android.intent.category.OPENABLE");
             intent.setType("*/*");
-            intent.putExtra("android.intent.extra.MIME_TYPES", new String[] {
+            intent.putExtra("android.intent.extra.MIME_TYPES", audio ? new String[] {
+                "audio/*", "application/ogg", "application/octet-stream"
+            } : new String[] {
                 "text/plain", "application/epub+zip", "application/octet-stream"
             });
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -90,8 +115,9 @@ public final class CodexDocumentPicker extends Fragment {
         final Uri uri = data.getData();
         final Activity activity = getActivity();
         final int current = ticket;
+        final boolean music = audio;
         new Thread(new Runnable() {
-            public void run() { copy(activity, uri, current); }
+            public void run() { copy(activity, uri, current, music); }
         }, "CodexDocumentImport").start();
         detach();
     }
@@ -153,7 +179,7 @@ public final class CodexDocumentPicker extends Fragment {
         if (guard != null) guard.owner.runOnUiThread(guard);
     }
 
-    private static void copy(Activity activity, Uri uri, int current) {
+    private static void copy(Activity activity, Uri uri, int current, boolean music) {
         File folder = null, file = null;
         boolean published = false;
         try {
@@ -163,7 +189,7 @@ public final class CodexDocumentPicker extends Fragment {
                 if (cursor.moveToFirst()) name = cursor.getString(0);
             } finally { cursor.close(); }
             if (name != null) name = name.trim();
-            validateName(name);
+            validateName(name, music);
             File root = new File(activity.getCacheDir(), "CelestialCodexPicker");
             folder = new File(root, UUID.randomUUID().toString());
             if (!folder.mkdirs()) throw new IllegalStateException("缓存无法创建");
@@ -173,12 +199,29 @@ public final class CodexDocumentPicker extends Fragment {
             try {
                 FileOutputStream output = new FileOutputStream(file);
                 try {
-                    copyLimited(input, output, current);
+                    copyLimited(input, output, current, music);
                 } finally { output.close(); }
             } finally { input.close(); }
+            if (music) {
+                // Validate a local descriptor on the copy worker before replacing the last song.
+                MediaPlayer probe = new MediaPlayer();
+                try {
+                    source(probe, file);
+                    probe.prepare();
+                    if (probe.getDuration() <= 0) throw new IllegalArgumentException("音频无效");
+                } finally { probe.release(); }
+            }
             synchronized (CodexDocumentPicker.class) {
                 if (current != generation) return;
-                path = file.getAbsolutePath(); state = 2; published = true;
+                if (music) {
+                    if (!file.renameTo(song)) throw new IOException("无法保存音乐");
+                    library.edit().putString("title", name).apply();
+                    // Never expose the persistent song to book staging cleanup or cancel().
+                } else {
+                    path = file.getAbsolutePath();
+                    published = true;
+                }
+                state = 2;
             }
         } catch (IllegalArgumentException failure) { fail(current, failure.getMessage()); }
           catch (Exception failure) { fail(current, "文件读取失败，请重新选择"); }
@@ -191,10 +234,15 @@ public final class CodexDocumentPicker extends Fragment {
     }
 
     static int copyLimited(InputStream input, OutputStream output, int current) throws IOException {
+        return copyLimited(input, output, current, false);
+    }
+
+    static int copyLimited(InputStream input, OutputStream output, int current, boolean music) throws IOException {
+        int limit = music ? AUDIO_LIMIT : LIMIT;
         byte[] buffer = new byte[8192]; int count, total = 0;
         while ((count = input.read(buffer)) != -1) {
             if (current != generation) throw new InterruptedIOException("选择已取消");
-            if (count > LIMIT - total) throw new IllegalArgumentException("图书超过8 MiB");
+            if (count > limit - total) throw new IllegalArgumentException(music ? "音乐超过96 MiB" : "图书超过8 MiB");
             output.write(buffer, 0, count); total += count;
         }
         if (current != generation) throw new InterruptedIOException("选择已取消");
@@ -202,16 +250,79 @@ public final class CodexDocumentPicker extends Fragment {
         return total;
     }
 
-    static void validateName(String name) {
+    static void validateName(String name) { validateName(name, false); }
+
+    static void validateName(String name, boolean music) {
         if (name == null || name.length() == 0 || name.length() > 150 || name.startsWith("."))
             throw new IllegalArgumentException("文件名无效");
         String lower = name.toLowerCase(java.util.Locale.ROOT);
-        if (!lower.endsWith(".txt") && !lower.endsWith(".epub"))
+        if (music) {
+            if (!lower.endsWith(".mp3") && !lower.endsWith(".m4a") &&
+                !lower.endsWith(".ogg") && !lower.endsWith(".wav"))
+                throw new IllegalArgumentException("请选择 MP3、M4A、OGG 或 WAV");
+        } else if (!lower.endsWith(".txt") && !lower.endsWith(".epub"))
             throw new IllegalArgumentException("请选择TXT或EPUB");
         for (int i = 0; i < name.length(); i++) {
             char c = name.charAt(i);
             if (Character.isISOControl(c) || "/\\:<>|\"?*".indexOf(c) >= 0)
                 throw new IllegalArgumentException("文件名无效");
         }
+    }
+
+    private static void source(MediaPlayer player, File file) throws IOException {
+        FileInputStream stream = new FileInputStream(file);
+        try { player.setDataSource(stream.getFD()); }
+        finally { stream.close(); }
+    }
+
+    private static MediaPlayer player;
+    // Stopped, preparing, playing, paused, failed. Late callbacks may only affect their own player.
+    private static volatile int playback;
+    public static int pianoState() { return playback; }
+    public static synchronized void stopPiano() {
+        MediaPlayer old = player;
+        player = null;
+        playback = 0;
+        if (old != null) old.release();
+    }
+    private static synchronized void failed(MediaPlayer p) {
+        if (p == player) { stopPiano(); playback = 4; }
+    }
+    private static final class Listener implements MediaPlayer.OnPreparedListener,
+            MediaPlayer.OnCompletionListener, MediaPlayer.OnErrorListener {
+        public void onPrepared(MediaPlayer p) {
+            synchronized (CodexDocumentPicker.class) {
+                if (p == player && playback == 1) {
+                    try { p.start(); playback = 2; }
+                    catch (Exception e) { failed(p); }
+                }
+            }
+        }
+        public void onCompletion(MediaPlayer p) {
+            synchronized (CodexDocumentPicker.class) { if (p == player) stopPiano(); }
+        }
+        public boolean onError(MediaPlayer p, int what, int extra) { failed(p); return true; }
+    }
+    public static synchronized void pausePiano() {
+        try {
+            if (playback == 1) stopPiano();
+            else if (playback == 2) { player.pause(); playback = 3; }
+        } catch (Exception e) { failed(player); }
+    }
+    public static synchronized void playPiano(String volume) {
+        try {
+            if (playback == 3) { player.start(); playback = 2; return; }
+            stopPiano();
+            player = new MediaPlayer();
+            source(player, song);
+            float gain = Math.max(0f, Math.min(Float.parseFloat(volume), 1f));
+            player.setVolume(gain, gain);
+            Listener listener = new Listener();
+            player.setOnPreparedListener(listener);
+            player.setOnCompletionListener(listener);
+            player.setOnErrorListener(listener);
+            playback = 1;
+            player.prepareAsync();
+        } catch (Exception e) { failed(player); }
     }
 }

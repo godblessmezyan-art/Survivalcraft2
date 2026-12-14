@@ -22,12 +22,12 @@ def string(at):
 n,off=pair(56);strings=[string(u32(off+i*4)) for i in range(n)]
 n,off=pair(64);types=[strings[u32(off+i*4)] for i in range(n)]
 n,off=pair(96);classes=[types[u32(off+i*32)] for i in range(n)]
-assert len(classes)==5 and all(c.startswith('Lorg/scieport/codex/CodexDocumentPicker') for c in classes),classes
+assert len(classes)==6 and all(c.startswith('Lorg/scieport/codex/CodexDocumentPicker') for c in classes),classes
 n,off=pair(88);methods=[]
 for i in range(n):
     cls,proto,name=struct.unpack_from('<HHI',data,off+i*8)
     methods.append((types[cls],strings[name]))
-for name in ['start','cancel','getState','getPath','getError','onActivityResult','copyLimited','validateName']:
+for name in ['start','startAudio','initPiano','pianoTitle','playPiano','pausePiano','stopPiano','pianoState','cancel','getState','getPath','getError','onActivityResult','copyLimited','validateName']:
     assert ('Lorg/scieport/codex/CodexDocumentPicker;',name) in methods,name
 for s in ['android.intent.action.OPEN_DOCUMENT','android.intent.category.OPENABLE','_display_name']:
     assert s in strings,s

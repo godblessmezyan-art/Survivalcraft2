@@ -7,8 +7,8 @@ $compiler=New-Object Microsoft.CSharp.CSharpCodeProvider
 $options=New-Object System.CodeDom.Compiler.CompilerParameters
 $options.GenerateInMemory=$true
 foreach($file in @('Engine.dll','EntitySystem.dll','Survivalcraft.exe')){[void]$options.ReferencedAssemblies.Add((Join-Path $GameDir $file))}
-foreach($file in @('System.dll','System.Core.dll','System.Xml.dll','System.Xml.Linq.dll')){[void]$options.ReferencedAssemblies.Add($file)}
-$sources=[string[]]@((Join-Path $root 'tests/SCIEPort.DevouringEye.Tests/NativeApiProbe.cs'),(Join-Path $root 'tests/SCIEPort.Home.NativeTests/HomeNativeProbe.cs'))
+foreach($file in @('System.dll','System.Core.dll','System.IO.Compression.dll','System.Xml.dll','System.Xml.Linq.dll')){[void]$options.ReferencedAssemblies.Add($file)}
+$sources=[string[]]@((Join-Path $root 'tests/SCIEPort.DevouringEye.Tests/NativeApiProbe.cs'),(Join-Path $root 'tests/SCIEPort.Home.NativeTests/HomeNativeProbe.cs'),(Join-Path $root 'tests/SCIEPort.Home.NativeTests/PianoNativeProbe.cs'),(Join-Path $root 'tests/SCIEPort.Home.NativeTests/PianoSeatingProbe.cs'))
 $compiled=$compiler.CompileAssemblyFromFile($options,$sources)
 if($compiled.Errors.HasErrors){throw (($compiled.Errors | ForEach-Object ToString) -join "`n")}
 Add-Type -AssemblyName System.IO.Compression
@@ -22,5 +22,7 @@ try{
     foreach($xdb in Get-ChildItem (Join-Path $root 'src/SCIEPort/Assets/Database') -Filter *.xdb){
         $source=$xdb.OpenRead();try{[ModsManager]::CombineDataBase($xml,$source)}finally{$source.Dispose()}
     }
+    $compiled.CompiledAssembly.GetType('PianoNativeProbe').GetMethod('Run').Invoke($null,@($mod,$zip))
+    $compiled.CompiledAssembly.GetType('PianoSeatingProbe').GetMethod('Run').Invoke($null,@($mod,$zip))
     $compiled.CompiledAssembly.GetType('HomeNativeProbe').GetMethod('Run').Invoke($null,@($mod,$xml))
 }catch{Write-Host $_.Exception.ToString();throw}finally{$zip.Dispose();$stream.Dispose()}

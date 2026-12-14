@@ -12,6 +12,8 @@
 
 荒野探险家 1.21.1 修复 880–885 的奇景建材和 820–824 的厨师物品图集加载。编号和 DATA 沿用原值，这些方块仍不属于天工绘卷蓝图 `cells` 的材料白名单。[测试记录](../SCIE-Port/docs/TEST-RESULTS.md)
 
+2026-12-14 · 荒野探险家 1.22.5 支持 `PianoBlock`（826），族 `home`，单格，款式 0。DATA 只允许 0、1、2、3，依次朝 −Z、−X、+Z、+X。可旋转和镜像。琴凳位于琴键一侧，已包含在该格，禁止另加琴凳占位。为落座和起身，在正面预留站立空间。仅保存朝向，不含乐曲、路径、座位占用或演奏状态。1.22.4、旧版及独立 Builder Assistant 不使用此键。[家居矩阵](../SCIE-Port/docs/home-blueprint-capabilities.json)
+
 2026-12-11 · 1.21.0 新增圣诞老人生成蛋 825/DATA0，可开启雪橇偶遇。825 的全部 DATA 均排除在蓝图 `cells` 之外。 [圣诞老人](../SCIE-Port/docs/SANTA-VISIT.md)
 
 荒野探险家 1.20.0 的皇家弓箭手生成器为 862/DATA0。物品通过游戏内使用生成实体，全部 DATA 排除在天工绘卷蓝图 cells 之外。[皇家弓箭手](../SCIE-Port/docs/ROYAL-ARCHER.md)

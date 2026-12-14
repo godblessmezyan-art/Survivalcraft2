@@ -27,7 +27,7 @@ namespace SCIEPort.Features.Home
         /// <inheritdoc/>
         public override int[] HandledBlocks => new[] { HomeRules.Fridge, HomeRules.Cabinet, HomeRules.Sink, HomeRules.Sofa, HomeRules.Table, HomeRules.Curtain, HomeRules.Upper,
             HomeRules.Fireplace, HomeRules.Dining, HomeRules.Bed, HomeRules.Nightstand, HomeRules.WallArt, HomeRules.DiningPart, HomeRules.BedPart,
-            HomeRules.Bookshelf, HomeRules.BookshelfTall, HomeRules.Bookcase, HomeRules.BookPile, HomeRules.BookcasePart,
+            HomeRules.Bookshelf, HomeRules.BookshelfTall, HomeRules.Bookcase, HomeRules.BookPile, HomeRules.BookcasePart, HomeRules.Piano,
             AzureArchitecture.Salon, AzureArchitecture.Botanical, AzureArchitecture.Lighting, AzureArchitecture.Storage,
             AzureArchitecture.WardrobeUpper, AzureArchitecture.Stove, AzureArchitecture.Controller, AzureArchitecture.Canopy };
         /// <inheritdoc/>
@@ -185,6 +185,7 @@ namespace SCIEPort.Features.Home
         {
             if (IsFountain(value)) RemoveFountain(new Point3(x, y, z));
             int id = Terrain.ExtractContents(value); Point3 p = new Point3(x, y, z);
+            if (id == HomeRules.Piano && pendingPiano == p) pendingPiano = null;
             if (CommonLib.WorkType == WorkType.Client)
             {
                 var entity = m_subsystemBlockEntities.GetBlockEntity(x, y, z);
@@ -262,6 +263,15 @@ namespace SCIEPort.Features.Home
             bool upper = id == HomeRules.Upper;
             if (upper) { p.Y--; value = Value(p); id = Terrain.ExtractContents(value); }
             if (miner?.ComponentPlayer == null) return false;
+            if (id == HomeRules.Piano)
+            {
+                var player = miner.ComponentPlayer;
+                if (player.PlayerData == null || !player.PlayerData.IsMainPlayer || player.GameWidget?.GuiWidget == null ||
+                    DialogsManager.HasDialogs(player.GameWidget.GuiWidget)) return true;
+                if (!MaySit(player)) { SeatMessage(player, "请先站稳"); return true; }
+                pendingPiano = p;
+                pendingUntil = clock.GameTime + 5;
+            }
             if (HomeSeatRules.IsSeatValue(value)) { RequestSeat(miner.ComponentPlayer, p, value); return true; }
             int data = Terrain.ExtractData(value);
             if ((id == AzureArchitecture.Storage || id == AzureArchitecture.Stove) && !ArchitectureRules.Valid(id, data)) return false;
