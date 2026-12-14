@@ -4,11 +4,14 @@ using Game;
 
 namespace SCIEPort.Features.Home
 {
-    /// <summary>Single-cell upright piano. The keyboard faces the placer (local -Z).</summary>
+    /// <summary>Single-cell upright piano and matching bench. The keyboard faces the placer (local -Z).</summary>
     public sealed class PianoBlock : ColoredHomeBlock
     {
         /// <summary>Stable terrain content index.</summary>
         public const int Index = HomeRules.Piano;
+
+        internal const float CushionTop = .35f;
+        internal const float BenchCenter = .154f;
 
         /// <inheritdoc/>
         public override Vector3 GetIconViewOffset(int value, DrawBlockEnvironmentData environment)
@@ -34,7 +37,8 @@ namespace SCIEPort.Features.Home
             var mesh = new BlockMesh();
             Matrix t = Matrix.CreateRotationY(rotation * MathUtils.PI / 2) * Matrix.CreateTranslation(.5f, 0, .5f);
             void Part(float left, float bottom, float front, float right, float top, float back, Color color)
-                => BookshelfGeometry.Box(mesh, t, rotation, left, bottom, front, right, top, back, color);
+                => BookshelfGeometry.Box(mesh, t, rotation, left, bottom, .223f + .70f * front,
+                    right, top, .223f + .70f * back, color);
 
             Color ebony = new Color(28, 24, 32), edge = new Color(65, 51, 53), walnut = new Color(98, 55, 42);
             Color brass = new Color(230, 175, 84), ivory = new Color(255, 243, 208);
@@ -83,6 +87,23 @@ namespace SCIEPort.Features.Home
                 if (i < 14 && PianoKeys.HasBlackAfter(13 - i))
                     Part(x + .70f * w, .551f, -.207f, x + 1.30f * w, .576f, -.097f, ebony);
             }
+            // The matching bench is part of this same mesh, including in the inventory.
+            void Bench(float x1, float y1, float z1, float x2, float y2, float z2, Color color)
+                => BookshelfGeometry.Box(mesh, t, rotation, x1, y1, BenchCenter - .5f + z1,
+                    x2, y2, BenchCenter - .5f + z2, color);
+            foreach (float x in new[] { -.233f, .233f })
+            foreach (float z in new[] { -.10f, .10f })
+            {
+                Bench(x - .026f, 0, z - .026f, x + .026f, .246f, z + .026f, ebony);
+                Bench(x - .028f, .023f, z - .028f, x + .028f, .045f, z + .028f, brass);
+                Bench(x - .030f, .18f, z - .03f, x + .03f, .24f, z + .03f, edge);
+            }
+            Bench(-.27f, .223f, -.132f, .27f, .266f, .132f, walnut);
+            Bench(-.275f, .266f, -.137f, .275f, .275f, .137f, brass);
+            Bench(-.28f, .275f, -.142f, .28f, .304f, .142f, ebony);
+            Bench(-.271f, .304f, -.134f, .271f, .337f, .134f, new Color(110, 31, 47));
+            for (int i = -1; i <= 1; i++)
+                Bench(i * .176f - .086f, .336f, -.126f, i * .176f + .086f, CushionTop, .126f, new Color(155, 49, 63));
             return mesh;
         }
     }

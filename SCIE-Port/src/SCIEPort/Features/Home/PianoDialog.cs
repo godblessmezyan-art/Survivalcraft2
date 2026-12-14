@@ -31,6 +31,8 @@ namespace SCIEPort.Features.Home
         private bool closing;
         private string error;
         internal Point3 Point { get; }
+        internal PianoGesture Gesture => music.Choosing || closing ? default :
+            PianoGesture.Read(held, start, PianoKeys.Count(keyboard.Size.X) == 8 ? 12 : 24, music.State == PianoMusic.Phase.Playing);
 
         internal PianoDialog(ComponentPlayer player, Point3 point, Action closed)
         {
@@ -42,7 +44,7 @@ namespace SCIEPort.Features.Home
             title = Label(panel, "钢琴", Gold, .78f);
             status = Label(panel, music.Title ?? "自由弹奏", Ivory, .72f);
             range = Label(panel, "", Gold, .62f);
-            close = Button("关闭", out _);
+            close = Button("起身", out _);
             lower = Button("低八度", out _);
             higher = Button("高八度", out _);
             import = Button("导入", out _);

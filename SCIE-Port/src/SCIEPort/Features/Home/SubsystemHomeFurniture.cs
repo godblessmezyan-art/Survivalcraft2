@@ -149,7 +149,7 @@ namespace SCIEPort.Features.Home
         {
             if (IsFountain(value)) RemoveFountain(new Point3(x, y, z));
             int id = Terrain.ExtractContents(value); Point3 p = new Point3(x, y, z);
-            if (id == HomeRules.Piano && piano != null && piano.Point == p) piano.Close();
+            if (id == HomeRules.Piano && pendingPiano == p) pendingPiano = null;
             if (CommonLib.WorkType == WorkType.Client)
             {
                 var entity = m_subsystemBlockEntities.GetBlockEntity(x, y, z);
@@ -227,22 +227,12 @@ namespace SCIEPort.Features.Home
             if (miner?.ComponentPlayer == null) return false;
             if (id == HomeRules.Piano)
             {
-                ComponentPlayer player = miner.ComponentPlayer;
-                if (player.PlayerData == null || (CommonLib.WorkType != WorkType.Local && !player.PlayerData.IsMainPlayer) ||
-                    player.GameWidget?.GuiWidget == null || DialogsManager.HasDialogs(player.GameWidget.GuiWidget)) return true;
-                try
-                {
-                    piano?.Close();
-                    piano = new PianoDialog(player, p, () => piano = null);
-                    DialogsManager.ShowDialog(player.GameWidget.GuiWidget, piano);
-                }
-                catch (Exception e)
-                {
-                    piano?.Close();
-                    Log.Warning("[SCIEPort:Piano] " + e.GetType().Name);
-                    player.ComponentGui?.DisplaySmallMessage("钢琴暂不可用", Color.White, false, false);
-                }
-                return true;
+                var player = miner.ComponentPlayer;
+                if (player.PlayerData == null || !player.PlayerData.IsMainPlayer || player.GameWidget?.GuiWidget == null ||
+                    DialogsManager.HasDialogs(player.GameWidget.GuiWidget)) return true;
+                if (!MaySit(player)) { SeatMessage(player, "请先站稳"); return true; }
+                pendingPiano = p;
+                pendingUntil = clock.GameTime + 5;
             }
             if (HomeSeatRules.IsSeatValue(value)) { RequestSeat(miner.ComponentPlayer, p, value); return true; }
             int data = Terrain.ExtractData(value);
@@ -327,8 +317,7 @@ namespace SCIEPort.Features.Home
             if (chest != null && !(chest is HomeStorageWidget) && chest.m_componentChest is ComponentHomeStorage)
                 gui.ModalPanelWidget = new HomeStorageWidget(gui.m_componentPlayer.ComponentMiner.Inventory, (ComponentHomeStorage)chest.m_componentChest);
         }
-        private PianoDialog piano;
         /// <inheritdoc/>
-        public override void Dispose() { piano?.Close(); if (bedInsulation != null) bedUpdates?.RemoveUpdateable(bedInsulation); bedInsulation = null; bedUpdates = null; ClearSeats(); ClearFountains(); lock (requests) requests.Clear(); added.Clear(); waiting.Clear(); placers.Clear(); removing.Clear(); lastRequest.Clear(); footprintBusy.Clear(); base.Dispose(); }
+        public override void Dispose() { if (bedInsulation != null) bedUpdates?.RemoveUpdateable(bedInsulation); bedInsulation = null; bedUpdates = null; ClearSeats(); ClearFountains(); lock (requests) requests.Clear(); added.Clear(); waiting.Clear(); placers.Clear(); removing.Clear(); lastRequest.Clear(); footprintBusy.Clear(); base.Dispose(); }
     }
 }

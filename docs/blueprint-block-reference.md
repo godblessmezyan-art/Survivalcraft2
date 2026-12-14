@@ -1,6 +1,6 @@
 > 1.0.0 合并后的现行 ID：古建 1014–1020，猫生成器 1021；以下历史记录中的旧 ID 不适用于当前版本。
 
-2026-12-14 · 仅荒野探险家 1.21.0.1 钢琴本地测试版支持 `PianoBlock`（826），族 `home`，单格，款式 0。DATA 只允许 0、1、2、3，依次朝 −Z、−X、+Z、+X。可旋转和镜像，仅保存朝向，不含乐曲、路径或演奏状态。云端 1.22.4、旧版及独立 Builder Assistant 不使用此键。[家居矩阵](../SCIE-Port/docs/home-blueprint-capabilities.json)
+2026-12-14 · 荒野探险家 1.21.0.2 钢琴本地测试版支持 `PianoBlock`（826），族 `home`，单格，款式 0。DATA 只允许 0、1、2、3，依次朝 −Z、−X、+Z、+X。可旋转和镜像。琴凳位于琴键一侧，已包含在该格，禁止另加琴凳占位。为落座和起身，在正面预留站立空间。仅保存朝向，不含乐曲、路径、座位占用或演奏状态。云端 1.22.4、旧版及独立 Builder Assistant 不使用此键。[家居矩阵](../SCIE-Port/docs/home-blueprint-capabilities.json)
 
 2026-12-11 · 1.21.0 新增圣诞老人生成蛋 825/DATA0，可开启雪橇偶遇。825 的全部 DATA 均排除在蓝图 `cells` 之外。 [圣诞老人](../SCIE-Port/docs/SANTA-VISIT.md)
 

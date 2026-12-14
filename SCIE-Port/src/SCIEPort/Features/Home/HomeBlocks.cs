@@ -69,10 +69,12 @@ namespace SCIEPort.Features.Home
             }
             if (id == HomeRules.Piano)
             {
-                boxes.Add(new BoundingBox(new Vector3(.02f, 0, .46f), new Vector3(.98f, .94f, .88f)));
-                boxes.Add(new BoundingBox(new Vector3(.02f, .46f, .20f), new Vector3(.98f, .60f, .46f)));
+                boxes.Add(new BoundingBox(new Vector3(.02f, 0, .70f), new Vector3(.98f, .94f, .99f)));
+                boxes.Add(new BoundingBox(new Vector3(.02f, .46f, .51f), new Vector3(.98f, .60f, .70f)));
                 foreach (float x in new[] { .045f, .865f })
-                    boxes.Add(new BoundingBox(new Vector3(x, 0, .215f), new Vector3(x + .09f, .46f, .46f)));
+                    boxes.Add(new BoundingBox(new Vector3(x, 0, .525f), new Vector3(x + .09f, .46f, .70f)));
+                boxes.Add(new BoundingBox(new Vector3(.22f, 0, PianoBlock.BenchCenter - .142f),
+                    new Vector3(.78f, PianoBlock.CushionTop, PianoBlock.BenchCenter + .142f)));
             }
             else if (id == HomeRules.Fridge) boxes.Add(new BoundingBox(new Vector3(.07f, 0, .12f), new Vector3(.93f, upper ? .90f : 1, .94f)));
             else if (id == HomeRules.Cabinet && variant == 2) boxes.Add(new BoundingBox(new Vector3(.02f, .32f, .42f), new Vector3(.98f, .85f, .97f)));

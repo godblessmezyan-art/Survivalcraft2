@@ -40,7 +40,7 @@ public static class PianoNativeProbe
                 bounds.Min.X >= 0 && bounds.Min.Y >= 0 && bounds.Min.Z >= 0 &&
                 bounds.Max.X <= 1 && bounds.Max.Y <= 1 && bounds.Max.Z <= 1, "upright geometry");
             var boxes = (BoundingBox[])Invoke(Home(mod, "HomeBlock"), "Boxes", 826, 0, turn, false, false);
-            Check(boxes.Length == 4 && boxes.All(b => b.Min.X >= 0 && b.Min.Y >= 0 && b.Min.Z >= 0 &&
+            Check(boxes.Length == 5 && boxes.All(b => b.Min.X >= 0 && b.Min.Y >= 0 && b.Min.Z >= 0 &&
                 b.Max.X <= 1 && b.Max.Y <= 1 && b.Max.Z <= 1), "collision within cell");
             var drops = new List<BlockDropValue>();
             bool debris;
@@ -176,6 +176,10 @@ public static class PianoNativeProbe
                 Array.Clear((bool[])Field(d, "held"), 0, 128);
                 Invoke(d, "Press", p);
                 Check(((bool[])Field(d, "held"))[48 + n], "key pitch " + n);
+                object gesture = d.GetType().GetProperty("Gesture", F).GetValue(d, null);
+                int key = 1 + n * 24 / (count - 1);
+                Check((byte)Field(gesture, "Left") == (key <= 12 ? key : 0) &&
+                    (byte)Field(gesture, "Right") == (key > 12 ? key : 0), "touch maps to hand " + n);
             }
             Array.Clear((bool[])Field(d, "held"), 0, 128);
             foreach (int n in new[] { 0, 4, 7 }) Touch.m_touchLocations.Add(new TouchLocation {
@@ -201,7 +205,7 @@ public static class PianoNativeProbe
         finally { Touch.m_touchLocations.Clear(); d.Dispose(); }
     }
     // Native font metrics are read from the user's audited game package.
-    static BitmapFont Metrics(ZipArchive zip)
+    internal static BitmapFont Metrics(ZipArchive zip)
     {
         using (var reader = new StreamReader(zip.GetEntry("Assets/Fonts/Pericles.lst").Open()))
         {
