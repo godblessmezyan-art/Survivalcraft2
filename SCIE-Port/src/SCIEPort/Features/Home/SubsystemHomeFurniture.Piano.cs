@@ -54,6 +54,8 @@ namespace SCIEPort.Features.Home
         {
             var player = seat.Player;
             seat.Performance = new PianoPerformance();
+            if (CommonLib.WorkType == WorkType.Server || CommonLib.WorkType == WorkType.Client)
+                seat.Audio = new PianoAudio();
             // Only the renderer reference is detached. Inventory and the player's miner stay intact.
             if (player.ComponentCreatureModel is ComponentHumanModel model)
             {
@@ -92,6 +94,8 @@ namespace SCIEPort.Features.Home
                 model.m_componentMiner = seat.HiddenItemOwner;
             seat.HiddenItemOwner = null;
             seat.Dialog?.Close();
+            seat.Audio?.Dispose();
+            seat.Audio = null;
             seat.Performance = null;
         }
 
@@ -119,6 +123,7 @@ namespace SCIEPort.Features.Home
                     seat.Performance.Receive(q, now);
             }
 
+            if (server || client) UpdatePianoAudio(server, Time.RealTime);
             foreach (var pair in seats)
             {
                 SeatState seat = pair.Value;

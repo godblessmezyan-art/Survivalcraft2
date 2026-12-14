@@ -38,6 +38,15 @@ public final class PickerCoreTests {
         for (String tag : new String[]{null, "  ", "line\nbreak", new String(new char[151]).replace('\0', 'a')})
             check(CodexDocumentPicker.displayTitle(tag, "track.mp3").equals("track.mp3"));
         check(CodexDocumentPicker.pianoPosition() == 0 && CodexDocumentPicker.pianoDuration() == 0);
+        CodexDocumentPicker.PianoDecoder decoder = new CodexDocumentPicker.PianoDecoder(null, 1000);
+        java.nio.ByteBuffer pcm = java.nio.ByteBuffer.allocate(384).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        for (int i = 0; i < 96; i++) pcm.putShort((short)(i * 10)).putShort((short)(i * 10 + 4));
+        pcm.flip();
+        decoder.samples(pcm, 48000, 2, 0);
+        check(decoder.used == 48 && decoder.frames.remainingCapacity() == 8);
+        check(java.nio.ByteBuffer.wrap(decoder.mono).order(java.nio.ByteOrder.LITTLE_ENDIAN).getShort() == 487);
+        decoder.samples(java.nio.ByteBuffer.allocate(882), 44100, 1, 2000);
+        check(decoder.used == 528);
         String sample = System.getenv("SCIE_PIANO_MP3");
         if (sample != null && !sample.isEmpty()) {
             File track = new File(sample);

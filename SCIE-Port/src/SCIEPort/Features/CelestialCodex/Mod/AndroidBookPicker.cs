@@ -42,6 +42,14 @@ namespace SCIEPort.Features.CelestialCodex.Mod
         internal static int PianoDuration() => jni.StaticInt(bridge,"pianoDuration");
         internal static void PausePiano() => jni.StaticVoid(bridge,"pausePiano","()V");
         internal static void StopPiano() => jni.StaticVoid(bridge,"stopPiano","()V");
+        internal static void StartBroadcast(int position)
+        {
+            IntPtr ms=jni.Text(position.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            try { jni.StaticVoid(bridge,"startBroadcast","(Ljava/lang/String;)V",ms); }
+            finally { jni.DeleteLocal(ms); }
+        }
+        internal static void StopBroadcast() => jni.StaticVoid(bridge,"stopBroadcast","()V");
+        internal static string BroadcastFrame() => jni.StaticText(bridge,"broadcastFrame");
         internal static void PlayPiano(float volume)
         {
             IntPtr level=jni.Text(volume.ToString(System.Globalization.CultureInfo.InvariantCulture));

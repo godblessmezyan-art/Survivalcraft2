@@ -1,5 +1,17 @@
 # 测试结果
 
+## 2026-12-14 · 1.22.7 联机钢琴旁听
+
+- Release 完整构建通过。程序集 1.22.7.0。统一包与版本包逐字节一致，14,761,464 字节，SHA-256 `7952d7e6994324a77fff2ce3b60cb2c37b18cf847a4789b0abf8ce360608a564`。与已核对哈希的 1.22.6 对比，297 个条目仅 SCIEPort.dll、modinfo.json、THIRD-PARTY-NOTICES.md 变化。书柜、五分类、钓鱼和书典保留，内嵌 DEX 字节匹配，未打包导入歌曲。
+
+- Windows `Net_x25.01.17`、2.4.0.0、API 1.42、net472。根目录及 SCIE-Port 的 `scripts/Test-Environment.ps1 -GameDir D:/Games/SCNET-x25.01.17` 通过。Windows 指纹同[目标记录](../../docs/PROJECT-REPAIR-2026-12-12.md)。远端 main 的 a81c84b 和另一工作副本 main 的 2287275 均为本轮起点 e2288d9 的祖先。未推送源码。
+- 设 `SCIE_PIANO_MP3` 为外部样本，使用 JDK 17 运行 `python SCIE-Port/scripts/Build-CodexPicker.py --tools artifacts/piano226/tools --output artifacts/piano227/rebuild`，52 项 JVM 检查通过，含起播跳转、立体声合并和采样率转换。Test-CodexPicker.py 核对 7 个原创类、入口、源码及 DEX，21,244 字节，SHA-256 `4c051a954cc35faa8060a67822b122616573245f31a3843f1e429fed95b2be51`。
+- 正式构建命令为 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17`。SDK 9.0.300、net472 1.0.3 参考程序集、DOTNET_ROLL_FORWARD=Major。钢琴座位、地形、动作和旁听 542 项，家居 911 项。单机及联机各跑 8 种控件尺寸，含 320×240、360×640 至 1560×720 的按钮命中、标题、键盘与切换。天工绘卷 4,060,055 项，书典离线 627 项、目标 36,072 项，物品栏 807 项、钓鱼 2,526 项。
+- 原生离线夹具中单机无声音包。房主弹奏只发给近处客户端，也能接收普通玩家的琴键。普通玩家通过主机转发，旁听端只接受服务端消息。核对 223 三种长度、238 原布局、和弦、共享关闭、音频播放对象、暂停、继续、离座、距离衰减、重复序号、错误连接、过期座位、异常数据、限流与环形缓冲。未访问玩家存档。
+- 用外部 MP3（2,819,336 字节，MCI 报告 70,484 毫秒）静音运行 Windows 本机播放器和发送端，按播放进度把实际 223 消息写入原生压缩流并反序列化到旁听 PCM。初次发现冷启动跳过前三段，放宽至 480 毫秒缓冲并在自然曲终排空后，正式 DLL 复测收到 881 段、共 70.48 秒。与 FFmpeg 解码的 24 kHz 单声道参考在第 0、10、20、30、40、50、60、68 秒各取两秒对齐，偏移均为 940 个采样，相关系数 0.9884–0.9953。此为波形比较，不代表网络延迟。另测暂停、继续、自听、恢复共享、停止，三次中断均收到停播，期间自听保持本机播放。原文件和本地测试副本哈希相同。
+- 附加回环测试使用本机游戏 LiteNetLib.dll 和正式 SCIEPort.dll。演奏端、转发端、接收端分别绑定 127.0.0.1 临时端口。将 881 个实际音频帧按每批 1–3 帧写入 441 批 ReliableOrdered 消息，经转发端读包、验证、重写后，接收端按顺序逐帧比较并解码，881 帧一致，零回声。回环测试加速发送，不模拟公网时延。琴座授权和玩家距离由上面的游戏夹具独立验证。
+- 公开 Android 静态快照 Engine.dll SHA-256 `8811109fda2ef14aaa97de537a686a355f32784996181c5a9fe9416ecbf314a7`、Survivalcraft.dll `3520162afb8dccc51dd32a2fe22114d0325dd55d270b4b922aabf16a4aa4429b`。Test-CodexPickerAndroid.ps1 核对 17 项 JNI 与 Activity 签名。Cecil 核对钢琴、家居子系统及 AndroidBookPicker 的 660 个外部字段和方法引用，658 个可解析，另两个为仅 Windows 的 Media Foundation 解码器调用的 Marshal.Copy(IntPtr, short[], int, int) 和 ReleaseComObject。Android 走独立 Java 解码分支。Android 7723 的选曲、MediaCodec、实际扬声器、网络抖动、跨设备与真实多人房间均待验证。[说明与验收清单](PIANO.md)
+
 ## 2026-12-14 · 1.22.6 两格钢琴与 MP3
 
 - 构建源码提交 `241bb29493df3e69a1aa67b7d353383955002953`。已通过 `scripts/Publish-WildernessExplorerRelease.ps1 -Direct` 发布至云天幻境[模组更新](https://wxhappylife.top/digital-study/index.html#mod-updates)。[1.22.6 预发布下载](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.22.6/netmod) 的公开目录版本、预发布标记、字节数和 SHA-256 均匹配。再从公开地址完整下载，逐字节与本机包相同。读取已验哈希的 1.22.5 包内程序集，调用 `ReleaseUpdates.FindCloudAssets` 筛选实际公开目录，唯一升级目标为 1.22.6。未实测游戏内下载安装。

@@ -1,5 +1,9 @@
 # SCIE-Port 兼容性记录
 
+## 1.22.7 · 钢琴旁听
+
+Windows `Net_x25.01.17`、程序集 2.4.0.0、API 1.42、net472 的离线验证已确认。新增 `PianoAudioPackage` 223，琴座和动作包 238 保持 38 字节。使用原生 IPackage、定向 Client、StreamingSource 和 StreamingSound。Windows MP3 旁听编码使用 Media Foundation，本机播放保留 MCI。Android 接入同一内嵌 DEX 的 MediaExtractor、MediaCodec 和现有 JNI。826、书典 956、存档、Hook 与包结构保持不变。主机与玩家统一更新。Android 7723、实际听感与真实联机待验证。[记录](TEST-RESULTS.md)
+
 ## 1.22.6 · 两格钢琴与本地 MP3
 
 Windows `Net_x25.01.17`、程序集 2.4.0.0、API 1.42、net472 的原生离线检查已确认。沿用 826 与座位包 238，主格 DATA 4–7，副格 8–11。已有单格 0–3 原样读取。新琴请在联机各端统一版本。Windows MP3 使用系统 winmm MCI，Android 走同一 DLL 内嵌的 DocumentPicker.dex 与系统 MediaPlayer。Android 7723、真实设备音量与真实联机待验证。[钢琴](PIANO.md) · [测试](TEST-RESULTS.md) · [目标哈希](../../docs/PROJECT-REPAIR-2026-12-12.md)

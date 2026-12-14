@@ -12,6 +12,7 @@ using Engine.Graphics;
 using Engine.Input;
 using Engine.Media;
 using Game;
+using Game.NetWork;
 using ZipArchive = System.IO.Compression.ZipArchive;
 
 public static class PianoNativeProbe
@@ -94,14 +95,21 @@ public static class PianoNativeProbe
         Music(mod);
         var cache = (IDictionary)typeof(ContentManager).GetField("Caches", F).GetValue(null);
         object oldFont = cache["Fonts/Pericles"];
+        var oldRole = CommonLib.WorkType;
         try
         {
             cache["Fonts/Pericles"] = new List<object> { Metrics(zip) };
             foreach (Vector2 size in new[] { new Vector2(320,240), new Vector2(360,640), new Vector2(414,896),
                 new Vector2(506,280), new Vector2(568,320), new Vector2(800,480),
-                new Vector2(1024,768), new Vector2(1560,720) }) Keyboard(mod, size);
+                new Vector2(1024,768), new Vector2(1560,720) })
+            {
+                CommonLib.WorkType = WorkType.Local;
+                Keyboard(mod, size);
+                CommonLib.WorkType = WorkType.Client;
+                Keyboard(mod, size);
+            }
         }
-        finally { if (oldFont != null) cache["Fonts/Pericles"] = oldFont; else cache.Remove("Fonts/Pericles"); }
+        finally { CommonLib.WorkType = oldRole; if (oldFont != null) cache["Fonts/Pericles"] = oldFont; else cache.Remove("Fonts/Pericles"); }
         Console.WriteLine("Piano native: creative, recipe, 4 rotations, collision/drop, 8 widget layouts, transport, all keys, chord, slide, release, PCM and local playback passed.");
     }
 
@@ -172,7 +180,16 @@ public static class PianoNativeProbe
             var keyboard = (CanvasWidget)Field(d, "keyboard");
             var keys = (RectangleWidget[])Field(d, "keys");
             var header = (LabelWidget)Field(d, "title");
-            Check(header.m_lines.Single() == "钢琴", "title fits " + size);
+            if (CommonLib.WorkType == WorkType.Local) Check(header.m_lines.Single() == "钢琴", "title fits " + size);
+            else
+            {
+                var share = (ClickableWidget)Field(d, "share");
+                Check(header.m_lines.Single() == "附近" && share.ActualSize.X >= 45 && share.ActualSize.Y >= 48 &&
+                    d.HitTestGlobal(share.WidgetToScreen(.5f * share.ActualSize)) == share, "nearby toggle " + size);
+                Invoke(d, "ToggleSharing"); Invoke(d, "RefreshPlayer"); Widget.LayoutWidgetsHierarchy(d, size);
+                Check(header.m_lines.Single() == "自听", "private mode " + size);
+                Invoke(d, "ToggleSharing");
+            }
             Check(((LabelWidget)Field(d, "range")).m_lines.Single() == "C3", "octave fits " + size);
             foreach (var label in (LabelWidget[])Field(d, "labels"))
                 if (label.IsVisible) Check(label.m_lines.Single() == label.Text, "key name fits " + size);

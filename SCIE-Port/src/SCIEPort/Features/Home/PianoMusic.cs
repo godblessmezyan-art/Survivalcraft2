@@ -7,7 +7,7 @@ using SCIEPort.Features.CelestialCodex.Mod;
 
 namespace SCIEPort.Features.Home
 {
-    // Import and playback are local to the client. No paths, bytes or player controls on the wire.
+    // The local player owns transport and selection. Sharing follows its playhead.
     internal sealed class PianoMusic : IDisposable
     {
         internal enum Phase { Stopped, Preparing, Playing, Paused, Failed }
@@ -27,6 +27,8 @@ namespace SCIEPort.Features.Home
         internal string Title { get; private set; }
         internal string Message { get; private set; }
         internal Phase State { get; private set; }
+        internal bool Finished { get; private set; }
+        internal PianoBroadcast StartBroadcast() => new PianoBroadcast(android ? null : selectedPath, PositionMs);
 
         internal PianoMusic()
         {
@@ -185,6 +187,7 @@ namespace SCIEPort.Features.Home
             if (Choosing) return;
             if (Title == null) { Import(); return; }
             if (State == Phase.Playing || State == Phase.Preparing) { Pause(); return; }
+            Finished = false;
             Message = null;
             if (SettingsManager.MusicVolume <= 0) { Message = "音乐已静音"; return; }
             if (android)
@@ -231,6 +234,7 @@ namespace SCIEPort.Features.Home
             if (android)
             {
                 State = (Phase)AndroidBookPicker.PianoState();
+                Finished = State == Phase.Stopped;
                 if (State == Phase.Failed) Message = "音乐播放失败";
                 if (State == Phase.Playing)
                 {
@@ -243,12 +247,12 @@ namespace SCIEPort.Features.Home
             {
                 try
                 {
-                    if (mp3.Ended) Stop();
+                    if (mp3.Ended) { Stop(); Finished = true; }
                     else PositionMs = mp3.PositionMs;
                 }
                 catch { Stop(); throw; }
             }
-            else if (stream?.State == SoundState.Stopped) Stop();
+            else if (stream?.State == SoundState.Stopped) { Stop(); Finished = true; }
             else if (stream != null)
             {
                 StreamingSource source = stream.StreamingSource;
@@ -279,6 +283,7 @@ namespace SCIEPort.Features.Home
         }
         internal void Stop()
         {
+            Finished = false;
             State = Phase.Stopped;
             PositionMs = 0;
             Message = null;

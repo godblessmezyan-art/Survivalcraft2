@@ -66,6 +66,7 @@ namespace SCIEPort.Mod
                 PackageManager.RegisterPackage(new CodexPackage());
                 PackageManager.RegisterPackage(new HomeFurniturePackage());
                 PackageManager.RegisterPackage(new HomeSeatingPackage());
+                PackageManager.RegisterPackage(new PianoAudioPackage());
                 PackageManager.RegisterPackage(new FishingCatchPackage());
                 PackageManager.RegisterPackage(new TidePalacePackage());
                 PackageManager.RegisterPackage(new PyramidPackage());

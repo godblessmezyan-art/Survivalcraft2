@@ -309,7 +309,9 @@ public static class PianoSeatingProbe
         using (var w = new PackageStreamWriter())
         {
             source.WriteData(w);
-            Check(source.ID == 238 && w.BaseStream.Length == 38, "fixed 238 layout " + w.BaseStream.Length);
+            if (source.ID == 223)
+                Check(w.BaseStream.Length == new int[] { 19, 974, 11 }[(byte)Field(source, "Kind")], "fixed 223 layout");
+            else Check(source.ID == 238 && w.BaseStream.Length == 38, "fixed 238 layout " + w.BaseStream.Length);
             var copy = (IPackage)Activator.CreateInstance(source.GetType());
             using (var reader = new PackageStreamReader(w.Data())) copy.ReadData(reader);
             copy.From = from;
@@ -317,8 +319,61 @@ public static class PianoSeatingProbe
         }
     }
 
+    static IPackage Audio(byte kind, uint revision, uint sequence)
+    {
+        var packet = (IPackage)Activator.CreateInstance(Home("PianoAudioPackage"));
+        Set(packet, "Actor", (ushort)17); Set(packet, "Revision", revision); Set(packet, "Sequence", sequence);
+        Set(packet, "Kind", kind);
+        if (kind == 0) Set(packet, "Notes", (1UL << 12) | (1UL << 36));
+        if (kind == 1)
+        {
+            byte[] frame = PianoMp3Probe.Sample[sequence % 3];
+            if (frame == null)
+            {
+                var tone = (short[])Call(Home("PianoKeys"), "Render", 60);
+                frame = (byte[])Call(Home("PianoCodec"), "Encode", tone.Take(1920).ToArray());
+            }
+            Set(packet, "Data", frame);
+        }
+        return packet;
+    }
+
+    static void AudioChecks()
+    {
+        var origin = Vector3.Zero;
+        var audio = Home("PianoAudio");
+        Check((float)Call(audio, "Gain", new Vector3(4,0,0), origin) == 1 &&
+            (float)Call(audio, "Gain", new Vector3(18,0,0), origin) == .5f &&
+            (float)Call(audio, "Gain", new Vector3(32,0,0), origin) == 0, "distance and cutoff");
+        var packet = Audio(0, 1, 1);
+        Set(packet, "Notes", 1UL << 61);
+        Check(!(bool)Call(packet, "Valid"), "out-of-range notes");
+        Set(packet, "Notes", 511UL);
+        Check(!(bool)Call(packet, "Valid"), "voice limit");
+        packet = Audio(1, 1, 2);
+        Set(packet, "Data", new byte[962]);
+        Check(!(bool)Call(packet, "Valid"), "short block");
+        byte[] bad = new byte[963]; bad[2] = 89; Set(packet, "Data", bad);
+        Check(!(bool)Call(packet, "Valid"), "invalid step index");
+        using (var seat = (IDisposable)Activator.CreateInstance(audio, true))
+        {
+            for (uint i = 1; i <= 7; i++)
+                Check((bool)Call(seat, "Accept", Audio(1, 4, i), 9.0) == (i <= 6), "burst limit");
+            Check((bool)Call(seat, "Accept", Audio(1, 4, 8), 9.08), "frame budget refill");
+        }
+        using (var ring = (StreamingSource)Activator.CreateInstance(Home("PianoStream"), true))
+        {
+            var block = (byte[])Field(Audio(1, 1, 2), "Data");
+            for (int i = 0; i < 9; i++) Call(ring, "Append", block);
+            var pcm = new byte[6 * 3840 + 60];
+            ring.Read(pcm, 0, 307); ring.Read(pcm, 307, pcm.Length - 307);
+            Check(pcm.Take(3840).Any(b => b != 0) && pcm.Skip(6 * 3840).All(b => b == 0), "bounded ring, odd reads and silence");
+        }
+    }
+
     static void Network(ComponentHumanModel human)
     {
+        AudioChecks();
         var project = Bare<ProjectNet>();
         var players = new SubsystemPlayers(); var clock = new SubsystemTime { m_gameTime = 8 };
         var runtime = (Subsystem)Activator.CreateInstance(Home("SubsystemHomeFurniture"));
@@ -399,7 +454,38 @@ public static class PianoSeatingProbe
             Call(runtime, "UpdatePianos", .04f);
             var relay = packets.Single();
             Check((byte)Field(relay, "Kind") == 7 && (Vector3)Field(relay, "Exit") == new Vector3(2,23,1), "host relay");
+            var peerEntity = Bare<Entity>(); peerEntity.EntityId = 18;
+            Set(peerEntity, "m_project", project); Set(peerEntity, "m_isAddedToProject", true);
+            var peer = new ComponentPlayer { m_entity = peerEntity, ComponentBody = new ComponentBody { m_entity = peerEntity } };
+            var listener = Bare<PlayerData>(); listener.PlayerGUID = Guid.NewGuid(); listener.ComponentPlayer = peer;
+            peer.PlayerData = listener;
+            var client = new Client(listener.PlayerGUID, null) { State = ClientState.Playing };
+            Set(client, "ID", (byte)3); Set(client, "SubsystemPlayers", players); net.Clients.Add(3, client);
+            players.m_playersData.Add(listener); players.m_componentPlayers.Add(peer);
+            var near = new Vector3(10, 64, 8);
+            packets.Clear();
+            Action<IPackage,Client> send = (q, from) => Wire(q, from).Handle(project, net, true);
+            Action tick = () => Call(runtime, "UpdatePianos", .04f);
+            peer.ComponentBody.Position = near + new Vector3(40, 0, 0);
+            send(Audio(0, revision, 1), remote); tick();
+            Check(packets.Count == 0, "out of range");
+            peer.ComponentBody.Position = near;
+            send(Audio(0, revision + 1, 20), remote); send(Audio(0, revision, 20), client);
+            send(Audio(0, revision, 2), remote); send(Audio(0, revision, 2), remote);
+            for (uint i = 3; i < 6; i++) send(Audio(1, revision, i), remote);
+            send(Audio(2, revision, 6), remote); tick();
+            var messages = packets.ToArray();
+            Check(messages.Length == 5 && messages.All(q => q.ID == 223 && q.To == client && q.From == null),
+                "only authenticated, fresh audio to the near listener, no echo");
+            Check(((byte[])Field(messages[1], "Data")).SequenceEqual((byte[])Field(Audio(1, revision, 3), "Data")), "exact frame relay");
+            listener.SetMain();
+            float music = SettingsManager.MusicVolume, effects = SettingsManager.SoundsVolume;
+            SettingsManager.MusicVolume = SettingsManager.SoundsVolume = .0001f;
+            send(Audio(0, revision, 7), remote); tick();
+            var hostAudio = Field(((IDictionary)Field(runtime, "seats"))[(ushort)17], "Audio");
+            Check(((bool[])Field(hostAudio, "pressed"))[48] && packets.Count == 5, "host hears remote key without echo");
             Call(runtime, "ReleaseFurnitureSeats", root);
+            Check(Field(hostAudio, "voices") == null, "host releases voices");
             var stand = packets.Last();
             Check(!(bool)Call(runtime, "HasSeat", p) && human.m_componentMiner == p.ComponentMiner &&
                 p.ComponentBody.BoxSize.X == .6f && !(bool)Field(stand, "Active"), "removal releases seat");
@@ -409,6 +495,23 @@ public static class PianoSeatingProbe
             Call(runtime, "UpdateSeats", .04f); Call(runtime, "AfterSeatUpdates");
             Check((bool)Call(runtime, "HasSeat", p), "observer has assigned seat");
             var state = ((IDictionary)Field(runtime, "seats"))[(ushort)17];
+            var receiver = Field(state, "Audio");
+            Wire(messages[1], remote).Handle(project, net, false); tick();
+            Check(Field(receiver, "stream") == null, "peer cannot bypass server");
+            foreach (var q in messages.Take(4)) Wire(q, server).Handle(project, net, false);
+            tick();
+            var pressed = (bool[])Field(receiver, "pressed");
+            Check(pressed[48] && pressed[72] && pressed.Count(x => x) == 2, "listener hears exact chord");
+            Check(Field(receiver, "sound") != null && Field(receiver, "stream") != null, "listener stream playing");
+            Wire(messages[4], server).Handle(project, net, false); tick();
+            Check(Field(receiver, "sound") == null && Field(receiver, "stream") == null && pressed[48], "pause music independently");
+            Wire(Audio(1,revision,7), server).Handle(project, net, false); tick();
+            Check(Field(receiver, "stream") != null, "mid-track resume");
+            peer.ComponentBody.Position = near + new Vector3(40,0,0); tick();
+            Check(Field(receiver, "stream") == null && Field(receiver, "voices") == null, "walk out of range");
+            SettingsManager.MusicVolume = music; SettingsManager.SoundsVolume = effects;
+            Set(listener, "m_isMainPlayer", false);
+            peer.ComponentBody.Position = near;
             var observer = Field(state, "Performance");
             Wire(relay, remote).Handle(project, net, false);
             Call(runtime, "UpdatePianos", .04f);
@@ -453,7 +556,17 @@ public static class PianoSeatingProbe
                 packets.Clear();
                 Call(runtime, "UpdatePianos", .04f);
                 Check(role == WorkType.Local ? packets.Count == 0 :
-                    (byte)Field(packets.Single(), "Kind") == (role == WorkType.Server ? 7 : 6), "local playing " + role);
+                    (byte)Field(packets.Single(q => q.ID == 238), "Kind") == (role == WorkType.Server ? 7 : 6), "local playing " + role);
+                if (role != WorkType.Local)
+                {
+                    var chord = packets.Single(q => q.ID == 223);
+                    Check((ulong)Field(chord, "Notes") == ((1UL << 12) | (1UL << 36)) &&
+                        (role == WorkType.Client ? chord.To == null : chord.To == client), "actual chord " + role);
+                    Call(dialog, "ToggleSharing"); packets.Clear(); tick();
+                    Check((ulong)Field(packets.Single(q => q.ID == 223), "Notes") == 0, "private releases keys");
+                    held[53] = true; packets.Clear(); tick();
+                    Check(packets.All(q => q.ID != 223), "no private audio");
+                }
                 Call(dialog, "Close");
                 clock.m_gameTime += .30;
                 Call(runtime, "UpdateSeats", .04f);

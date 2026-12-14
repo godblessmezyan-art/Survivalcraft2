@@ -7,6 +7,13 @@ import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
 import android.media.MediaPlayer;
+import android.media.MediaCodec;
+import android.media.MediaExtractor;
+import android.media.MediaFormat;
+import android.util.Base64;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.util.concurrent.ArrayBlockingQueue;
 import android.media.MediaMetadataRetriever;
 import android.content.SharedPreferences;
 import java.io.FileInputStream;
@@ -299,6 +306,133 @@ public final class CodexDocumentPicker extends Fragment {
         finally { stream.close(); }
     }
 
+    private static PianoDecoder decoder;
+    public static synchronized void startBroadcast(String position) {
+        stopBroadcast();
+        decoder = new PianoDecoder(song, Long.parseLong(position) * 1000L);
+        decoder.start();
+    }
+    public static synchronized void stopBroadcast() {
+        if (decoder != null) {
+            decoder.cancelled = true;
+            decoder.interrupt();
+            decoder = null;
+        }
+    }
+    public static synchronized String broadcastFrame() {
+        return decoder == null ? null : decoder.frames.poll();
+    }
+
+    // Decodes only the private song. The game thread polls complete 80 ms mono PCM blocks.
+    static final class PianoDecoder extends Thread {
+        final File file;
+        final long startUs;
+        final ArrayBlockingQueue<String> frames = new ArrayBlockingQueue<String>(8);
+        volatile boolean cancelled;
+        final byte[] mono = new byte[3840];
+        int used, phase, sum, count;
+
+        PianoDecoder(File file, long startUs) {
+            super("Piano PCM");
+            this.file = file;
+            this.startUs = startUs;
+        }
+        private void emit() throws InterruptedException {
+            frames.put(Base64.encodeToString(mono, Base64.NO_WRAP));
+            used = 0;
+        }
+        void samples(ByteBuffer pcm, int rate, int channels, long timeUs) throws Exception {
+            if (rate < 8000 || rate > 192000 || channels < 1 || channels > 2) throw new IOException();
+            pcm.order(ByteOrder.LITTLE_ENDIAN);
+            int skip = (int)Math.min(pcm.remaining() / (2 * channels), Math.max(0L, startUs - timeUs) * rate / 1000000L);
+            pcm.position(pcm.position() + skip * 2 * channels);
+            while (pcm.remaining() >= 2 * channels && !cancelled) {
+                int value = pcm.getShort();
+                if (channels == 2) value = (value + pcm.getShort()) / 2;
+                sum += value;
+                count++;
+                phase += 24000;
+                while (phase >= rate) {
+                    int sample = count > 0 ? sum / count : value;
+                    count = sum = 0;
+                    phase -= rate;
+                    mono[used++] = (byte)sample;
+                    mono[used++] = (byte)(sample >> 8);
+                    if (used == mono.length) emit();
+                }
+            }
+        }
+        public void run() {
+            MediaExtractor input = null;
+            MediaCodec codec = null;
+            try {
+                input = new MediaExtractor();
+                FileInputStream stream = new FileInputStream(file);
+                try { input.setDataSource(stream.getFD()); }
+                finally { stream.close(); }
+                MediaFormat format = null;
+                for (int i = 0; i < input.getTrackCount(); i++) {
+                    MediaFormat candidate = input.getTrackFormat(i);
+                    if (candidate.getString(MediaFormat.KEY_MIME).startsWith("audio/")) {
+                        input.selectTrack(i);
+                        format = candidate;
+                        break;
+                    }
+                }
+                if (format == null) throw new IOException();
+                if (startUs > 0) input.seekTo(startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
+                codec = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME));
+                codec.configure(format, null, null, 0);
+                codec.start();
+                ByteBuffer[] ins = codec.getInputBuffers(), outs = codec.getOutputBuffers();
+                MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
+                boolean ended = false;
+                while (!cancelled) {
+                    int in = ended ? -1 : codec.dequeueInputBuffer(10000);
+                    if (in >= 0) {
+                        ins[in].clear();
+                        int n = input.readSampleData(ins[in], 0);
+                        if (n < 0) {
+                            codec.queueInputBuffer(in, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM);
+                            ended = true;
+                        } else {
+                            codec.queueInputBuffer(in, 0, n, input.getSampleTime(), 0);
+                            input.advance();
+                        }
+                    }
+                    int out = codec.dequeueOutputBuffer(info, 10000);
+                    if (out == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                        format = codec.getOutputFormat();
+                        if (format.containsKey("pcm-encoding") && format.getInteger("pcm-encoding") != 2)
+                            throw new IOException();
+                    } else if (out == MediaCodec.INFO_OUTPUT_BUFFERS_CHANGED) outs = codec.getOutputBuffers();
+                    else if (out >= 0) {
+                        try {
+                            if (info.size > 0) {
+                                ByteBuffer pcm = outs[out];
+                                pcm.clear();
+                                pcm.limit(info.offset + info.size);
+                                pcm.position(info.offset);
+                                samples(pcm, format.getInteger(MediaFormat.KEY_SAMPLE_RATE),
+                                        format.getInteger(MediaFormat.KEY_CHANNEL_COUNT), info.presentationTimeUs);
+                            }
+                        } finally { codec.releaseOutputBuffer(out, false); }
+                        if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) break;
+                    }
+                }
+                if (!cancelled && used > 0) {
+                    java.util.Arrays.fill(mono, used, mono.length, (byte)0);
+                    emit();
+                }
+            } catch (Exception e) {
+                if (!cancelled) { frames.clear(); frames.offer("!"); }
+            } finally {
+                if (codec != null) try { codec.release(); } catch (Exception ignored) { }
+                if (input != null) input.release();
+            }
+        }
+    }
+
     private static MediaPlayer player;
     // Stopped, preparing, playing, paused, failed. Late callbacks may only affect their own player.
     private static volatile int playback;
@@ -316,6 +450,7 @@ public final class CodexDocumentPicker extends Fragment {
         return library == null ? 0 : library.getInt("duration", 0);
     }
     public static synchronized void stopPiano() {
+        stopBroadcast();
         MediaPlayer old = player;
         player = null;
         playback = 0;
@@ -340,6 +475,7 @@ public final class CodexDocumentPicker extends Fragment {
         public boolean onError(MediaPlayer p, int what, int extra) { failed(p); return true; }
     }
     public static synchronized void pausePiano() {
+        stopBroadcast();
         try {
             if (playback == 1) stopPiano();
             else if (playback == 2) { player.pause(); playback = 3; }

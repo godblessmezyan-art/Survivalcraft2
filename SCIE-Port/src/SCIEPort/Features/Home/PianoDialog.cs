@@ -3,6 +3,7 @@ using Engine;
 using Engine.Input;
 using Engine.Graphics;
 using Game;
+using Game.NetWork;
 using SCIEPort.Features.CelestialCodex.UI;
 
 namespace SCIEPort.Features.Home
@@ -23,7 +24,7 @@ namespace SCIEPort.Features.Home
         private readonly CodexLabel[] labels = new CodexLabel[15];
         private readonly RectangleWidget track, progress;
         private readonly CodexLabel title, status, range, playText, time;
-        private readonly ClickableWidget lower, higher, import, play, stop, close;
+        private readonly ClickableWidget lower, higher, import, play, stop, close, share;
         private readonly ComponentPlayer player;
         private readonly Action closed;
         private readonly PianoVoices voices = new PianoVoices();
@@ -34,6 +35,26 @@ namespace SCIEPort.Features.Home
         private bool closing;
         private string error;
         internal Point3 Point { get; }
+        internal bool Sharing { get; private set; }
+        internal PianoMusic BroadcastMusic => Sharing && !closing && music.State == PianoMusic.Phase.Playing ? music : null;
+        internal bool DrainBroadcast => Sharing && !closing && music.Finished;
+        internal void SharingFailed() { Sharing = false; error = "共享失败，已自听"; }
+        private void ToggleSharing()
+        {
+            Sharing = !Sharing;
+            error = null;
+        }
+        internal ulong Notes
+        {
+            get
+            {
+                if (!Sharing || closing || music.Choosing) return 0;
+                ulong notes = 0;
+                for (int i = 36, n = 0; i <= 96 && n < 8; i++)
+                    if (held[i]) { notes |= 1UL << (i - 36); n++; }
+                return notes;
+            }
+        }
         internal PianoGesture Gesture => music.Choosing || closing ? default :
             PianoGesture.Read(held, start, PianoKeys.Count(keyboard.Size.X) == 8 ? 12 : 24, music.State == PianoMusic.Phase.Playing);
 
@@ -44,7 +65,9 @@ namespace SCIEPort.Features.Home
             Point = point;
             Children.Add(panel);
             panel.Children.Add(new RectangleWidget { FillColor = Wood, OutlineColor = Gold, OutlineThickness = 2 });
-            title = Label(panel, "钢琴", Gold, .78f);
+            Sharing = CommonLib.WorkType == WorkType.Server || CommonLib.WorkType == WorkType.Client;
+            if (Sharing) share = Button("附近", out title);
+            else title = Label(panel, "钢琴", Gold, .78f);
             status = Label(panel, music.Title ?? "自由弹奏", Ivory, .72f);
             time = Label(panel, "", Accent, .57f);
             track = new RectangleWidget { FillColor = Trim, OutlineColor = Color.Transparent, IsHitTestVisible = false };
@@ -159,7 +182,7 @@ namespace SCIEPort.Features.Home
             if (narrow) ((CodexLabel)import.ParentWidget.Children[1]).FontScale = b < 56 ? .48f : .56f;
             foreach (var button in new[] { play, stop, close })
                 SetCaption(button, null, b);
-            Place(panel, title, pad, pad, b, bar);
+            Place(panel, (Widget)share ?? title, pad, pad, b, bar);
             float displayX = pad + b + gap, displayWidth = width - 2 * (b + gap);
             float counter = narrow ? Math.Min(94, displayWidth * .47f) : 150;
             Place(panel, status, displayX, pad, displayWidth - counter, bar - 5);
@@ -227,6 +250,11 @@ namespace SCIEPort.Features.Home
             Paint(lower, Black, Ivory);
             Paint(higher, Black, Ivory);
             Paint(close, Black, Ivory);
+            if (share != null)
+            {
+                title.Text = Sharing ? "附近" : "自听";
+                Paint(share, Sharing ? Accent : Black, Sharing ? Black : Gold);
+            }
             Paint(import, music.Title == null ? Gold : Black, music.Title == null ? Black : Gold);
             Paint(play, playing ? Gold : Accent, Black);
             Paint(stop, Black, Ivory);
@@ -305,6 +333,7 @@ namespace SCIEPort.Features.Home
                         RefreshKeys();
                     }
                     if (import.IsClicked || play.IsClicked || stop.IsClicked) error = null;
+                    if (share?.IsClicked == true) ToggleSharing();
                     if (import.IsClicked) music.Import();
                     else if (play.IsClicked) music.Toggle();
                     else if (stop.IsClicked) music.Stop();

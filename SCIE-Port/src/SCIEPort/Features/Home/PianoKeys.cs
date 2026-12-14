@@ -75,6 +75,7 @@ namespace SCIEPort.Features.Home
         private readonly Voice[] voices = new Voice[8];
         private readonly SoundBuffer[] strings = new SoundBuffer[11];
         private int next;
+        internal float Gain = 1;
         internal void Strike(int note, double now)
         {
             int slot = next;
@@ -95,7 +96,7 @@ namespace SCIEPort.Features.Home
                 strings[bank] = new SoundBuffer(pcm, 0, pcm.Length, 1, PianoKeys.Rate);
             }
             float ratio = (float)(PianoKeys.Frequency(note) / PianoKeys.Frequency(root));
-            var sound = new Sound(strings[bank], SettingsManager.SoundsVolume * .50f, ratio);
+            var sound = new Sound(strings[bank], SettingsManager.SoundsVolume * Gain * .50f, ratio);
             voices[slot] = new Voice { Sound = sound, Note = note, Start = now };
             sound.Play();
         }
@@ -113,7 +114,7 @@ namespace SCIEPort.Features.Home
                     v.Sound.Dispose();
                     voices[i] = null;
                 }
-                else v.Sound.Volume = (float)(.50 * SettingsManager.SoundsVolume * gain * gain);
+                else v.Sound.Volume = (float)(.50 * SettingsManager.SoundsVolume * Gain * gain * gain);
             }
         }
         public void Dispose()

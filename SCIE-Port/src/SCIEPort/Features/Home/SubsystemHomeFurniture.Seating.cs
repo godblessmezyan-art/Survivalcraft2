@@ -19,6 +19,7 @@ namespace SCIEPort.Features.Home
             internal double Lease, NextCheck, NextPublish;
             internal bool Applied;
             internal PianoPerformance Performance;
+            internal PianoAudio Audio;
             internal PianoDialog Dialog;
             internal ComponentMiner HiddenItemOwner;
             internal bool LeavePiano;
@@ -372,6 +373,7 @@ namespace SCIEPort.Features.Home
         {
             foreach(var s in seats.Values)RestoreSeat(s);seats.Clear();foreach(var h in seatHuds.Values)h.Dispose();seatHuds.Clear();
             lock(pianoRequests)pianoRequests.Clear();
+            lock(audioPackets)audioPackets.Clear();
             lock(seatRequests)seatRequests.Clear();seatVersions.Clear();seatPeers.Clear();endedSeats.Clear();
         }
     }

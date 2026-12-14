@@ -7,6 +7,7 @@ using Game;
 
 public static class PianoMp3Probe
 {
+    internal static readonly byte[][] Sample = new byte[3][];
     const BindingFlags F = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static;
     static void Check(bool ok, string reason) { if (!ok) throw new Exception("Piano MP3: " + reason); }
 
@@ -50,9 +51,41 @@ public static class PianoMp3Probe
             Check(Inspect(type, path) == "钢琴", "ID3v2.3 UTF-16 title");
             Console.WriteLine("Piano MP3 headers, Unicode title and invalid file limits passed.");
             string song = Environment.GetEnvironmentVariable("SCIE_PIANO_MP3");
-            if (!string.IsNullOrEmpty(song)) Transport(mod.GetType("SCIEPort.Features.Home.PianoMusic", true), song, path);
+            if (!string.IsNullOrEmpty(song))
+            {
+                Transport(mod.GetType("SCIEPort.Features.Home.PianoMusic", true), song, path);
+                Broadcast(mod, song, 0);
+                Broadcast(mod, song, 450);
+            }
         }
         finally { File.Delete(path); Directory.Delete(dir); }
+    }
+
+    static void Broadcast(Assembly mod, string song, int start)
+    {
+        var type = mod.GetType("SCIEPort.Features.Home.PianoBroadcast", true);
+        var next = type.GetMethod("Next", F);
+        var stream = mod.GetType("SCIEPort.Features.Home.PianoStream", true);
+        using (var sender = (IDisposable)Activator.CreateInstance(type, F, null, new object[] { song, start }, null))
+        using (var receiver = (Engine.Media.StreamingSource)Activator.CreateInstance(stream, true))
+        {
+            int peak = 0, frames = 0;
+            byte[] pcm = new byte[3840];
+            for (int retry = 0; retry < 600 && frames < 6; retry++)
+            {
+                var frame = (byte[])next.Invoke(sender, new object[] { start + frames * 80 });
+                if (frame == null) { Thread.Sleep(5); continue; }
+                Check(frame.Length == 963, "IMA block");
+                if (start == 0 && frames < Sample.Length) Sample[frames] = frame;
+                stream.GetMethod("Append", F).Invoke(receiver, new object[] { frame });
+                Check(receiver.Read(pcm, 0, pcm.Length) == pcm.Length, "listener PCM");
+                for (int i = 0; i < pcm.Length; i += 2)
+                    peak = Math.Max(peak, Math.Abs((int)BitConverter.ToInt16(pcm, i)));
+                frames++;
+            }
+            Check(frames == 6 && peak > 100, "MP3 share audio after start/seek");
+            Console.WriteLine("Piano broadcast from {0} ms: {1} independent blocks, PCM peak {2}.", start, frames, peak);
+        }
     }
 
     // Opt in on a Windows machine with an audio device. The external recording stays on disk.

@@ -23,7 +23,7 @@ The user-supplied WonderfulEra 2.0.0 by Tp16b was examined as a design reference
 
 ## Original Android document picker and local piano playback (2026-12-14)
 
-`tools/codex-picker/CodexDocumentPicker.java` and its six-class DEX are original project code. SCIEPort.dll embeds the bridge for the platform document picker and local MediaPlayer. No game assembly, APK, SDK class, AndroidX or second managed DLL is included. The piano uses an original procedural model and synthesized key sounds. The package contains no imported music. The compiler-only Android API jar and R8 are pinned in `tools/codex-picker/manifest.json` and are not redistributed. Source, executable resource hashes, reproduction command and checks are recorded there and in `tools/codex-picker/README.md`.
+`tools/codex-picker/CodexDocumentPicker.java` and its seven-class DEX are original project code. SCIEPort.dll embeds the bridge for the platform document picker and local MediaPlayer / MediaCodec. No game assembly, APK, SDK class, AndroidX or second managed DLL is included. The piano uses an original procedural model and synthesized key sounds. The package contains no imported music. The compiler-only Android API jar and R8 are pinned in `tools/codex-picker/manifest.json` and are not redistributed. Source, executable resource hashes, reproduction command and checks are recorded there and in `tools/codex-picker/README.md`.
 
 ## Original bamboo grove and shoot assets (2026-11-19)
 

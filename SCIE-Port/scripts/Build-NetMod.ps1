@@ -322,7 +322,7 @@ foreach ($driverInputGuard in @('DriverJump', 'DriverSneakMove', 'm_driverJump =
     }
 }
 $loaderSource = Get-Content -Raw -Encoding UTF8 (Join-Path $projectDir 'Mod\SCIEPortLoader.cs')
-foreach ($packageType in @('TwoSeatAssignmentPackage', 'TankControlPackage', 'VehicleActivationPackage')) {
+foreach ($packageType in @('TwoSeatAssignmentPackage', 'TankControlPackage', 'VehicleActivationPackage', 'HomeSeatingPackage', 'PianoAudioPackage')) {
     if (-not $loaderSource.Contains("RegisterPackage(new $packageType())")) {
         throw "SCIEPortLoader does not register $packageType."
     }
