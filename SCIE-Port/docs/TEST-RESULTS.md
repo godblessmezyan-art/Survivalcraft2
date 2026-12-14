@@ -2,6 +2,7 @@
 
 ## 2026-12-14 · 1.22.6 两格钢琴与 MP3
 
+- 构建源码提交 `241bb29493df3e69a1aa67b7d353383955002953`。已通过 `scripts/Publish-WildernessExplorerRelease.ps1 -Direct` 发布至云天幻境[模组更新](https://wxhappylife.top/digital-study/index.html#mod-updates)。[1.22.6 预发布下载](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.22.6/netmod) 的公开目录版本、预发布标记、字节数和 SHA-256 均匹配。再从公开地址完整下载，逐字节与本机包相同。读取已验哈希的 1.22.5 包内程序集，调用 `ReleaseUpdates.FindCloudAssets` 筛选实际公开目录，唯一升级目标为 1.22.6。未实测游戏内下载安装。
 - Release 全量构建、回归和安装包校验通过。固定名和版本副本逐字节一致，共 14,750,896 字节，SHA-256 `8ce519c27a333850ba08efd1ee38a8d387e847f935f229876f1402df7fa4e57b`。与已核对哈希的 1.22.5 逐项比较，共 297 个条目，只有 SCIEPort.dll 和 modinfo.json 的内容变化。内嵌 DEX 匹配，未打包测试音乐，保留书柜、五分类、钓鱼、书典和既有资源。
 - Windows `Net_x25.01.17`、程序集 2.4.0.0、API 1.42、net472。根目录与移植目录的 `scripts/Test-Environment.ps1 -GameDir D:/Games/SCNET-x25.01.17` 通过，指纹同[目标记录](../../docs/PROJECT-REPAIR-2026-12-12.md)。GitHub main 的 a81c84b 和另一工作副本 main 的 2287275 均为本地 d9da158 的祖先。
 - JDK 17.0.21.1.1 使用清单固定的两个编译引用。设置 `SCIE_PIANO_MP3` 指向外部测试曲，运行 `python SCIE-Port/scripts/Build-CodexPicker.py --tools artifacts/piano226/tools --output artifacts/piano226/rebuild`。49 项 JVM 检查通过，含样本限量复制和逐字节核对。Test-CodexPicker.py 校验 DEX 16520 字节、6 个原创类及音乐入口。手机系统选曲和解码待验证。
