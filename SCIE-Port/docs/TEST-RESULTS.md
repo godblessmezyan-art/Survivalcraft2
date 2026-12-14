@@ -2,6 +2,7 @@
 
 ## 2026-12-14 · 1.22.7 联机钢琴旁听
 
+- 构建源码提交 `e1d58798b6c70514e35b9852ac187473ab849333`。通过 `scripts/Publish-WildernessExplorerRelease.ps1 -Direct` 发布至云天幻境[模组更新](https://wxhappylife.top/digital-study/index.html#mod-updates)。公开目录已核对 1.22.7 预发布标记、大小与 SHA-256。[公开下载](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.22.7/netmod) 完整回读后与本机包逐字节相同。加载已核验的 1.22.6 包内程序集，运行 `ReleaseUpdates.FindCloudAssets`，公开目录唯一升级目标为 1.22.7，下载地址一致。实际游戏内下载安装待验证。
 - Release 完整构建通过。程序集 1.22.7.0。统一包与版本包逐字节一致，14,761,464 字节，SHA-256 `7952d7e6994324a77fff2ce3b60cb2c37b18cf847a4789b0abf8ce360608a564`。与已核对哈希的 1.22.6 对比，297 个条目仅 SCIEPort.dll、modinfo.json、THIRD-PARTY-NOTICES.md 变化。书柜、五分类、钓鱼和书典保留，内嵌 DEX 字节匹配，未打包导入歌曲。
 
 - Windows `Net_x25.01.17`、2.4.0.0、API 1.42、net472。根目录及 SCIE-Port 的 `scripts/Test-Environment.ps1 -GameDir D:/Games/SCNET-x25.01.17` 通过。Windows 指纹同[目标记录](../../docs/PROJECT-REPAIR-2026-12-12.md)。远端 main 的 a81c84b 和另一工作副本 main 的 2287275 均为本轮起点 e2288d9 的祖先。未推送源码。
