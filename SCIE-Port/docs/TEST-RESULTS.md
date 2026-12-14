@@ -1,5 +1,15 @@
 # 测试结果
 
+## 2026-12-14 · 1.21.0.1 立式钢琴本地验证
+
+- 基于 `eaac80c` 的 1.21.0，保留圣诞活动、皇家守卫和五分类。公开 1.22.4 的后续改动尚未同步到此工作区。按本次要求仅本地验证，未发布或推送，不建议覆盖新版或使用新版世界。[功能与验收](PIANO.md)
+- 根目录和移植工程的 `scripts/Test-Environment.ps1` 通过。目标 Windows Net_x25.01.17、API 1.42、net472，原生 260 个方块常量最高 263。使用 `python SCIE-Port/scripts/Build-CodexPicker.py --tools artifacts/codex-picker-audit/tools --output SCIE-Port/artifacts/piano/picker` 重建选择器。JVM 41 项通过，包含中文歌名、图书与音乐分流、96 MiB 边界、失败和取消。DEX 15,456 字节，来源与哈希见[清单](../tools/codex-picker/manifest.json)。
+- 运行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -Configuration Release -OutputDir E:\Survivalcraft2\SCIE-Port\artifacts\piano\release`。书典的隔离测试需写入测试程序自己的 AppData。原游戏 Newtonsoft.Json.dll 带 Windows 来源标记，图鉴的编译调用审计首次直接加载报 0x80131515。复验使用 `SCNET_TEST_JSON_DLL` 指向已安装的同字节依赖，仅供测试。SHA-256 `e1e27af7b07eeedf5ce71a9255f0422816a6fc5849a483c6714e1b472044fa9d` 与游戏目录一致，不同哈希的反例被拒绝。未改动游戏目录或把该依赖放入安装包。
+- 钢琴专项通过原生配方和缺铜反例、四向网格、碰撞、掉落、图标朝向及交互注册。320×240、360×640、568×320、800×480、1024×768、1560×720 的真实控件与字体度量检查均通过。旧界面曾在窄屏截字，修正后复验标题、按钮、所有黑白键、多指和弦、长按不重触、滑奏、松键和重复关闭。另用目标 OpenGL 离线渲染检查琴身与键盘。
+- 目标 PCM 合成、WAV 解析、截断拒绝与播放控制通过。Windows 未检测到可用扬声器，使用 OpenAL Soft 空输出设备播放 10 秒自制 WAV，读指针在暂停时保持、继续后前进、曲终释放，连续触发十音最多保留八个声部。未试听真实录音。天工绘卷 48 个家居状态、3,953,347 项蓝图检查及 911 项家居原生回归通过。单机、主机和普通客户端均使用本机音频路径，真实房间待验证。
+- 公开 Android 目标程序集静态核对 17 项 JNI / Activity 签名及钢琴相关 193 个引用。7723 实机文件授权、MediaPlayer 解码、实际出声与延迟、后台返回、原曲试听和真实联机 **待验证**。安装包不内置《发如雪弦乐加长版》。
+- 完整 Release 构建、全量回归和包校验通过。两份统一包逐字节相同，共 294 项、14,592,965 字节，SHA-256 为 `59cb6c901ad9509faa887fc56a7504c4e639a52b78a78fff4fbc4a6e4ab1ac45`。包内仅一份 `SCIEPort.dll`，含钢琴和书典运行类型与已核对的 DEX，原有 19 份音频与源码资产逐一相同。
+
 ## 2026-12-11 · 1.21.0 圣诞活动与皇家守卫主线合并
 
 - 构建提交 `ccdd53f4c5c6f29794952ed33a464c0055d3acd9`，包含本地皇家弓箭手主线 `00eb872` 和 GitHub 圣诞活动主线 `8dc318d`。使用 .NET SDK 9.0.300 和 Microsoft net472 引用程序集 1.0.3，执行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir <仓库绝对路径>/SCIE-Port/artifacts/merge-1.21.0/release`。固定目标环境检查、Release 编译、全量回归和包校验通过。

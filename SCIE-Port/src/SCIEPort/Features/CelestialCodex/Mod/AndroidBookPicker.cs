@@ -18,9 +18,37 @@ namespace SCIEPort.Features.CelestialCodex.Mod
         private static AndroidBookPicker active;
         private static readonly HashSet<string> owned = new HashSet<string>(StringComparer.Ordinal);
         private readonly Action<string> completed;
-        private AndroidBookPicker(Action<string> completed) { this.completed=completed; }
+        private AndroidBookPicker(Action<string> completed,bool audio) { this.completed=completed;this.audio=audio; }
         internal static bool Available => typeof(Window).GetProperty("Activity",BindingFlags.Public|BindingFlags.Static)!=null;
-        internal static bool TryChoose(Action<string> completed)
+        private readonly bool audio;
+        private static IntPtr EnsureBridge()
+        {
+            object activity=typeof(Window).GetProperty("Activity").GetValue(null,null);
+            if(activity==null) throw new InvalidOperationException("Android Activity is unavailable");
+            IntPtr handle=(IntPtr)activity.GetType().GetProperty("Handle").GetValue(activity,null);
+            if(handle==IntPtr.Zero) throw new InvalidOperationException("Android Activity handle is unavailable");
+            if(jni==null) jni=new Jni();
+            if(bridge==IntPtr.Zero) Load(handle);
+            return handle;
+        }
+        internal static string PianoTitle()
+        {
+            IntPtr activity=EnsureBridge();
+            jni.StaticVoid(bridge,"initPiano","(Landroid/app/Activity;)V",activity);
+            return jni.StaticText(bridge,"pianoTitle");
+        }
+        internal static int PianoState() => jni.StaticInt(bridge,"pianoState");
+        internal static void PausePiano() => jni.StaticVoid(bridge,"pausePiano","()V");
+        internal static void StopPiano() => jni.StaticVoid(bridge,"stopPiano","()V");
+        internal static void PlayPiano(float volume)
+        {
+            IntPtr level=jni.Text(volume.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            try { jni.StaticVoid(bridge,"playPiano","(Ljava/lang/String;)V",level); }
+            finally { jni.DeleteLocal(level); }
+        }
+        internal static bool TryChoose(Action<string> completed) => Launch(completed,false);
+        internal static bool TryChooseMusic(Action<string> completed) => Launch(completed,true);
+        private static bool Launch(Action<string> completed,bool audio)
         {
             if(!Available) return false;
             if(active!=null){BookFilePicker.LastError="选书正在进行";return false;}
@@ -28,16 +56,11 @@ namespace SCIEPort.Features.CelestialCodex.Mod
             try
             {
                 PickerDiagnostic.Write("activity");
-                object activity=typeof(Window).GetProperty("Activity").GetValue(null,null);
-                if(activity==null) throw new InvalidOperationException("Android Activity is unavailable");
-                IntPtr handle=(IntPtr)activity.GetType().GetProperty("Handle").GetValue(activity,null);
-                if(handle==IntPtr.Zero) throw new InvalidOperationException("Android Activity handle is unavailable");
-                if(jni==null) jni=new Jni();
-                if(bridge==IntPtr.Zero) Load(handle);
-                operation=new AndroidBookPicker(completed);active=operation;
+                IntPtr handle=EnsureBridge();
+                operation=new AndroidBookPicker(completed,audio);active=operation;
                 Window.Frame+=operation.Poll;
                 PickerDiagnostic.Write("start");
-                jni.StaticVoid(bridge,"start","(Landroid/app/Activity;)V",handle);
+                jni.StaticVoid(bridge,audio?"startAudio":"start","(Landroid/app/Activity;)V",handle);
                 PickerDiagnostic.Write("waiting");
                 return true;
             }
@@ -48,7 +71,7 @@ namespace SCIEPort.Features.CelestialCodex.Mod
                     operation.Stop();
                     try{jni.StaticVoid(bridge,"cancel","()V");}catch(Exception){}
                 }
-                BookFilePicker.LastError="系统选书启动失败";
+                BookFilePicker.LastError=audio?"无法打开文件选择器":"系统选书启动失败";
                 PickerDiagnostic.Write("launch-failed",error);
                 Log.Warning("[CelestialCodex] Android picker: "+error);
                 return false;
@@ -122,7 +145,12 @@ namespace SCIEPort.Features.CelestialCodex.Mod
             {
                 int state=jni.StaticInt(bridge,"getState");
                 if(state==1) return;
-                if(state==2)
+                if(state==2 && audio)
+                {
+                    selected=jni.StaticText(bridge,"pianoTitle");
+                    if(string.IsNullOrEmpty(selected)) throw new InvalidDataException("Missing music title");
+                }
+                else if(state==2)
                 {
                     selected=jni.StaticText(bridge,"getPath");
                     string full=Path.GetFullPath(selected);
@@ -137,7 +165,7 @@ namespace SCIEPort.Features.CelestialCodex.Mod
             {
                 failure=error;
                 selected=null;
-                BookFilePicker.LastError="选书失败，请重试";Log.Warning("[CelestialCodex] Picker result: "+error);
+                BookFilePicker.LastError=audio?"导入失败":"选书失败，请重试";Log.Warning("[CelestialCodex] Picker result: "+error);
                 try{jni.StaticVoid(bridge,"cancel","()V");}catch(Exception){}
             }
             PickerDiagnostic.Write(selected!=null?"selected":"finished-without-file",failure);

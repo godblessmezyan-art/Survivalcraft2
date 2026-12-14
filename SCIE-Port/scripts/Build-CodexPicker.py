@@ -35,7 +35,7 @@ manifest = {
     'sourceSha256': sha(source), 'dexSha256': sha(target), 'dexBytes': target.stat().st_size,
     'minApi': 23, 'javaRelease': 8, 'compiler': subprocess.check_output(['javac', '-version'], text=True).strip(),
     'tools': {name: {'sha256': digest, 'url': url} for name, (digest, url) in pins.items()},
-    'scope': 'Original project Fragment and bounded stream copy. No game/Android SDK/AndroidX classes embedded.'
+    'scope': 'Original project Fragment, bounded stream copy and local piano playback. No game/Android SDK/AndroidX classes embedded.'
 }
 (root/'tools/codex-picker/manifest.json').write_text(json.dumps(manifest, indent=2)+'\n', encoding='utf-8')
 print('Original picker DEX rebuilt:', sha(target), target.stat().st_size)

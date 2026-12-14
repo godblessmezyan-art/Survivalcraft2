@@ -25,7 +25,7 @@ namespace SCIEPort.Features.Home
         /// <inheritdoc/>
         public override int[] HandledBlocks => new[] { HomeRules.Fridge, HomeRules.Cabinet, HomeRules.Sink, HomeRules.Sofa, HomeRules.Table, HomeRules.Curtain, HomeRules.Upper,
             HomeRules.Fireplace, HomeRules.Dining, HomeRules.Bed, HomeRules.Nightstand, HomeRules.WallArt, HomeRules.DiningPart, HomeRules.BedPart,
-            HomeRules.Bookshelf, HomeRules.BookshelfTall, HomeRules.Bookcase, HomeRules.BookPile, HomeRules.BookcasePart,
+            HomeRules.Bookshelf, HomeRules.BookshelfTall, HomeRules.Bookcase, HomeRules.BookPile, HomeRules.BookcasePart, HomeRules.Piano,
             AzureArchitecture.Salon, AzureArchitecture.Botanical, AzureArchitecture.Lighting, AzureArchitecture.Storage,
             AzureArchitecture.WardrobeUpper, AzureArchitecture.Stove, AzureArchitecture.Controller, AzureArchitecture.Canopy };
         /// <inheritdoc/>
@@ -149,6 +149,7 @@ namespace SCIEPort.Features.Home
         {
             if (IsFountain(value)) RemoveFountain(new Point3(x, y, z));
             int id = Terrain.ExtractContents(value); Point3 p = new Point3(x, y, z);
+            if (id == HomeRules.Piano && piano != null && piano.Point == p) piano.Close();
             if (CommonLib.WorkType == WorkType.Client)
             {
                 var entity = m_subsystemBlockEntities.GetBlockEntity(x, y, z);
@@ -224,6 +225,25 @@ namespace SCIEPort.Features.Home
             bool upper = id == HomeRules.Upper;
             if (upper) { p.Y--; value = Value(p); id = Terrain.ExtractContents(value); }
             if (miner?.ComponentPlayer == null) return false;
+            if (id == HomeRules.Piano)
+            {
+                ComponentPlayer player = miner.ComponentPlayer;
+                if (player.PlayerData == null || (CommonLib.WorkType != WorkType.Local && !player.PlayerData.IsMainPlayer) ||
+                    player.GameWidget?.GuiWidget == null || DialogsManager.HasDialogs(player.GameWidget.GuiWidget)) return true;
+                try
+                {
+                    piano?.Close();
+                    piano = new PianoDialog(player, p, () => piano = null);
+                    DialogsManager.ShowDialog(player.GameWidget.GuiWidget, piano);
+                }
+                catch (Exception e)
+                {
+                    piano?.Close();
+                    Log.Warning("[SCIEPort:Piano] " + e.GetType().Name);
+                    player.ComponentGui?.DisplaySmallMessage("钢琴暂不可用", Color.White, false, false);
+                }
+                return true;
+            }
             if (HomeSeatRules.IsSeatValue(value)) { RequestSeat(miner.ComponentPlayer, p, value); return true; }
             int data = Terrain.ExtractData(value);
             if ((id == AzureArchitecture.Storage || id == AzureArchitecture.Stove) && !ArchitectureRules.Valid(id, data)) return false;
@@ -307,7 +327,8 @@ namespace SCIEPort.Features.Home
             if (chest != null && !(chest is HomeStorageWidget) && chest.m_componentChest is ComponentHomeStorage)
                 gui.ModalPanelWidget = new HomeStorageWidget(gui.m_componentPlayer.ComponentMiner.Inventory, (ComponentHomeStorage)chest.m_componentChest);
         }
+        private PianoDialog piano;
         /// <inheritdoc/>
-        public override void Dispose() { if (bedInsulation != null) bedUpdates?.RemoveUpdateable(bedInsulation); bedInsulation = null; bedUpdates = null; ClearSeats(); ClearFountains(); lock (requests) requests.Clear(); added.Clear(); waiting.Clear(); placers.Clear(); removing.Clear(); lastRequest.Clear(); footprintBusy.Clear(); base.Dispose(); }
+        public override void Dispose() { piano?.Close(); if (bedInsulation != null) bedUpdates?.RemoveUpdateable(bedInsulation); bedInsulation = null; bedUpdates = null; ClearSeats(); ClearFountains(); lock (requests) requests.Clear(); added.Clear(); waiting.Clear(); placers.Clear(); removing.Clear(); lastRequest.Clear(); footprintBusy.Clear(); base.Dispose(); }
     }
 }

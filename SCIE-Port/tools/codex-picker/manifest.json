@@ -1,8 +1,8 @@
 {
   "source": "tools/codex-picker/CodexDocumentPicker.java",
-  "sourceSha256": "ae83bf1cc95c5b81934a0b506d99647f1a881ad661689345a4b5cb35c98ef40a",
-  "dexSha256": "ddf03bdc0fbd3ccd5ee3dff98590e0c1b26d97215cb78a647df1a43a1fdf621d",
-  "dexBytes": 11088,
+  "sourceSha256": "419f2d67d0fa2ad8cb7460eafc2cc4d5106db57a62aa291c78b15db121bd09fd",
+  "dexSha256": "b7283e223cb862f1e554b84f0b3c4a5672609aa9372382b359a09475c20a054a",
+  "dexBytes": 15456,
   "minApi": 23,
   "javaRelease": 8,
   "compiler": "javac 17.0.19",
@@ -16,5 +16,5 @@
       "url": "https://dl.google.com/dl/android/maven2/com/android/tools/r8/8.3.37/r8-8.3.37.jar"
     }
   },
-  "scope": "Original project Fragment and bounded stream copy. No game/Android SDK/AndroidX classes embedded."
+  "scope": "Original project Fragment, bounded stream copy and local piano playback. No game/Android SDK/AndroidX classes embedded."
 }

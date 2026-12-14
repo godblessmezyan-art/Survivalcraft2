@@ -1,8 +1,15 @@
 {
-  "modVersion": "1.14.0",
+  "modVersion": "1.21.0.1",
   "family": "home",
   "data": "rotation bits0..1, variant bits3..5; bit2 prohibited; canonical facing mirror only, intrinsic book pattern/atlas unchanged",
   "blocks": [
+    {
+      "key": "PianoBlock",
+      "id": 826,
+      "variants": [0],
+      "allowedData": [0, 1, 2, 3],
+      "note": "Local 1.21.0.1 only. Single cell, facing only. No audio, filenames or playback state."
+    },
     {
       "key": "BookshelfBlock",
       "id": 973,

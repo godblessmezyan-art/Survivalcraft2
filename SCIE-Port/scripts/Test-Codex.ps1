@@ -1,7 +1,17 @@
 ﻿param([Parameter(Mandatory=$true)][string]$GameDir,[Parameter(Mandatory=$true)][string]$AssemblyPath,[string]$Package,[switch]$PackageOnly)
 $ErrorActionPreference='Stop';$root=Split-Path $PSScriptRoot
-foreach($f in @('Engine.dll','EntitySystem.dll','LiteNetLib.dll','Newtonsoft.Json.dll','Survivalcraft.exe')){[void][Reflection.Assembly]::LoadFrom((Join-Path $GameDir $f))}
+foreach($f in @('Engine.dll','EntitySystem.dll','LiteNetLib.dll','Survivalcraft.exe')){[void][Reflection.Assembly]::LoadFrom((Join-Path $GameDir $f))}
 $mod=[Reflection.Assembly]::LoadFrom([IO.Path]::GetFullPath($AssemblyPath))
+# GetMethodBody resolves JSON types during the compiled-call audit. Allow an
+# installed, byte-identical test reference if the game copy has a Windows zone mark.
+$json=Join-Path $GameDir 'Newtonsoft.Json.dll'
+if($env:SCNET_TEST_JSON_DLL){
+    if((Get-FileHash -LiteralPath $json -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $env:SCNET_TEST_JSON_DLL -Algorithm SHA256).Hash){
+        throw 'Test JSON reference differs from the target game DLL.'
+    }
+    $json=$env:SCNET_TEST_JSON_DLL
+}
+[void][Reflection.Assembly]::LoadFrom($json)
 $registry=$mod.GetType('SCIEPort.Features.Codex.CodexRules',$true).GetField('Items',[Reflection.BindingFlags]'Static,NonPublic').GetValue($null)
 foreach($csv in Get-ChildItem (Join-Path $root 'src/SCIEPort/Assets/Blocks') -Filter *.csv){foreach($row in Import-Csv -Delimiter ';' -Encoding UTF8 $csv.FullName){if($row.DefaultCategory -eq 'SCIEPort.Artifacts' -and $row.'Class Name' -ne 'ArtifactCodexBlock'){$type=@($mod.GetTypes()|Where-Object Name -eq $row.'Class Name')[0];$id=$type.GetField('Index').GetRawConstantValue();if($id -notin $registry){throw ('Artifact missing from true-name catalog: '+$row.'Class Name')}}}}
 

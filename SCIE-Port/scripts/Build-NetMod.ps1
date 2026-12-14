@@ -830,8 +830,18 @@ Move-Item -LiteralPath $zip -Destination $package
 $archive = [IO.Compression.ZipFile]::OpenRead($package)
 try {
     $entries = @($archive.Entries | ForEach-Object FullName | Sort-Object)
+    $pianoReader = [IO.StreamReader]::new($archive.GetEntry('Assets/Blocks/Piano.csv').Open())
+    try {
+        $pianoRows = @($pianoReader.ReadToEnd() | ConvertFrom-Csv -Delimiter ';')
+        if ($pianoRows.Count -ne 1 -or $pianoRows[0].'Class Name' -cne 'PianoBlock' -or $pianoRows[0].DefaultDisplayName -cne '钢琴' -or
+            $pianoRows[0].DefaultCategory -cne 'SCIEPort.Structures' -or $pianoRows[0].Behaviors -cne 'SCIEPortHomeFurniture' -or
+            $pianoRows[0].DefaultCreativeData -cne '0' -or $pianoRows[0].DefaultIsInteractive -cne 'TRUE' -or $pianoRows[0].DefaultDropContent -cne '826') {
+            throw 'Piano item, creative category or interaction registration changed.'
+        }
+    } finally { $pianoReader.Dispose() }
     foreach ($resource in @('Assets/Models/AbyssReaper.dae','Assets/Textures/AbyssReaper.png','Assets/Blocks/AbyssReaper.csv','Assets/Database/AbyssReaper.xdb')) { if ($entries -notcontains $resource) { throw "Missing Abyss resource: $resource" } }
     foreach ($requiredEntry in @(
+        'Assets/Blocks/Piano.csv',
         'Assets/Blocks/CelestialCodex.csv',
         'Assets/Database/CelestialCodex.xdb',
         'Assets/Textures/CelestialCodex/Book.png',

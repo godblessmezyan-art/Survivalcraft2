@@ -12,9 +12,9 @@ The user-supplied WonderfulEra 2.0.0 by Tp16b was examined as a design reference
 | `SantaEgg.png` | `aa8690583e534672de3601e2ae84746ebfeb11c65b5fd1abde14643f4d429f47` |
 | `SCIESantaBell.wav` | `d1afc1f2874a12f0b7c8347f5e5272bd2fd4d84d6dd3b4aba8fdb2de6a1de057` |
 
-## Original Android document picker (2026-11-17)
+## Original Android document picker and local piano playback (2026-12-14)
 
-`tools/codex-picker/CodexDocumentPicker.java` and its 5-class DEX are original project code. The DEX is embedded in the existing SCIEPort.dll solely to bridge the trimmed Android host to the platform document picker; no game assembly, APK, Android SDK class, AndroidX or second managed DLL is included. The compiler-only Android API jar and R8 are pinned in `tools/codex-picker/manifest.json` and are not redistributed. Source, executable resource hashes, reproduction command and checks are recorded there and in `docs/CODEX-PICKER-APPLE-0.89.1.md`.
+`tools/codex-picker/CodexDocumentPicker.java` and its six-class DEX are original project code. SCIEPort.dll embeds the bridge for the platform document picker and local MediaPlayer. No game assembly, APK, SDK class, AndroidX or second managed DLL is included. The piano uses an original procedural model and synthesized key sounds. The package contains no imported music. The compiler-only Android API jar and R8 are pinned in `tools/codex-picker/manifest.json` and are not redistributed. Source, executable resource hashes, reproduction command and checks are recorded there and in `tools/codex-picker/README.md`.
 
 ## Original bamboo grove and shoot assets (2026-11-19)
 

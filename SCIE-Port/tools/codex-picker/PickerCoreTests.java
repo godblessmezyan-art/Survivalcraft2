@@ -26,6 +26,27 @@ public final class PickerCoreTests {
         check(CodexDocumentPicker.copyLimited(new ByteArrayInputStream(new byte[limit]),sink,0)==limit);
         try {CodexDocumentPicker.copyLimited(new ByteArrayInputStream(new byte[limit+1]),sink,0);throw new AssertionError();}
         catch(IllegalArgumentException expected){checks++;}
+        for (String name : new String[]{"发如雪弦乐加长版.MP3", "a.m4a", "b.wav", "c.ogg"}) {
+            CodexDocumentPicker.validateName(name, true); checks++;
+            invalid(name);
+        }
+        for (String name : new String[]{"../曲.mp3", "a.txt", "b.epub", ".wav", "c.mp3.exe", "c:track.ogg"}) {
+            try { CodexDocumentPicker.validateName(name, true); throw new AssertionError(name); }
+            catch (IllegalArgumentException expected) { checks++; }
+        }
+        final int audioLimit = 96*1024*1024;
+        for (final int bytes : new int[]{audioLimit, audioLimit + 1}) {
+            InputStream generated = new InputStream() {
+                int left = bytes;
+                public int read() { throw new AssertionError(); }
+                public int read(byte[] b, int start, int length) {
+                    if (left == 0) return -1;
+                    int n = Math.min(left, length); left -= n; return n;
+                }
+            };
+            try { check(CodexDocumentPicker.copyLimited(generated, sink, 0, true) == audioLimit && bytes == audioLimit); }
+            catch (IllegalArgumentException expected) { check(bytes > audioLimit); }
+        }
         System.out.println("Document picker JVM filename/stream/size/cancel checks passed: "+checks);
     }
 }
