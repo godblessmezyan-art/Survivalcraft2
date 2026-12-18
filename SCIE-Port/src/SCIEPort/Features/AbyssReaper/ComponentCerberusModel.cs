@@ -1,5 +1,6 @@
 using System;
 using Engine;
+using SCIEPort.Features.Creatures;
 using Engine.Graphics;
 using Game;
 using GameEntitySystem;
@@ -18,6 +19,7 @@ namespace SCIEPort.Features.AbyssReaper
         internal void Bite(double started){biteStarted=started;}
         internal void ReceiveBite(uint revision,float age)
         {if(WorldCutRules.Newer(revision,visualRevision)&&age>=0&&age<CerberusRules.AnimationDuration){visualRevision=revision;Bite(m_subsystemTime.GameTime-age);}}
+        private IdleMotion idle;
         /// <inheritdoc/>
         public override void Load(ValuesDictionary values,IdToEntityMap map)
         {
@@ -44,6 +46,9 @@ namespace SCIEPort.Features.AbyssReaper
             float open=.055f;
             if(time>=0&&time<CerberusRules.AnimationDuration)
                 open=time<CerberusRules.ImpactDelay?.08f+.48f*(float)(time/CerberusRules.ImpactDelay):.025f+.10f*MathUtils.Saturate((float)((time-CerberusRules.ImpactDelay)/.34));
+            if(idle.Sample(this, time >= CerberusRules.AnimationDuration && m_feedFactor == 0f))
+                open += .15f * (idle.Pulse(0f, .22f, .10f, .25f) + idle.Pulse(.68f, .21f, .12f, .27f)
+                    + idle.Pulse(1.37f, .26f, .13f, .34f));
             // All heads stay fixed relative to the body. Only their jaws share the bite phase.
             SetBoneTransform(m_headBone.Index,Matrix.Identity);
             SetBoneTransform(jaw,Matrix.CreateRotationX(-open));

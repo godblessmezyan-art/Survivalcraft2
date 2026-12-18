@@ -28,6 +28,8 @@ namespace SCIEPort.Features.Creatures
         internal const float StingerCycle = Windup + Thrust + Recovery;
         internal bool HasTail => Model != null && tail[0] >= 0;
 
+        private IdleMotion idle;
+
         public override void Load(ValuesDictionary values, IdToEntityMap map)
         {
             base.Load(values, map);
@@ -95,6 +97,10 @@ namespace SCIEPort.Features.Creatures
             float stroke = progress >= Windup
                 ? MathUtils.Saturate((progress - Windup) / .09f) * MathUtils.Saturate((StingerCycle - progress) / Recovery)
                 : 0f;
+            bool display = idle.Sample(this, !sleeping && stingTime <= 0f && walk < .08f);
+            float wave = display && !HasTail ? idle.Pulse(.02f, .35f, .14f, .33f) + idle.Pulse(1f, .28f, .17f, .44f) : 0f;
+            float coil = display && HasTail ? idle.Pulse(0f, .54f, .38f, .63f) : 0f;
+            float tip = display && HasTail ? idle.Pulse(.39f, .56f, .27f, .74f) : 0f;
             float live = 1f - DeathPhase;
             float yaw = body.Rotation.ToYawPitchRoll().X;
             Vector3 position = body.Position;
@@ -105,7 +111,7 @@ namespace SCIEPort.Features.Creatures
             for (int side = 0; side < 2; side++)
             {
                 float sign = side == 0 ? -1f : 1f;
-                SetBoneTransform(claws[side], Matrix.CreateRotationX(live * (stroke * .34f - warning * .14f))
+                SetBoneTransform(claws[side], Matrix.CreateRotationX(live * (stroke * .34f - warning * .14f + (side == 1 ? .94f * wave : 0f)))
                     * Matrix.CreateRotationY(sign * live * (.14f * rest - .18f * warning)));
                 for (int i = 0; i < 4; i++)
                 {
@@ -119,9 +125,9 @@ namespace SCIEPort.Features.Creatures
             }
             if (HasTail)
             {
-                SetBoneTransform(tail[0], Matrix.CreateRotationX(live * (.33f * rest - .53f * warning + .78f * stroke)));
-                SetBoneTransform(tail[1], Matrix.CreateRotationX(live * (.33f * rest - .39f * warning + .70f * stroke)));
-                SetBoneTransform(tail[2], Matrix.CreateRotationX(live * (.23f * rest - .31f * warning + .56f * stroke)));
+                SetBoneTransform(tail[0], Matrix.CreateRotationX(live * (.33f * rest - .53f * warning + .78f * stroke + .19f * coil)));
+                SetBoneTransform(tail[1], Matrix.CreateRotationX(live * (.33f * rest - .39f * warning + .70f * stroke - .29f * tip)));
+                SetBoneTransform(tail[2], Matrix.CreateRotationX(live * (.23f * rest - .31f * warning + .56f * stroke + .36f * tip)));
             }
         }
     }

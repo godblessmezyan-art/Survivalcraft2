@@ -94,6 +94,8 @@
 
 2026-11-22 · 荒野探险家 1.8.0 新增盐晶 898/DATA0 和盐晶灯 899/DATA0。盐晶是不可放置的材料，盐晶灯通过游戏原生放置。蓝图 cells 暂无这两个 ID 的材料或族标签。[盐晶工艺](../SCIE-Port/docs/TERRAIN-REVIEW-1.8.0.md)
 
+2026-11-22 · 火山山脊闭合仅影响自然地形。地质方块 1005–1013 沿用现有编号和 DATA，仍不支持蓝图 cells。[现行火山规则](../SCIE-Port/docs/GEOLOGY-VOLCANOES-1.1.1.md)
+
 2026-11-22 · 双人折叠山地庇护帐 947 的地形部件新增窗帘和天窗状态，947 的全部 DATA 禁止作为蓝图 cells。 [帐篷部件状态](../SCIE-Port/docs/MOUNTAIN-SHELTER-1.7.0.md)
 
 2026-11-21 · 荒野探险家 1.7.0 新增双人折叠山地庇护帐 947。DATA0 是背包工具，部署 DATA 编码部件、朝向、门和灯。947 的全部 DATA 禁止写入蓝图 cells，使用游戏内完整搭建流程。[帐篷布局与部件](../SCIE-Port/docs/MOUNTAIN-SHELTER-1.7.0.md)

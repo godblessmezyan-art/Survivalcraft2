@@ -37,13 +37,21 @@ namespace SCIEPort.Features.Pyramid
                     DressExterior(site.Maze.Seed);
                     DressMaze(site.Maze);
                 }
-                if (site.Monumental) BuildMainTomb(site.Maze.Seed);
+                if (site.Haunted) HauntMaze(site.Maze);
+                if (site.Monumental) BuildMainTomb(site.Maze.Seed, site.Haunted);
                 else
                 {
                     if (site.Tomb) BurialDetails();
                     DecorateMaze(site.Maze.Seed, site.Tomb);
                 }
                 if (site.Dressed) DressMainTomb(site.Maze.Seed);
+                if (site.Haunted)
+                {
+                    Set(61, -9, 71, PyramidMechanismBlock.Value(PyramidMechanismBlock.Eye));
+                    // Do this after the main tomb inlay, which crosses the pharaoh's spawn tile.
+                    foreach (Point3 floor in PyramidGuardians.TombFloors())
+                        Set(floor.X, floor.Y, floor.Z, Limestone);
+                }
                 return;
             }
             Shell();
@@ -120,9 +128,9 @@ namespace SCIEPort.Features.Pyramid
             Set(61, -8, 66, Lamp);
         }
 
-        private void BuildMainTomb(int seed)
+        private void BuildMainTomb(int seed, bool haunted)
         {
-            DecorateRooms(seed, true);
+            if (!haunted) DecorateRooms(seed, true);
             Fill(58, -12, 66, 64, -12, 70, Basalt);
             Fill(58, -11, 66, 64, -8, 70, 0);
             // Stone lintel above the rear bay. Both sides of the central monument stay walkable.

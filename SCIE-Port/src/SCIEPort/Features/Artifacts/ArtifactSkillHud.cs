@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Engine;
 using Game;
+using Game.NetWork;
 namespace SCIEPort.Features.Artifacts
 {
     internal sealed class ArtifactSkillHitTarget:ClickableWidget
@@ -28,27 +29,59 @@ namespace SCIEPort.Features.Artifacts
         {
             return ArrangeCore(gui,root,null,Vector2.Zero,buttons,true);
         }
-        internal static bool ArrangeAbyss(ComponentGui gui,CanvasWidget root,LabelWidget status,CanvasWidget[] buttons)
+        internal static bool CanShow(ComponentGui gui)
         {
-            if(buttons==null||buttons.Length!=5)return false;
-            var controls=gui.ControlsContainerWidget;root.Size=controls.ActualSize;
-            var obstacles=new List<ArtifactSkillLayout.Rect>();
-            foreach(Widget widget in controls.AllChildren)
-            {
-                if(widget==root||widget.IsChildWidgetOf(root)||!widget.IsVisibleGlobal||!widget.IsHitTestVisible)continue;
-                if(!(widget is ButtonWidget)&&!(widget is ClickableWidget)&&!(widget is TouchInputWidget)&&!(widget is MoveRoseWidget)&&!(widget is InventorySlotWidget))continue;
-                if(obstacles.Count>=254){root.IsVisible=false;return false;}obstacles.Add(Bounds(controls,widget));
-            }
-            obstacles.Add(Bounds(controls,gui.ShortInventoryWidget));obstacles.Add(Bounds(controls,gui.MoveWidget));
-            ArtifactSkillLayout.Rect[] places;
-            bool safe=AbyssReaper.AbyssSpaceHudLayout.Place(root.Size.X,root.Size.Y,Bounds(controls,gui.LookWidget),obstacles,SettingsManager.LeftHandedLayout,out places);
-            root.IsVisible=safe;if(!safe)return false;
-            for(int i=0;i<5;i++)CanvasWidget.SetPosition(buttons[i],new Vector2(places[i].X,places[i].Y));
-            var hint=new ArtifactSkillLayout.Rect{X=Math.Max(8,Math.Min(root.Size.X-status.Size.X-8,places[0].X)),Y=places[3].Y-status.Size.Y-4,W=status.Size.X,H=status.Size.Y};
-            status.IsVisible=hint.Y>=8&&!hint.Overlaps(Bounds(controls,gui.LookWidget));
-            foreach(var obstacle in obstacles)if(hint.Overlaps(obstacle))status.IsVisible=false;
-            CanvasWidget.SetPosition(status,new Vector2(hint.X,hint.Y));return true;
+            var player = gui?.m_componentPlayer;
+            return player != null && player.IsAddedToProject && player.PlayerData.IsReadyForPlaying
+                && (player.PlayerData.IsMainPlayer || CommonLib.WorkType == WorkType.Local)
+                && gui.ControlsContainerWidget?.IsVisibleGlobal == true && gui.ModalPanelWidget == null
+                && player.ComponentHealth.Health > 0 && player.ComponentSleep.SleepFactor <= 0
+                && player.GameWidget?.ActiveCamera?.IsEntityControlEnabled == true
+                && !DialogsManager.HasDialogs(player.GuiWidget);
         }
+
+        internal static bool ArrangeSkills(ComponentGui gui, ArtifactSkillPanel panel)
+        {
+            var controls = gui.ControlsContainerWidget;
+            panel.Size = controls.ActualSize;
+            var obstacles = panel.Obstacles;
+            obstacles.Clear();
+            if (!Collect(gui, panel, obstacles)) return false;
+            var look = Bounds(controls, gui.LookWidget);
+            obstacles.Add(look);
+            return ArtifactSkillLayout.PlaceSkills(panel.Size.X, panel.Size.Y, look, obstacles,
+                SettingsManager.LeftHandedLayout, panel.Armor, panel.Places);
+        }
+
+        private static bool Collect(ComponentGui gui, CanvasWidget root, List<ArtifactSkillLayout.Rect> obstacles)
+        {
+            var controls = gui.ControlsContainerWidget;
+            var skills = root as ArtifactSkillPanel;
+            foreach (Widget widget in controls.AllChildren)
+            {
+                if (widget == root || !widget.IsVisibleGlobal || widget.IsChildWidgetOf(root)) continue;
+                if (skills != null)
+                {
+                    // Held items are mutually exclusive. Ignore stale bounds during a switch.
+                    // Baihu runs last in GuiUpdate and reserves the current weapon's new positions.
+                    if (widget is ArtifactSkillHitTarget) continue;
+                    if (skills.Armor && widget is ArtifactSkillPanel other && !other.Armor)
+                    {
+                        obstacles.AddRange(other.Places);
+                        if (other.StatusBounds.Valid) obstacles.Add(other.StatusBounds);
+                    }
+                }
+                if (!widget.IsHitTestVisible || (!(widget is ButtonWidget) && !(widget is ClickableWidget)
+                    && !(widget is TouchInputWidget) && !(widget is MoveRoseWidget) && !(widget is InventorySlotWidget)))
+                    continue;
+                if (obstacles.Count >= 253) return false;
+                obstacles.Add(Bounds(controls, widget));
+            }
+            obstacles.Add(Bounds(controls, gui.ShortInventoryWidget));
+            obstacles.Add(Bounds(controls, gui.MoveWidget));
+            return true;
+        }
+
         internal static bool ArrangeWithStatus(ComponentGui gui,CanvasWidget root,LabelWidget status,params CanvasWidget[] buttons)
         {
             return ArrangeCore(gui,root,status,status.Size,buttons);
@@ -61,14 +94,7 @@ namespace SCIEPort.Features.Artifacts
         {
             var controls=gui.ControlsContainerWidget;root.Size=controls.ActualSize;
             var obstacles=new List<ArtifactSkillLayout.Rect>();
-            foreach(Widget widget in controls.AllChildren)
-            {
-                if(widget==root||widget.IsChildWidgetOf(root)||!widget.IsVisibleGlobal||!widget.IsHitTestVisible)continue;
-                if(!(widget is ButtonWidget)&&!(widget is ClickableWidget)&&!(widget is TouchInputWidget)&&!(widget is MoveRoseWidget)&&!(widget is InventorySlotWidget))continue;
-                if(obstacles.Count>=254){root.IsVisible=false;return false;}
-                obstacles.Add(Bounds(controls,widget));
-            }
-            obstacles.Add(Bounds(controls,gui.ShortInventoryWidget));obstacles.Add(Bounds(controls,gui.MoveWidget));
+            if (!Collect(gui, root, obstacles)) { root.IsVisible = false; return false; }
             var sizes=new float[buttons.Length];for(int i=0;i<buttons.Length;i++)sizes[i]=buttons[i].Size.X;
             ArtifactSkillLayout.Rect[] places;
             var look=Bounds(controls,gui.LookWidget);

@@ -35,7 +35,6 @@ namespace SCIEPort.Features.Stormhammer
             _ = ContentManager.Get<Model>("Models/ThunderSpear");
             _ = ContentManager.Get<Texture2D>("Textures/StormhammerAwakenedGlow");
             _ = ContentManager.Get<Texture2D>("Textures/StormhammerAwakenedEffects");
-            _ = ContentManager.Get<Texture2D>("Textures/StormhammerAwakenedSkills");
             base.Initialize();
         }
 

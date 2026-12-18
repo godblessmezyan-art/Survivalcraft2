@@ -20,6 +20,7 @@ namespace SCIEPort.Features.Pyramid
         private readonly HashSet<PyramidState> scheduled = new HashSet<PyramidState>();
         private SubsystemBlockEntities entities;
         private PyramidGuardians guardians;
+        private PyramidTraps traps;
         private bool withMiracles;
 
         /// <inheritdoc/>
@@ -32,6 +33,7 @@ namespace SCIEPort.Features.Pyramid
         {
             base.Load(values);
             entities = Project.FindSubsystem<SubsystemBlockEntities>(true);
+            traps = new PyramidTraps(SubsystemTerrain, Find);
             if (CommonLib.WorkType == WorkType.Client) return;
             withMiracles = Project.FindSubsystem<SubsystemMiracleSites>(false) != null;
             guardians = new PyramidGuardians(SubsystemTerrain, Find);
@@ -45,7 +47,7 @@ namespace SCIEPort.Features.Pyramid
                 var site = row.ContainsKey("MazeSeed")
                     ? new PyramidSite(origin, baseY, order, reward, row.GetValue<int>("MazeSeed"),
                         row.GetValue("ApproachFloor", -10), row.GetValue("Tomb", false), row.GetValue("Pointed", false),
-                        row.GetValue("Monumental", false), row.GetValue("Dressed", false))
+                        row.GetValue("Monumental", false), row.GetValue("Dressed", false), row.GetValue("Haunted", false))
                     : new PyramidSite(origin, baseY, order, reward);
                 sites[PyramidSite.Region(origin)] = new PyramidState(site, row.GetValue("Slices", 0),
                     row.GetValue("Progress", 0), row.GetValue("Stocked", false), row.GetValue("GuardiansSpawned", 0))
@@ -78,6 +80,7 @@ namespace SCIEPort.Features.Pyramid
                         row.SetValue("Pointed", state.Site.Pointed);
                         row.SetValue("Monumental", state.Site.Monumental);
                         row.SetValue("Dressed", state.Site.Dressed);
+                        row.SetValue("Haunted", state.Site.Haunted);
                     }
                     row.SetValue("Slices", state.Slices);
                     row.SetValue("Progress", state.Progress);
@@ -191,6 +194,21 @@ namespace SCIEPort.Features.Pyramid
             return true;
         }
 
+        /// <inheritdoc/>
+        public override void OnBlockRemoved(int value, int newValue, int x, int y, int z)
+        {
+            if (Terrain.ExtractData(value) == PyramidMechanismBlock.Cracked && newValue == 0)
+                traps?.Sound(new Point3(x, y, z), true);
+        }
+
+        /// <inheritdoc/>
+        public override void OnBlockModified(int value, int oldValue, int x, int y, int z)
+        {
+            if (Terrain.ExtractData(oldValue) == PyramidMechanismBlock.Fang &&
+                Terrain.ExtractData(value) == PyramidMechanismBlock.Spent)
+                traps?.Sound(new Point3(x, y, z), false);
+        }
+
         internal void Enqueue(ComponentPlayer player, Point3 point)
         {
             lock (requests)
@@ -202,6 +220,7 @@ namespace SCIEPort.Features.Pyramid
         /// <inheritdoc/>
         public void Update(float dt)
         {
+            traps?.Update();
             if (CommonLib.WorkType == WorkType.Client) return;
             for (int count = 0; count < 4; count++)
             {

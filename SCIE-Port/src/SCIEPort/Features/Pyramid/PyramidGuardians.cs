@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Engine;
 using Game;
 using Game.NetWork;
@@ -93,6 +94,13 @@ namespace SCIEPort.Features.Pyramid
         }
 
         internal static int Mask(PyramidSite site) => (1 << ForSite(site).Length) - 1;
+
+        internal static IEnumerable<Point3> TombFloors()
+        {
+            var up = new Point3(0, 1, 0);
+            yield return TombEntry.Point - up;
+            for (int i = 1; i < MazeEncounters.Length; i++) yield return MazeEncounters[i].Point - up;
+        }
 
         private static Encounter[] ForSite(PyramidSite site) => site.Maze == null ? LegacyEncounters : MazeEncounters;
         private static Encounter EncounterAt(PyramidSite site, int index) =>

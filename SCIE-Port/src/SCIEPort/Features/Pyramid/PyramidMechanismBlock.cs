@@ -12,8 +12,9 @@ namespace SCIEPort.Features.Pyramid
         /// <summary>Stable world-only mechanism contents ID.</summary>
         public const int Index = 1023;
         internal const int Lit = 3, Clue = 6, Gate = 9, Seal = 10, Lamp = 11, Trim = 12;
+        internal const int Cracked = 13, Fang = 14, Eye = 15, Soul = 16, Spent = 17;
         private static Texture2D atlas;
-        private static Texture2D Atlas => atlas ?? (atlas = ContentManager.Get<Texture2D>("Textures/PyramidMechanism"));
+        private static Texture2D Atlas => atlas ?? (atlas = PyramidMaterials.Mechanism());
 
         internal static int Value(int data) => Terrain.MakeBlockValue(Index, 0, data);
 
@@ -41,6 +42,11 @@ namespace SCIEPort.Features.Pyramid
             if (data == Gate) return "沉沙石门";
             if (data == Seal) return "藏器坛";
             if (data == Lamp) return "石灯";
+            if (data == Cracked) return "裂纹石板";
+            if (data == Fang) return "蛇牙咒印";
+            if (data == Eye) return "窥视之眼";
+            if (data == Soul) return "引魂灯";
+            if (data == Spent) return "破碎咒印";
             if (data >= Clue) return "日阶浮雕";
             return "日阶封印";
         }
@@ -50,6 +56,9 @@ namespace SCIEPort.Features.Pyramid
         {
             int data = Terrain.ExtractData(value);
             if (data == Lamp) return 13;
+            if (data == Soul) return 11;
+            if (data == Eye) return 9;
+            if (data == Fang || data == Cracked) return 5;
             if (data >= Lit && data < Clue) return 11;
             return data >= 0 && data < Gate ? 6 : 0;
         }
@@ -58,7 +67,7 @@ namespace SCIEPort.Features.Pyramid
         public override int GetFaceTextureSlot(int face, int value)
         {
             int data = Terrain.ExtractData(value);
-            return data >= 0 && data <= Trim ? data : Trim;
+            return PyramidMaterials.Slot(data);
         }
 
         /// <inheritdoc/>

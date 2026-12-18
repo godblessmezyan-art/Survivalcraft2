@@ -32,6 +32,8 @@ namespace SCIEPort.Features.Creatures
         private double drawStarted = double.NegativeInfinity, drawEnded = double.NegativeInfinity;
         private float archeryPitch, lastDraw;
 
+        private IdleMotion idle;
+
         public override void Load(ValuesDictionary values, IdToEntityMap map)
         {
             base.Load(values, map);
@@ -290,6 +292,30 @@ namespace SCIEPort.Features.Creatures
                 SetBoneTransform(spear, Matrix.CreateRotationX(-1.86f * swing - .62f * drawBack - .19f * step));
             }
             else if (archerBow >= 0 && swingTime >= .56f) AimBow(live * DrawWeight(now), step);
+
+            if (!idle.Sample(this, gaitStrength < .06f && !greeted && bend <= 0f && now >= braceUntil &&
+                swingTime >= .56f && now - drawStarted >= 1.05 && now - drawEnded >= .25)) return;
+            if (spear >= 0)
+            {
+                // Re-seat the shaft in the guard's grip; keep its point upright.
+                float reset = idle.Pulse(0f, .43f, .27f, .41f);
+                IdleMotion.Offset(this, forearmRight, Matrix.CreateRotationX(.32f * reset));
+                IdleMotion.Offset(this, spear, Matrix.CreateRotationX(-.32f * reset));
+            }
+            else if (archerBow >= 0)
+            {
+                float inspect = idle.Pulse(0f, .61f, .69f, .57f);
+                IdleMotion.Offset(this, armLeft, Matrix.CreateRotationX(.56f * inspect));
+                IdleMotion.Offset(this, archerBow, Matrix.CreateRotationX(-.56f * inspect)
+                    * Matrix.CreateRotationY(.53f * inspect));
+                IdleMotion.Offset(this, head, Matrix.CreateRotationX(-.29f * inspect) * Matrix.CreateRotationY(.32f * inspect));
+            }
+            else
+            {
+                float watch = idle.Pulse(0f, .58f, .31f, .63f) - .61f * idle.Pulse(1.52f, .36f, .09f, .48f);
+                IdleMotion.Offset(this, torso, Matrix.CreateRotationY(.35f * watch));
+                IdleMotion.Offset(this, cape, Matrix.CreateRotationX(-.17f * MathUtils.Abs(watch)));
+            }
         }
     }
 }

@@ -1,4 +1,8 @@
 artifacts/
+# Windows also matches the Artifacts source directory above.
+!/src/SCIEPort/Features/Artifacts/
+/src/SCIEPort/Features/Artifacts/*
+!/src/SCIEPort/Features/Artifacts/*.cs
 bin/
 obj/
 upstream/SCIE/

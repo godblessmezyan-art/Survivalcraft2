@@ -14,12 +14,12 @@ namespace SCIEPort.Features.Pyramid
         private readonly byte[][] passages = new byte[Levels][];
         internal readonly int Seed;
 
-        internal PyramidMaze(int seed)
+        internal PyramidMaze(int seed, bool haunted = false)
         {
             Seed = seed;
             var random = new Game.Random(seed);
             for (int level = 0; level < Levels; level++)
-                passages[level] = Generate(random, Starts[level], Ends[level]);
+                passages[level] = Generate(random, Starts[level], Ends[level], haunted);
         }
 
         internal static Point3 Room(int level, int cell) => new Point3(
@@ -28,7 +28,7 @@ namespace SCIEPort.Features.Pyramid
         internal bool East(int level, int cell) => (passages[level][cell] & 1) != 0;
         internal bool South(int level, int cell) => (passages[level][cell] & 2) != 0;
 
-        private static byte[] Generate(Game.Random random, int start, int end)
+        private static byte[] Generate(Game.Random random, int start, int end, bool haunted)
         {
             byte[] best = null;
             int length = 0;
@@ -44,7 +44,7 @@ namespace SCIEPort.Features.Pyramid
                 length = distance;
             }
             // Add a few loops while protecting most of the distance between stairways.
-            for (int attempt = 0, loops = 0; attempt < 48 && loops < 3; attempt++)
+            for (int attempt = 0, loops = 0; attempt < (haunted ? 128 : 48) && loops < (haunted ? 7 : 3); attempt++)
             {
                 int cell = random.Int(0, Count - 1), direction = random.Int(0, 1);
                 int neighbor = Neighbor(cell, direction);

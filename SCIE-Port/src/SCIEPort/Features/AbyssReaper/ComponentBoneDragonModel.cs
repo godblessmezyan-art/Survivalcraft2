@@ -1,5 +1,6 @@
 using System;
 using Engine;
+using SCIEPort.Features.Creatures;
 using Game;
 using GameEntitySystem;
 using TemplatesDatabase;
@@ -9,6 +10,7 @@ namespace SCIEPort.Features.AbyssReaper
     public sealed class ComponentBoneDragonModel:ComponentCreatureModel
     {
         private int body,left,right;private readonly int[] legs=new int[4];private float airborne;
+        private IdleMotion idle;
         /// <inheritdoc/>
         public override void Load(ValuesDictionary values,IdToEntityMap map)
         {
@@ -31,6 +33,8 @@ namespace SCIEPort.Features.AbyssReaper
         {
             base.Animate();var b=m_componentCreature.ComponentBody;float t=(float)(m_subsystemTime.GameTime%100);
             float wing=MathUtils.Lerp(1.12f,.20f+.35f*MathUtils.Sin(t*6),airborne)*(1-DeathPhase);
+            if(idle.Sample(this, airborne < .01f))
+                wing -= .39f * idle.Pulse(0f, .75f, .41f, .91f);
             SetBoneTransform(body,Matrix.CreateRotationZ(DeathPhase*1.4f)*Matrix.CreateRotationY(b.Rotation.ToYawPitchRoll().X)*Matrix.CreateTranslation(b.Position-Vector3.UnitY*DeathPhase*.6f));
             SetBoneTransform(left,Matrix.CreateRotationZ(-wing));SetBoneTransform(right,Matrix.CreateRotationZ(wing));
             for(int i=0;i<4;i++)

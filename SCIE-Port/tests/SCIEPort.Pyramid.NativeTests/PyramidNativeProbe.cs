@@ -45,6 +45,7 @@ public static class PyramidNativeProbe
         MazeCases();
         int seed = SeedText.Select((c, i) => c * (1 + 29 * i)).Sum();
         GenerateWorlds(database, fixture, seed);
+        HauntedCases(database, fixture, seed);
         MonumentInteraction(database, fixture, seed);
         LegacyDecor(database, fixture, seed);
         Reward(database, fixture, seed, WorkType.Local);
@@ -222,7 +223,8 @@ public static class PyramidNativeProbe
         return edge >= 0 && p.Y >= -14 && p.Y <= 2 + edge;
     }
 
-    private static int CheckMaze(Func<Point3, int> at, bool tomb = false, bool pointed = false, bool monumental = false)
+    private static int CheckMaze(Func<Point3, int> at, bool tomb = false, bool pointed = false,
+        bool monumental = false, bool haunted = false, List<Point3> collapsed = null)
     {
         Point3 door = pointed ? PointedDoor : tomb ? TombDoor : MazeDoor;
         Check(at(door) == 0 && at(door + new Point3(0, 1, 0)) > 0 &&
@@ -238,7 +240,8 @@ public static class PyramidNativeProbe
             if (Terrain.ExtractContents(value) == MechanismId)
             {
                 int data = Terrain.ExtractData(value);
-                if (data < 10 || data > 12) throw new InvalidOperationException("Maze contains a puzzle block at " + p);
+                if (data < 10 || data > (haunted ? 16 : 12))
+                    throw new InvalidOperationException("Unexpected mechanism at " + p);
             }
             if (value != 0) continue;
             foreach (Point3 direction in Neighbors)
@@ -294,6 +297,17 @@ public static class PyramidNativeProbe
                 at(new Point3(64, -11, 68)) == Terrain.MakeBlockValue(886, 0, 11),
                 "only one rear brazier starts lit");
         }
+        if (haunted)
+        {
+            Check(seen.Keys.Any(p => p.X == 35 && p.Y == 9 && p.Z >= 37 && p.Z <= 51),
+                "west staircase reaches the upper sarcophagus");
+            Check(seen.Keys.Any(p => p.X == 29 && p.Y == 6), "bridge fall has a return path");
+            for (int layer = 0; layer < 3; layer++)
+                Check(seen.Keys.Any(p => p.Z == 70 && p.X <= 46 && p.Y == 1 - layer * 6),
+                    "side vault accessible on tier " + layer);
+        }
+        if (collapsed != null)
+            foreach (Point3 tile in collapsed) Check(seen.ContainsKey(tile - up), "pit exit at " + tile);
         return seen[new Point3(61, -11, 62)];
     }
 
@@ -524,7 +538,8 @@ public static class PyramidNativeProbe
                 terrain.Terrain.GetCellContents(origin.X + 39, b + 35, origin.Y + 44) == 0 &&
                 terrain.Terrain.GetCellContents(origin.X + 40, b + 35, origin.Y + 45) == 0, "one-block limestone summit written");
             Func<Point3, int> at = p => Terrain.ReplaceLight(terrain.Terrain.GetCellValue(origin.X + p.X, b + p.Y, origin.Y + p.Z), 0);
-            Check(CheckMaze(at, true, true, true) >= 350, mode + " long route works in actually generated terrain");
+            Check(Field<bool>(site, "Haunted") && CheckMaze(at, true, true, true, true) >= 350,
+                mode + " long route works in actually generated terrain");
             Check(Field<bool>(site, "Dressed") && at(new Point3(60, -12, 67)) == MarbleBlock.Index &&
                 Terrain.ExtractContents(at(new Point3(58, -10, 68))) == 886,
                 "new sites add the burial aisle inlay and raised papyrus display");
@@ -583,14 +598,125 @@ public static class PyramidNativeProbe
         var saved = (ValuesDictionary)values.GetValue<ValuesDictionary>("Pyramids").Values.Single();
         Check(saved.ContainsKey("MazeSeed") && saved.ContainsKey("ApproachFloor") && saved.GetValue<bool>("Tomb") &&
             saved.GetValue<bool>("Pointed") && saved.GetValue<bool>("Monumental") && saved.GetValue<bool>("Dressed") &&
-            saved.GetValue<int>("Progress") == 0 && saved.GetValue<bool>("Stocked"),
+            saved.GetValue<bool>("Haunted") && saved.GetValue<int>("Progress") == 0 && saved.GetValue<bool>("Stocked"),
             "maze identity and treasure persist without legacy progress");
         runtime.Load(values);
         var restored = Field<IDictionary>(runtime, "sites").Values.Cast<object>().Single();
         Check(Field<bool>(Field<object>(restored, "Site"), "Pointed") &&
             Field<bool>(Field<object>(restored, "Site"), "Monumental") &&
-            Field<bool>(Field<object>(restored, "Site"), "Dressed") && Property<bool>(restored, "Stocked"),
+            Field<bool>(Field<object>(restored, "Site"), "Dressed") &&
+            Field<bool>(Field<object>(restored, "Site"), "Haunted") && Property<bool>(restored, "Stocked"),
             "a resumed site keeps its pointed shell and consumed reward");
+    }
+
+    private static void HauntedCases(GameDatabase database, Fixture fixture, int seed)
+    {
+        var origin = new Point2(0, 0);
+        var old = Create(siteType, origin, 72, 0, 953, seed, 0, true, true, true, true);
+        Check(!Field<bool>(old, "Haunted") && CheckMaze(Plan(old), true, true, true) >= 350,
+            "pre-haunting dressed records keep their own graph and mechanism range");
+        var trapAt = layoutType.GetMethod("TrapAt", Static);
+        var up = new Point3(0, 1, 0);
+        foreach (int key in new[] { seed, -68251, 0, 7723 })
+        {
+            object site = Create(siteType, origin, 72, 0, 953, key, 0, true, true, true, true, true);
+            var plan = Plan(site);
+            var reverse = Plan(site, true);
+            var plates = new List<Point3>();
+            var roots = new HashSet<Point3>();
+            var fangs = new List<Point3>();
+            int coffins = 0;
+            for (int x = 0; x < 80; x++)
+            for (int z = 0; z < 80; z++)
+            for (int y = -14; y <= 36; y++)
+            {
+                var p = new Point3(x, y, z);
+                int value = plan(p);
+                if (value != reverse(p)) throw new InvalidOperationException("Haunted slice order at " + p);
+                if (value == Terrain.MakeBlockValue(886, 0, 9)) coffins++;
+                if (value != Value(13) && value != Value(14)) continue;
+                object[] args = { site, p + new Point3(0, 72, 0), Terrain.ExtractData(value), new Point3() };
+                Check((bool)trapAt.Invoke(null, args), "every generated trap has matching runtime coordinates");
+                if (value == Value(14)) fangs.Add(p);
+                else
+                {
+                    plates.Add(p);
+                    roots.Add((Point3)args[3] - new Point3(0, 72, 0));
+                    Check(plan(p - up) == 0 && plan(p - up - up) > 0, "two-cell shaft with a floor");
+                }
+            }
+            Check(coffins == 5 && roots.Count > 0 && roots.Count * 4 == plates.Count && fangs.Count > 0,
+                "complete four-tile traps, fang plates, three annexes, gallery and main coffin");
+            Func<Point3, int> after = p => plan(p) == Value(13) ? 0 : plan(p);
+            Check(CheckMaze(after, true, true, true, true, plates) >= 350, "all traps open, all rooms reachable");
+            if (key == seed)
+                foreach (WorkType role in new[] { WorkType.Local, WorkType.Server })
+                    Pressure(database, fixture, seed, site, plan, roots.First(), fangs[0], role);
+        }
+    }
+
+    private static void Pressure(GameDatabase database, Fixture fixture, int seed, object site,
+        Func<Point3, int> plan, Point3 plate, Point3 fang, WorkType role)
+    {
+        Project project;
+        SubsystemBlockBehavior palace;
+        var terrain = fixture(database, TerrainGenerationMode.Continent, out project, out palace, seed);
+        var runtime = AddRuntime(terrain);
+        Field<IDictionary>(runtime, "sites").Add(new Point2(), Create(stateType, site, Full, 0, true, Full));
+        terrain.m_subsystemBlockBehaviors = new SubsystemBlockBehaviors
+        {
+            m_blockBehaviorsByContents = Enumerable.Range(0, BlocksManager.Blocks.Length).Select(n => new SubsystemBlockBehavior[0]).ToArray()
+        };
+        terrain.m_subsystemBlockBehaviors.m_blockBehaviorsByContents[MechanismId] = new[] { runtime };
+        var updater = (TerrainUpdater)FormatterServices.GetUninitializedObject(typeof(TerrainUpdater));
+        TidePalaceProbe.Put(updater, "m_terrain", terrain.Terrain);
+        TidePalaceProbe.Put(terrain, "<TerrainUpdater>k__BackingField", updater);
+        var offset = new Point3(0, 72, 0);
+        Point3[] cells = Enumerable.Range(0, 4).Select(i => plate + new Point3(i % 2, 0, i / 2)).ToArray();
+        foreach (Point3 cell in cells)
+        for (int h = 0; h <= 2; h++)
+        {
+            Point3 p = cell - new Point3(0, h, 0);
+            Write(terrain.Terrain, p + offset, plan(p));
+        }
+        Write(terrain.Terrain, fang + offset, Value(14));
+        var player = TidePalaceProbe.MakePlayer(project);
+        player.m_subsystemPlayerStats = new SubsystemPlayerStats();
+        player.ComponentHealth.m_componentCreature = player;
+        player.ComponentBody = new ComponentBody { m_entity = player.Entity };
+        project.FindSubsystem<SubsystemPlayers>(true).m_componentPlayers.Add(player);
+        var time = project.FindSubsystem<SubsystemTime>(true);
+        Func<Point3, int> read = p => Terrain.ReplaceLight(terrain.Terrain.GetCellValue(p.X, p.Y + 72, p.Z), 0);
+        Action<double, Point3> tick = (seconds, p) =>
+        {
+            player.ComponentBody.Position = new Vector3(p + offset) + new Vector3(.5f, 1.01f, .5f);
+            player.ComponentBody.StandingOnValue = read(p);
+            time.m_gameTime += seconds;
+            ((IUpdateable)runtime).Update((float)seconds);
+        };
+        try
+        {
+            CommonLib.WorkType = WorkType.Client;
+            tick(.1, plate);
+            tick(.4, fang);
+            Check(read(plate) == Value(13) && read(fang) == Value(14) && player.ComponentHealth.Health == 1f,
+                "client leaves traps and health alone");
+            CommonLib.WorkType = role;
+            tick(.1, plate);
+            tick(.1, cells[3]);
+            Check(cells.All(p => read(p) == Value(13)), role + " pressure delay");
+            Write(terrain.Terrain, cells[2] + offset, MarbleBlock.Index);
+            tick(.3, fang);
+            Check(read(cells[2]) == MarbleBlock.Index && read(plate) == Value(13), "changed slab cancels the batch");
+            Check(read(fang) == Value(17) && Math.Abs(player.ComponentHealth.Health - .88f) < .0001f, role + " curse");
+            tick(.1, fang);
+            Check(Math.Abs(player.ComponentHealth.Health - .88f) < .0001f, role + " spent curse cannot retrigger");
+            Write(terrain.Terrain, cells[2] + offset, Value(13));
+            tick(.1, cells[3]);
+            tick(.4, fang);
+            Check(cells.All(p => read(p) == 0), role + " a non-root step collapses exactly four plates");
+        }
+        finally { CommonLib.WorkType = WorkType.Local; }
     }
 
     private static string RejectedSlices(object site, int baseY, int written, IList<TerrainChunk> chunks)

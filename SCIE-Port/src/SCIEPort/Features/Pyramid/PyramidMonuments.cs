@@ -77,10 +77,10 @@ namespace SCIEPort.Features.Pyramid
             {
                 return offset.Y == 0
                     ? Clip(offset, new Vector3(.12f, 0, .08f), new Vector3(1.88f, 1f, 2.92f))
-                    : Clip(offset, new Vector3(.32f, 1f, .16f), new Vector3(1.68f, 1.34f, 2.99f));
+                    : Clip(offset, new Vector3(.32f, 1f, .16f), new Vector3(1.68f, 1.76f, 2.99f));
             }
             float radius = kind == Brazier ? .43f : offset.Y == 0 ? .44f : kind == Obelisk ? .24f : .32f;
-            float height = kind == Brazier ? 1.28f : kind == Obelisk ? 2.60f : 2.85f;
+            float height = kind == Brazier ? 1.76f : kind == Obelisk ? 2.91f : 2.92f;
             float front = kind == Guardian && offset.Y == 2 ? .06f : .5f - radius;
             return Clip(offset, new Vector3(.5f - radius, 0, front),
                 new Vector3(.5f + radius, height, .5f + radius));

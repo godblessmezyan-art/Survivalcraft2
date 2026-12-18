@@ -15,7 +15,7 @@ public static class WildlifeNativeProbe
 {
     static int checks;
     static void Check(bool ok, string label) { checks++; if (!ok) throw new Exception("Wildlife: " + label); }
-    public static int Run(XElement xml, Assembly mod, ModelData guardModel, ModelData scorpionModel, ModelData patrolModel, ModelData archerModel)
+    public static int Run(XElement xml, Assembly mod, ModelData guardModel, ModelData scorpionModel, ModelData patrolModel, ModelData archerModel, string assets)
     {
         var db = XmlDatabaseSerializer.LoadDatabase(xml);
         var gd = new GameDatabase(db);
@@ -42,7 +42,10 @@ public static class WildlifeNativeProbe
             var model = values.GetValue<ValuesDictionary>("FourLeggedModel");
             Check(model.GetValue<string>("ModelName")=="Models/"+name,"model "+name);
             Check(model.GetValue<string>("TextureOverride")=="Textures/WildlifePalette","palette "+name);
-            Check(model.GetValue<string>("Class")=="Game.Component"+(name=="Chicken"?"BirdModel":"FourLeggedModel"),"animation "+name);
+            var animation = mod.GetType(model.GetValue<string>("Class"),true);
+            Check(animation.Name == "Component"+name+"Model" &&
+                (name=="Chicken" ? typeof(ComponentBirdModel) : typeof(ComponentFourLeggedModel)).IsAssignableFrom(animation),
+                "native animation with species gestures "+name);
             var egg = values.GetValue<ValuesDictionary>("CreatureEggData");
             Check(egg.GetValue<int>("EggTypeIndex")== (name=="Chicken"?50:-1),"unique egg "+name);
             Check(!egg.GetValue<bool>("ShowEgg"),"no vanilla creative egg migration "+name);
@@ -61,6 +64,7 @@ public static class WildlifeNativeProbe
         Check(nativeEgg.GetEggTypeByCreatureTemplateName("SCIEPortChicken").EggTypeIndex==50,"native lookup resolves chicken");
         int data=EggBlock.SetIsLaid(EggBlock.SetEggType(0,50),true);
         Check(nativeEgg.GetEggType(data).TemplateName=="SCIEPortChicken" && !EggBlock.GetIsCooked(data),"native laid-egg data roundtrip");
+        IdleMotionNativeProbe.Run(gd, mod, assets);
         CheckArthropods(gd, mod);
         CheckWorldModelCapacity(mod, guardModel, scorpionModel, patrolModel, archerModel);
         CheckLargeWildlife(gd, mod);
@@ -74,7 +78,7 @@ public static class WildlifeNativeProbe
         try
         {
             Game.NetWork.CommonLib.WorkType=Game.NetWork.WorkType.Local;
-            CheckYeti(gd, spawn);
+            CheckYeti(gd, spawn, mod);
             Game.NetWork.CommonLib.WorkType=Game.NetWork.WorkType.Client;
             foreach(var type in spawn.m_creatureTypes) Check(type.SpawnSuitabilityFunction(type,new Engine.Point3())==0,"client suitability rejected before world access");
             foreach(var type in spawn.m_creatureTypes) Check(type.SpawnFunction(type,new Engine.Point3())==0,"client spawn rejected before world access");
@@ -625,14 +629,14 @@ public static class WildlifeNativeProbe
         };
     }
 
-    static void CheckYeti(GameDatabase gd, SubsystemCreatureSpawn spawn)
+    static void CheckYeti(GameDatabase gd, SubsystemCreatureSpawn spawn, Assembly mod)
     {
         var kind = spawn.m_creatureTypes.Single(t => t.Name == "SCIEPortYeti");
         Check(kind.SpawnLocationType == SpawnLocationType.Surface && kind.RandomSpawn && !kind.ConstantSpawn, "native surface lists");
         var values = new ValuesDictionary();
         values.PopulateFromDatabaseObject(gd.Database.FindDatabaseObject(kind.Name, gd.EntityTemplateType, true));
         var visual = values.GetValue<ValuesDictionary>("HumanModel");
-        Check(visual.GetValue<string>("Class") == typeof(ComponentHumanModel).FullName &&
+        Check(visual.GetValue<string>("Class") == "SCIEPort.Features.Creatures.ComponentYetiModel" &&
             visual.GetValue<string>("ModelName") == "Models/Yeti" && visual.GetValue<string>("TextureOverride") == "Textures/Yeti",
             "yeti native biped and dedicated texture");
         var ai = values.GetValue<ValuesDictionary>("ChaseBehavior");
@@ -652,7 +656,7 @@ public static class WildlifeNativeProbe
             new SubsystemGameInfo { WorldSettings = world }, new SubsystemPlayerStats(), sky, time,
             new SubsystemNoise(), new SubsystemPlayers(), bodies, terrain });
         var bind = EntityBinder(project);
-        var model = new ComponentHumanModel();
+        var model = (ComponentHumanModel)Activator.CreateInstance(mod.GetType(visual.GetValue<string>("Class"), true));
         var beast = new ComponentCreature();
         var chase = new ComponentChaseBehavior();
         bind(71, new Component[] { beast, new ComponentBody { Position = new Vector3(7.5f,110,7.5f),

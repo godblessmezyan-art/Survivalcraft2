@@ -78,7 +78,7 @@ public static class PyramidGuardianProbe
         var modelValues = values.GetValue<ValuesDictionary>("HumanModel");
         var creature = values.GetValue<ValuesDictionary>("Creature");
         var chase = values.GetValue<ValuesDictionary>("ChaseBehavior");
-        Check(modelValues.GetValue<string>("Class") == typeof(ComponentHumanModel).FullName &&
+        Check(modelValues.GetValue<string>("Class") == "SCIEPort.Features.Creatures.Component" + name + "Model" &&
             modelValues.GetValue<string>("ModelName") == "Models/Pyramid" + name &&
             modelValues.GetValue<string>("TextureOverride") == "Textures/PyramidGuardians" &&
             creature.GetValue<string>("DisplayName") == display && creature.GetValue<bool>("ConstantSpawn") &&

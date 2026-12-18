@@ -3,6 +3,7 @@
 using System;
 using Engine;
 using Game;
+using SCIEPort.Features.Creatures;
 using GameEntitySystem;
 using TemplatesDatabase;
 using Random = Engine.Random;
@@ -256,12 +257,24 @@ namespace SCIEPort.Features.Chef
         }
     }
 
-    public sealed class ComponentChefModel : ComponentHumanModel
+    public sealed class ComponentChefModel : ComponentIdleHumanModel
     {
         private ComponentChef chef;
         private float sleep;
         private float stir;
         private float phase;
+
+        protected override bool FreeHands => chef.Pose == 0 && sleep <= 0f && stir <= 0f;
+
+        protected override void Pose()
+        {
+            float lift = idle.Pulse(0f, .38f, 1.1f, .46f);
+            float dust = idle.Pulse(.45f, .13f, 0f, .21f) + idle.Pulse(.91f, .13f, 0f, .21f);
+            IdleMotion.Offset(this, m_hand1Bone.Index, Matrix.CreateRotationX(.92f * lift)
+                * Matrix.CreateRotationY(-.39f * lift));
+            IdleMotion.Offset(this, m_hand2Bone.Index, Matrix.CreateRotationX(1.27f * lift - .21f * dust)
+                * Matrix.CreateRotationY(.27f * lift + .22f * dust));
+        }
 
         public override void Load(ValuesDictionary values, IdToEntityMap idToEntityMap)
         {

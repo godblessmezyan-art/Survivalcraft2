@@ -446,6 +446,9 @@ def export_game():
     ET.indent(doc)
     path = ASSETS / 'Models/AbyssBoneDragon.dae'
     ET.ElementTree(doc).write(path, encoding='utf-8', xml_declaration=True)
+    # ElementTree's filename writer uses host text newlines. Canonical LF keeps
+    # packaged bytes identical to the Git asset on Windows and other hosts.
+    path.write_bytes(path.read_bytes().replace(b'\r\n', b'\n'))
     pose(scene)
     for image in bpy.data.images:
         if image.name == 'AbyssBoneDragon.png':

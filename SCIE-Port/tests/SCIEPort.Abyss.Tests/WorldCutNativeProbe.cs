@@ -50,7 +50,7 @@ public static class WorldCutNativeProbe
         Vector2 back=click.ScreenToWidget(at);Check((back-new Vector2(32,31)).LengthSquared()<.0001f,"touch screen/widget coordinate roundtrip");
         Check(Widget.HitTestGlobal(root,new Vector2(20,20),w=>w.IsHitTestVisible)==null,"world touch outside slot is not swallowed");
         // Verify the actual mod circular widget under the native UI layout transform.
-        var circle=(Widget)Activator.CreateInstance(mod.GetType("SCIEPort.Features.AbyssReaper.AbyssSkillHitTarget",true),true);
+        var circle=(Widget)Activator.CreateInstance(mod.GetType("SCIEPort.Features.Artifacts.ArtifactSkillHitTarget",true),true);
         circle.HorizontalAlignment=WidgetAlignment.Stretch;circle.VerticalAlignment=WidgetAlignment.Stretch;
         area.Children.Clear();area.Children.Add(circle);
         root.Measure(new Vector2(640,480));root.Arrange(Vector2.Zero,new Vector2(640,480));

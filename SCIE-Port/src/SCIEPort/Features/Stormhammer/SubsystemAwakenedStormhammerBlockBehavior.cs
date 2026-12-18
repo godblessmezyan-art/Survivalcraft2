@@ -151,6 +151,7 @@ namespace SCIEPort.Features.Stormhammer
         /// <inheritdoc />
         public override void Dispose()
         {
+            StormhammerSkillHud.Clear();
             MjolnirDisplay.ResetAll();
             m_scene?.Clear();
             m_thunderGod.Clear();

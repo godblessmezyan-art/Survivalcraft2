@@ -9,6 +9,7 @@
         <Parameter Name="KillVerbs" Guid="9b958f9e-6639-5d4c-87d4-c8eb64e35215" Value="struck" Type="string" />
       </MemberComponentTemplate>
       <MemberComponentTemplate Name="HumanModel" Guid="d7e3f54c-01b4-556e-9608-1343f67ebfde" InheritanceParent="0566662e-bb24-45f9-84d8-f3c1e5d083df">
+        <Parameter Name="Class" Guid="1bc30292-b1b1-58d1-af12-527e5ccaa243" Value="SCIEPort.Features.Creatures.ComponentMummyModel" Type="string" />
         <Parameter Name="ModelName" Guid="62554586-b1b8-58f7-a023-aa97b91e9c09" Value="Models/PyramidMummy" Type="string" />
         <Parameter Name="TextureOverride" Guid="e5ec575b-ee24-5570-a58b-25592c386cb4" Value="Textures/PyramidGuardians" Type="string" />
         <Parameter Name="WalkAnimationSpeed" Guid="8d74440a-6ccc-5980-8101-36bd31c903a5" Value="0.37" Type="float" />
@@ -69,6 +70,7 @@
         <Parameter Name="KillVerbs" Guid="e19efe48-e24c-540d-8027-e3afa1b6af2f" Value="struck" Type="string" />
       </MemberComponentTemplate>
       <MemberComponentTemplate Name="HumanModel" Guid="fee5e85e-8e20-55d9-9e34-d0bf2e83cbe2" InheritanceParent="0566662e-bb24-45f9-84d8-f3c1e5d083df">
+        <Parameter Name="Class" Guid="b6f80545-ed6a-5cb2-87a2-73731552ca7b" Value="SCIEPort.Features.Creatures.ComponentPharaohModel" Type="string" />
         <Parameter Name="ModelName" Guid="c481f2ae-bc6b-5af7-86f3-b53c2e7653d0" Value="Models/PyramidPharaoh" Type="string" />
         <Parameter Name="TextureOverride" Guid="02a17095-56b7-5d04-85cb-fd0ec0e19be2" Value="Textures/PyramidGuardians" Type="string" />
         <Parameter Name="WalkAnimationSpeed" Guid="22a1e09d-2bc4-5186-b462-8c521388c92f" Value="0.45" Type="float" />

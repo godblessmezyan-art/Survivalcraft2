@@ -10,6 +10,7 @@
         <Parameter Name="KillVerbs" Guid="619da61a-3454-4144-9ed0-6df39425138e" Value="mauled" Type="string" />
       </MemberComponentTemplate>
       <MemberComponentTemplate Name="HumanModel" Guid="1071a962-3405-48c9-89d8-95086ad373d7" InheritanceParent="0566662e-bb24-45f9-84d8-f3c1e5d083df">
+        <Parameter Name="Class" Guid="be279bab-0ef5-5be0-8878-ed08da1cb192" Value="SCIEPort.Features.Creatures.ComponentYetiModel" Type="string" />
         <Parameter Name="ModelName" Guid="97fb8ea0-1436-4939-a861-37cd408f4953" Value="Models/Yeti" Type="string" />
         <Parameter Name="TextureOverride" Guid="18631af4-77f5-4acb-8fa6-b2018b69977e" Value="Textures/Yeti" Type="string" />
         <Parameter Name="WalkAnimationSpeed" Guid="708cc1ea-f1de-413b-8a50-de9fea4b8774" Value="0.39" Type="float" />

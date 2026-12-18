@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using Engine;
 using Game;
+using SCIEPort.Features.Creatures;
 using Game.NetWork;
 using GameEntitySystem;
 using TemplatesDatabase;
@@ -189,10 +190,20 @@ namespace SCIEPort.Features.Santa
             => Navigate(destination, .9f, .85f, null, time.GameTime);
     }
 
-    public sealed class ComponentSantaModel : ComponentHumanModel
+    public sealed class ComponentSantaModel : ComponentIdleHumanModel
     {
         private double attackStarted = double.NegativeInfinity;
         private bool throwing;
+
+        protected override bool FreeHands => m_subsystemTime.GameTime - attackStarted >= .76;
+
+        protected override void Pose()
+        {
+            float lift = idle.Pulse(0f, .47f, 1.03f, .46f);
+            float wave = idle.Pulse(.42f, .23f, 0f, .24f) + idle.Pulse(.97f, .23f, 0f, .24f);
+            IdleMotion.Offset(this, m_hand1Bone.Index, Matrix.CreateRotationX(2.42f * lift)
+                * Matrix.CreateRotationZ(.31f * lift + .51f * wave));
+        }
 
         internal void BeginAttack(bool snowball)
         {
@@ -223,6 +234,7 @@ namespace SCIEPort.Features.Santa
             human.SetBoneTransform(human.m_bodyBone.Index,
                 Matrix.CreateFromQuaternion(cart.Body.Rotation) * Matrix.CreateTranslation(body.Position));
             human.SetBoneTransform(human.m_headBone.Index,
+                human is ComponentSantaModel ? Look(look) :
                 Matrix.CreateRotationX(MathUtils.Clamp(look.Y, -.55f, .55f)) * Matrix.CreateRotationZ(MathUtils.Clamp(look.X, -1f, 1f)));
             human.SetBoneTransform(human.m_leg1Bone.Index, Matrix.CreateRotationY(.13f) * Matrix.CreateRotationX(1.12f));
             human.SetBoneTransform(human.m_leg2Bone.Index, Matrix.CreateRotationY(-.13f) * Matrix.CreateRotationX(1.12f));

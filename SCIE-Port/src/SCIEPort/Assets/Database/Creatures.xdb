@@ -25,6 +25,7 @@
         <Parameter Name="HerdName" Guid="20a0b411-a238-497d-85f9-55ef9231b5a8" Value="SCIEPortFox" Type="string" />
       </MemberComponentTemplate>
       <MemberComponentTemplate Name="FourLeggedModel" Guid="87b2868e-e1b4-4790-b59a-dc2db9a49860">
+        <Parameter Name="Class" Guid="016b2b9e-08f6-5dfc-b673-0922a393a265" Value="SCIEPort.Features.Creatures.ComponentFoxModel" Type="string" />
         <Parameter Name="ModelName" Guid="9e70be24-9c41-48bd-8577-c6ea99eed6fb" Value="Models/Fox" Type="string" />
         <Parameter Name="TextureOverride" Guid="660e5e9d-34bd-4020-8470-41c2f2f8547d" Value="Textures/WildlifePalette" Type="string" />
         <Parameter Name="WalkAnimationSpeed" Guid="1ef82532-5910-4215-913d-7ac9d810e314" Value="0.95" Type="float" />
@@ -82,6 +83,7 @@
         <Parameter Name="HerdName" Guid="a85317c3-ed77-4c9e-8135-6d9c398c87c4" Value="SCIEPortRabbit" Type="string" />
       </MemberComponentTemplate>
       <MemberComponentTemplate Name="FourLeggedModel" Guid="e294e603-b3c0-40cd-863a-f1bce28fdba9">
+        <Parameter Name="Class" Guid="b63d109e-0c3a-5a9e-820f-72c7e379268e" Value="SCIEPort.Features.Creatures.ComponentRabbitModel" Type="string" />
         <Parameter Name="ModelName" Guid="ccae825f-6182-4aa3-97dd-72dddedc916a" Value="Models/Rabbit" Type="string" />
         <Parameter Name="TextureOverride" Guid="0246237f-e914-44fd-b84b-a4e38a27175e" Value="Textures/WildlifePalette" Type="string" />
         <Parameter Name="WalkAnimationSpeed" Guid="5482a317-46ab-4f9d-b449-1903c782f5d7" Value="1.4" Type="float" />
@@ -146,7 +148,7 @@
         <Parameter Name="WalkHindLegsAngle" Guid="997182ff-1559-4a76-87fa-1bb3193dad67" Value="0.5" Type="float" />
         <Parameter Name="WalkBobHeight" Guid="3c368574-057e-4cfa-8316-bf931f1dca31" Value="0.025" Type="float" />
         <Parameter Name="CanTrot" Guid="d1bab5b9-96aa-4827-97fe-e99d096e86af" Value="True" Type="bool" />
-        <Parameter Name="Class" Guid="92c21acf-ea99-4946-b955-1831e9109e2e" Type="string" Value="Game.ComponentBirdModel" />
+        <Parameter Name="Class" Guid="92c21acf-ea99-4946-b955-1831e9109e2e" Type="string" Value="SCIEPort.Features.Creatures.ComponentChickenModel" />
         <Parameter Name="FlyAnimationSpeed" Guid="af9582c6-8401-4cb9-a75c-10cb56155f84" Type="float" Value="1" />
         <Parameter Name="PeckAnimationSpeed" Guid="00e1c3e1-15bc-4891-b9a2-86f49bc366f3" Type="float" Value="2.5" />
       </MemberComponentTemplate>
@@ -213,6 +215,7 @@
         <Parameter Name="HerdName" Guid="63d7c641-26b2-406c-925d-fcba2b6a4312" Value="SCIEPortCat" Type="string" />
       </MemberComponentTemplate>
       <MemberComponentTemplate Name="FourLeggedModel" Guid="177f80b1-4037-41c5-b7a3-f4c84eb21408">
+        <Parameter Name="Class" Guid="f44015de-3cf1-5155-9622-425c26ad209e" Value="SCIEPort.Features.Creatures.ComponentCatModel" Type="string" />
         <Parameter Name="ModelName" Guid="c3c1769e-2708-4443-8cce-fcbb5447373e" Value="Models/Cat" Type="string" />
         <Parameter Name="TextureOverride" Guid="7a45e56d-4e1a-42de-aa90-8f11adaca239" Value="Textures/WildlifePalette" Type="string" />
         <Parameter Name="WalkAnimationSpeed" Guid="66d79a40-c8ad-4c01-a01a-667ae4ea63ea" Value="1.4" Type="float" />

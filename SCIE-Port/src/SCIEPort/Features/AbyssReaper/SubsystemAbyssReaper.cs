@@ -108,7 +108,7 @@ namespace SCIEPort.Features.AbyssReaper
             }
             float elapsed=0;
             if(touch.HasValue&&touch.Value.InputType==TouchInputType.Hold)elapsed=touch.Value.Duration;
-            int skillPressed=s.Hud?.Poll(p.GuiWidget.Input)??0;
+            int skillPressed=s.Hud?.Poll(p.GuiWidget.Input, Death.IsDeath(p))??0;
             if(skillPressed!=0)
             {
                 bool meleeBusy=s.NormalImpactPending || s.Combo.Phase(s.CombatTime)<1 || s.Combo.Charge(s.CombatTime)>0;
@@ -282,11 +282,22 @@ namespace SCIEPort.Features.AbyssReaper
         public void TickGui(ComponentGui gui) {
             Death?.UpdateRidingGui(gui);
             State s;var p=gui?.m_componentPlayer;if(p==null||!states.TryGetValue(p,out s))return;
+            if (Terrain.ExtractContents(p.ComponentMiner.ActiveBlockValue) != AbyssReaperBlock.Index)
+            {
+                s.Hud?.Dispose();
+                s.Hud = null;
+                return;
+            }
             if(s.Hud==null)s.Hud=new WorldCutHud(gui);
-            string hint=Horizon.Feedback(p)??WorldCut.Feedback(p);
-            if(hint==null)hint=Death.Empowered(p)?"夺魂赋刃 · 首击濒死，再击转化 · 重击暂禁用":s.Combo.Charge(s.CombatTime)>=1?"蓄力完成 · 松开断界斩":s.Combo.Charge(s.CombatTime)>0?"断界斩蓄力中":"轻触连斩 · 长按松开断界斩";
-            s.Hud.Update(WorldCut.Remaining(p),blink.Remaining(p),Space.Remaining(p,VoidSpaceRules.Shatter),Horizon.Remaining(p),WorldCut.Busy(p)||Horizon.Busy(p)||blink.Busy(p)||Death.Busy(p),WorldCut.PendingRequest(p),Death.Feedback(p)??Space.Feedback(p)??hint,
-                gui.ModalPanelWidget!=null||DialogsManager.HasDialogs(p.GuiWidget)||p.ComponentHealth.Health<=0||p.ComponentRider.Mount!=null||!p.ComponentInput.AllowHandleInput,Death,p);
+            string hint = Death.Feedback(p) ?? Space.Feedback(p) ?? Horizon.Feedback(p) ?? WorldCut.Feedback(p);
+            if (hint == null && !Death.Empowered(p))
+            {
+                float charge = s.Combo.Charge(s.CombatTime);
+                hint = charge >= 1 ? "蓄力完成" : charge > 0 ? "蓄力中" : null;
+            }
+            s.Hud.Update(blink.Remaining(p), Space.Remaining(p, VoidSpaceRules.Shatter), Horizon.Remaining(p),
+                WorldCut.Busy(p) || Horizon.Busy(p) || blink.Busy(p) || Death.Busy(p),
+                WorldCut.PendingRequest(p), hint, p.ComponentRider.Mount != null || !p.ComponentInput.AllowHandleInput, Death, p);
         }
         /// <inheritdoc/>
         public void Draw(Camera camera,int order) {

@@ -41,7 +41,7 @@ if(-not $health.GetProperty('IsInvulnerable').CanRead){throw 'Native shield invu
 $overlay=$poseidonGame.GetType('Game.ComponentScreenOverlays',$true)
 if(-not $overlay.GetMethod('DrawOverlay')){throw 'Native ocean overlay ABI missing'}
 # Validate real compiled circular Widget transform, including nonuniform scale.
-$hitType=$poseidonAssembly.GetType('SCIEPort.Features.Poseidon.PoseidonSkillHitTarget',$true)
+$hitType=$poseidonAssembly.GetType('SCIEPort.Features.Artifacts.ArtifactSkillHitTarget',$true)
 $hit=[Activator]::CreateInstance($hitType,$true)
 $hit.Measure([Engine.Vector2]::new(68,68))
 $vector2=[Engine.Vector2]::new(68,68);$hit.Arrange([Engine.Vector2]::Zero,$vector2)

@@ -23,6 +23,8 @@ namespace SCIEPort.Features.Creatures
 
         public int[] DrawOrders => ray ? RayShadowOrder : NoShadowOrder;
 
+        private IdleMotion idle;
+
         public override void Load(ValuesDictionary values, IdToEntityMap map)
         {
             base.Load(values, map);
@@ -122,6 +124,9 @@ namespace SCIEPort.Features.Creatures
             float live = 1f - DeathPhase;
             if (ray)
             {
+                bool perched = idle.Sample(this, settle > .94f && speed < .15f, true);
+                float fan = perched ? idle.Pulse(0f, .69f, .18f, .83f) : 0f;
+                float ripple = perched ? idle.Pulse(.34f, .72f, .14f, .84f) : 0f;
                 float airborne = live * (1f - settle);
                 position.Y -= .17f * settle * live;
                 float flutter = MathUtils.Sin(wingBeat) * MathUtils.Lerp(.10f, .32f, MathUtils.Saturate(rise * .55f));
@@ -131,22 +136,25 @@ namespace SCIEPort.Features.Creatures
                 for (int i = 0; i < 2; i++)
                 {
                     float side = i == 0 ? -1f : 1f;
-                    SetBoneTransform(fins[i], Matrix.CreateRotationZ(side * (airborne * flutter + .18f * settle * live)));
+                    SetBoneTransform(fins[i], Matrix.CreateRotationZ(side * (airborne * flutter + .18f * settle * live + .09f * fan)));
                     SetBoneTransform(tips[i], Matrix.CreateRotationZ(side * (airborne * MathUtils.Sin(wingBeat - .65f) * .125f
-                        + .22f * settle * live)));
+                        + .22f * settle * live + .17f * ripple)));
                 }
                 SetBoneTransform(tail, Matrix.CreateRotationY(airborne * MathUtils.Sin(wingBeat * .58f) * .11f));
                 SetBoneTransform(tailTip, Matrix.CreateRotationY(airborne * MathUtils.Sin(wingBeat * .58f - .65f) * .15f));
                 return;
             }
 
+            bool resting = idle.Sample(this, pose == 0 && tuck < .01f && lunge < .01f && speed < .15f);
+            float stretch = resting ? idle.Pulse(0f, .8f, .58f, .89f) : 0f;
+            float swish = resting ? idle.Pulse(.36f, .48f, .02f, .51f) - idle.Pulse(1.37f, .36f, .04f, .48f) : 0f;
             float gait = MathUtils.Saturate(speed / .9f) * live * (1f - tuck);
             position.Y += .026f * gait * MathUtils.Abs(MathUtils.Sin(phase)) + .048f * tuck * live;
             SetBoneTransform(Model.RootBone.Index,
                 Matrix.CreateFromYawPitchRoll(yaw, -.03f * lunge, .065f * tuck * live + .12f * DeathPhase)
                 * Matrix.CreateTranslation(position));
-            SetBoneTransform(head, Matrix.CreateRotationX(-.13f * tuck + .15f * lunge)
-                * Matrix.CreateTranslation(0f, -.08f * tuck, .60f * tuck - .23f * lunge));
+            SetBoneTransform(head, Matrix.CreateRotationX(-.13f * tuck + .15f * lunge + .20f * stretch)
+                * Matrix.CreateTranslation(0f, -.08f * tuck, .60f * tuck - .23f * lunge - .14f * stretch));
             for (int i = 0; i < legs.Length; i++)
             {
                 float side = i < 2 ? -1f : 1f;
@@ -154,7 +162,7 @@ namespace SCIEPort.Features.Creatures
                 SetBoneTransform(legs[i], Matrix.CreateRotationX(step * .36f)
                     * Matrix.CreateTranslation(-side * .17f * tuck, .025f * tuck, 0f));
             }
-            SetBoneTransform(tail, Matrix.CreateRotationY(gait * MathUtils.Sin(phase) * .18f));
+            SetBoneTransform(tail, Matrix.CreateRotationY(gait * MathUtils.Sin(phase) * .18f + .47f * swish));
         }
 
         public void Draw(Camera camera, int drawOrder)

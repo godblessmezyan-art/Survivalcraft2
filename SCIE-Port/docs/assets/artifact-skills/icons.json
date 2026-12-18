@@ -1,0 +1,21 @@
+{
+  "tool": "built-in image_gen",
+  "transparent_background": true,
+  "prompt": "prompt.txt",
+  "source": "original.png",
+  "sourceSha256": "D1D16D0CB01D17ACBD713DA7DC8CDECB6E30AFF13BCE58328AA191E51C46140D",
+  "processing": "scripts/Pack-ArtifactSkills.ps1 crops and scales the first 23 generated medallions with transparent gutters. The last cell is empty.",
+  "asset": "Assets/Textures/ArtifactSkills.png",
+  "assetSha256": "51CF7C289B7AA2F18E1D512B592CF0D6B5F1818BCFD46E2D5177E242F334C2CD",
+  "columns": 4,
+  "rows": 6,
+  "cell": 128,
+  "icons": [
+    "Blessing", "TideShield", "Lake", "JudgmentBolt",
+    "Fatalism", "TidalWave", "Release", "Dominion",
+    "JudgmentSpears", "SeaDomain", "Avalon", "Tribulation",
+    "ToDeath", "Blink", "Shatter", "Horizon",
+    "ToVoid", "Empower", "DeathWave", "Army",
+    "Portal", "Baihu", "Blueprint"
+  ]
+}

@@ -2212,8 +2212,10 @@ try {
         throw 'Skywrath V3.2 CSV identity, non-aimable skill-button mode, or durability changed.'
     }
     $awakenedSource = Get-Content -Raw -Encoding UTF8 (Join-Path $projectDir 'Features\Stormhammer\StormhammerSkillHud.cs')
-    if (([regex]::Matches($awakenedSource, 'new SkillButton\(')).Count -ne 3) {
-        throw 'Skywrath V3.3 HUD must instantiate exactly three active skills.'
+    if ($awakenedSource -notmatch 'SkillIcon\.JudgmentBolt,\s*SkillIcon\.Dominion,\s*SkillIcon\.Tribulation\s*\)' -or
+        $awakenedSource -notmatch 'StormhammerSkill\.ThunderousJudgment,\s*StormhammerSkill\.Dominion,\s*StormhammerSkill\.MyriadTribulation\s*\}' -or
+        ([regex]::Matches($awakenedSource, 'SkillIcon\.')).Count -ne 3) {
+        throw 'Mjolnir needs three shared icons in Judgment, Dominion, Tribulation command order.'
     }
     $awakenedBehavior = Get-Content -Raw -Encoding UTF8 (Join-Path $projectDir 'Features\Stormhammer\SubsystemAwakenedStormhammerBlockBehavior.cs')
     foreach ($requiredCombatRule in @('PhysicalMeleePower = 40f','LightningMeleePower = 25f','RetaliationPower = 5f','JudgmentCooldown = 8f','UltimateCooldown = 55f')) {
@@ -2290,6 +2292,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Integrated reader package validation failed.' 
 if ($LASTEXITCODE -ne 0) { throw 'PixelFX package resource/license validation failed.' }
 & (Join-Path $PSScriptRoot 'Test-WorldCut.ps1') -GameDir $GameDir -Package $package
 & (Join-Path $PSScriptRoot 'Test-AbyssHud.ps1') -GameDir $GameDir -Package $package
+& (Join-Path $PSScriptRoot 'Test-ArtifactSkillHud.ps1') -GameDir $GameDir -Package $package
 & (Join-Path $PSScriptRoot 'Test-AbyssSpaceV2.ps1') -GameDir $GameDir -Package $package
 & (Join-Path $PSScriptRoot 'Test-DeathAuthority.ps1') -GameDir $GameDir -Package $package
 & (Join-Path $PSScriptRoot 'Test-PoseidonV2Assets.ps1') -GameDir $GameDir -Package $package

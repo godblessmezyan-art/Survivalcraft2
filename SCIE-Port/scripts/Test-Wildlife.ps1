@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][string]$GameDir,[string]$AssemblyPath,[string]$Package)
+﻿param([Parameter(Mandatory=$true)][string]$GameDir,[string]$AssemblyPath,[string]$Package)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 foreach($file in @('Engine.dll','EntitySystem.dll','Survivalcraft.exe','LiteNetLib.dll')){[void][Reflection.Assembly]::LoadFrom((Join-Path $GameDir $file))}
@@ -113,7 +113,7 @@ if($AssemblyPath){
     $options=New-Object System.CodeDom.Compiler.CompilerParameters;$options.GenerateInMemory=$true
     foreach($file in @('Engine.dll','EntitySystem.dll','Survivalcraft.exe','LiteNetLib.dll')){[void]$options.ReferencedAssemblies.Add((Join-Path $GameDir $file))}
     foreach($file in @('System.dll','System.Core.dll','System.Xml.dll','System.Xml.Linq.dll')){[void]$options.ReferencedAssemblies.Add($file)}
-    $sources=[string[]]@((Join-Path $root 'tests/SCIEPort.DevouringEye.Tests/NativeApiProbe.cs'),(Join-Path $root 'tests/SCIEPort.Ecology.Tests/WildlifeNativeProbe.cs'))
+    $sources=[string[]]@((Join-Path $root 'tests/SCIEPort.DevouringEye.Tests/NativeApiProbe.cs'),(Join-Path $root 'tests/SCIEPort.Ecology.Tests/WildlifeNativeProbe.cs'),(Join-Path $root 'tests/SCIEPort.Creatures.NativeTests/IdleMotionNativeProbe.cs'))
     $result=$compiler.CompileAssemblyFromFile($options,$sources)
     if($result.Errors.HasErrors){throw (($result.Errors|ForEach-Object ToString)-join "`n")}
     Add-Type -AssemblyName System.IO.Compression
@@ -123,7 +123,7 @@ if($AssemblyPath){
     try{
         $reader=[IO.StreamReader]::new($zip.GetEntry('Assets/Database.xml').Open());try{$xml=[System.Xml.Linq.XElement]::Parse($reader.ReadToEnd())}finally{$reader.Dispose()}
         foreach($xdb in Get-ChildItem (Join-Path $assets 'Database') -Filter *.xdb){$s=$xdb.OpenRead();try{[ModsManager]::CombineDataBase($xml,$s)}finally{$s.Dispose()}}
-        $checks=$result.CompiledAssembly.GetType('WildlifeNativeProbe').GetMethod('Run').Invoke($null,@($xml,$mod,$worldModels['RoyalGuard'],$worldModels['SandScorpion'],$worldModels['CastleGuard'],$worldModels['RoyalArcher']))
+        $checks=$result.CompiledAssembly.GetType('WildlifeNativeProbe').GetMethod('Run').Invoke($null,@($xml,$mod,$worldModels['RoyalGuard'],$worldModels['SandScorpion'],$worldModels['CastleGuard'],$worldModels['RoyalArcher'],([string]$assets)))
         Write-Host "Wildlife native database, behavior and world shader capacity checks: $checks"
     }finally{$zip.Dispose();$stream.Dispose()}
 }

@@ -21,14 +21,16 @@ namespace SCIEPort.Features.Pyramid
         /// <inheritdoc/>
         public override void Initialize()
         {
-            texture = ContentManager.Get<Texture2D>("Textures/PyramidDecor");
+            // TerrainUpdater skips per-DATA emission entirely when the CSV default is zero.
+            DefaultEmittedLightAmount = 13;
+            texture = PyramidMaterials.Decor();
             for (int kind = 0; kind < PyramidDecorRules.KindCount; kind++)
             for (int variant = 0; variant < PyramidDecorRules.VariantCount(kind); variant++)
             for (int state = 0; state < (PyramidDecorRules.IsSwitchable(kind) ? 2 : 1); state++)
             for (int rotation = 0; rotation < 4; rotation++)
             {
                 int data = PyramidDecorRules.Encode(kind, variant, state != 0, rotation);
-                BlockMesh mesh = CreateMesh(PyramidDecorRules.Model(data), rotation);
+                BlockMesh mesh = CreateMesh(PyramidDecorRules.Model(data), rotation, kind);
                 mesh.GenerateSidesData();
                 meshes[data] = mesh;
                 BoundingBox bounds = mesh.CalculateBoundingBox();
@@ -42,30 +44,78 @@ namespace SCIEPort.Features.Pyramid
                 {
                     int data = PyramidMonuments.Data(kind, 0, open);
                     string name = PyramidMonuments.Model(kind, open);
-                    meshes[data] = CreateMesh(name, 0);
+                    meshes[data] = CreateMesh(name, 0, kind);
                     BoundingBox bounds = meshes[data].CalculateBoundingBox();
                     iconOffsets[data] = -.5f * (bounds.Min + bounds.Max);
                     for (int part = 0; part < PyramidMonuments.Size(kind); part++)
                     {
                         Point3 cell = PyramidMonuments.Offset(kind, part);
-                        BlockMesh mesh = CreateMesh(name, 0, "Part" + part, cell);
+                        BlockMesh mesh = CreateMesh(name, 0, kind, "Part" + part, cell);
                         monumentMeshes[PyramidMonuments.RenderKey(kind, part, open)] = mesh;
                     }
                 }
             }
             base.Initialize();
         }
-        private static BlockMesh CreateMesh(string modelName, int rotation, string bone = null, Point3 cell = default)
+        // Keep a margin on all four sides after rotation. Tall pieces have little spare
+        // height, so increase their silhouette across the floor instead.
+        private static Matrix Scale(int kind)
+        {
+            switch (kind)
+            {
+                case PyramidDecorRules.Sarcophagus: return Matrix.CreateScale(1.06f, 1.56f, 1.01f);
+                case PyramidDecorRules.CanopicJar: return Matrix.CreateScale(1.43f, 1.04f, 1.43f);
+                case PyramidDecorRules.StorageJar: return Matrix.CreateScale(1.31f, 1.12f, 1.31f);
+                case PyramidDecorRules.Shabti: return Matrix.CreateScale(1.55f, 1.04f, 1.55f);
+                case PyramidDecorRules.AnubisStatue: return Matrix.CreateScale(1.25f, 1.07f, 1.02f);
+                case PyramidDecorRules.OfferingTable: return Matrix.CreateScale(1.03f, 1.34f, 1.24f);
+                case PyramidDecorRules.Brazier: return Matrix.CreateScale(1.09f, 1f, 1.09f);
+                case PyramidDecorRules.BookOfDead: return Matrix.CreateScale(1.04f, 1.6f, 1.4f);
+                case PyramidDecorRules.Obelisk: return Matrix.CreateScale(1.38f, 1.02f, 1.38f);
+                default: return Matrix.Identity;
+            }
+        }
+
+        private static BlockMesh CreateMesh(string modelName, int rotation, int kind, string bone = null, Point3 cell = default)
         {
             Model model = ContentManager.Get<Model>("Models/" + modelName);
             var mesh = new BlockMesh();
-            Matrix placement = Matrix.CreateRotationY(rotation * MathUtils.PI / 2f) *
+            Matrix placement = Scale(kind) * Matrix.CreateRotationY(rotation * MathUtils.PI / 2f) *
                 Matrix.CreateTranslation(.5f - cell.X, -cell.Y, .5f - cell.Z);
             foreach (ModelMesh source in model.Meshes)
             {
                 if (bone != null && source.ParentBone.Name != bone) continue;
                 foreach (ModelMeshPart part in source.MeshParts)
                     mesh.AppendModelMeshPart(part, BlockMesh.GetBoneAbsoluteTransform(source.ParentBone) * placement, false, false, false, false, Color.White);
+            }
+            for (int i = 0; i < mesh.Vertices.Count; i++)
+            {
+                BlockMeshVertex v = mesh.Vertices.Array[i];
+                float y = v.Position.Y + cell.Y;
+                // Stretch only the topmost segment, keeping all shared cut planes fixed.
+                if (kind == PyramidMonuments.Coffin && y > 1f) v.Position.Y += (y - 1f) * 1.35f;
+                if (kind == PyramidMonuments.Brazier && y > 1f) v.Position.Y += (y - 1f) * 2.2f;
+                if (kind == PyramidMonuments.Guardian && y > 2f) v.Position.Y += (y - 2f) * .32f;
+                if (kind == PyramidMonuments.Obelisk && y > 2f) v.Position.Y += (y - 2f) * .56f;
+                // SCNET flips V on COLLADA import. The flame tile and jackal eye inlays
+                // retain colour even when a nearby torch goes out.
+                int tile = (3 - (int)(v.TextureCoordinates.Y * 4)) * 4 + (int)(v.TextureCoordinates.X * 4);
+                // Reuse entire material islands so the sarcophagus, stele and statue
+                // have distinct silhouettes even at the same light level.
+                if (tile == 6 && kind == PyramidMonuments.Coffin)
+                    v.TextureCoordinates.Y += .25f; // basalt to lapis
+                if (tile == 6 && kind == PyramidMonuments.Obelisk)
+                    v.TextureCoordinates += new Vector2(.25f, .25f); // basalt to faience
+                if (tile == 0 && kind == PyramidMonuments.Obelisk)
+                    v.TextureCoordinates.X += .25f; // gilt cap
+                bool eyes = tile == 1 && (kind == PyramidMonuments.Guardian && y > 2.24f ||
+                    kind == PyramidDecorRules.AnubisStatue && y > .68f);
+                if (tile == 10 || eyes)
+                {
+                    v.IsEmissive = true;
+                    v.Color = eyes ? new Color(255, 48, 18) : Color.White;
+                }
+                mesh.Vertices.Array[i] = v;
             }
             return mesh;
         }
@@ -117,8 +167,19 @@ namespace SCIEPort.Features.Pyramid
                 mesh = monumentMeshes[geometryData];
             }
             else mesh = meshes[Data(value)];
-            if (mesh.Indices.Count > 0)
-                generator.GenerateShadedMeshVertices(this, x, y, z, mesh, Color.White, null, null, geometry.GetGeometry(texture).SubsetOpaque);
+            if (mesh.Indices.Count == 0) return;
+            TerrainGeometrySubset subset = geometry.GetGeometry(texture).SubsetOpaque;
+            int first = subset.Vertices.Count;
+            generator.GenerateShadedMeshVertices(this, x, y, z, mesh, Color.White, null, null, subset);
+            // Keep native corner shading. A dim, directional fill preserves glazes in deep shadow.
+            for (int i = 0; i < mesh.Vertices.Count; i++)
+            {
+                BlockMeshVertex source = mesh.Vertices.Array[i];
+                if (source.IsEmissive) continue;
+                int min = source.Color.R * 3 / 8;
+                if (subset.Vertices.Array[first + i].Color.R < min)
+                    subset.Vertices.Array[first + i].Color = new Color(min, min, min);
+            }
         }
 
         private static int IconData(int value)

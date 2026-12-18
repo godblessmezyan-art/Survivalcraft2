@@ -1,5 +1,6 @@
 using System;
 using Engine;
+using SCIEPort.Features.Creatures;
 using Game;
 using GameEntitySystem;
 using TemplatesDatabase;
@@ -14,6 +15,7 @@ namespace SCIEPort.Features.AbyssReaper
         internal void Swing(double started){swingStarted=started;}
         internal void ReceiveSwing(uint revision,float age)
         {if(WorldCutRules.Newer(revision,swingRevision)&&age>=0&&age<NightmareKnightRules.SwingDuration){swingRevision=revision;Swing(m_subsystemTime.GameTime-age);}}
+        private IdleMotion idle;
         /// <inheritdoc/>
         public override void Load(ValuesDictionary values,IdToEntityMap map)
         {
@@ -38,7 +40,9 @@ namespace SCIEPort.Features.AbyssReaper
             SetBoneTransform(rider,Matrix.CreateRotationX(-.16f*chargeBlend)*Matrix.CreateTranslation(0,.012f*moving*MathUtils.Sin(phase*2),0));
             for(int i=0;i<4;i++)SetBoneTransform(legs[i],Matrix.CreateRotationX((.30f+.10f*chargeBlend)*moving*MathUtils.Sin(phase+(i==0||i==3?0:MathUtils.PI))*(1-DeathPhase)));
             double age=m_subsystemTime.GameTime-swingStarted;
-            SetBoneTransform(sword,Matrix.CreateRotationX(NightmareKnightRules.SwordAngle(age))*Matrix.CreateRotationZ(age>=0&&age<NightmareKnightRules.SwingDuration?.12f:0));
+            float salute = idle.Sample(this, !Charging && chargeBlend < .01f && age >= NightmareKnightRules.SwingDuration)
+                ? idle.Pulse(0f, .65f, .63f, .77f) : 0f;
+            SetBoneTransform(sword,Matrix.CreateRotationX(NightmareKnightRules.SwordAngle(age) + .61f * salute)*Matrix.CreateRotationZ(age>=0&&age<NightmareKnightRules.SwingDuration?.12f:0));
         }
         /// <inheritdoc/>
         public override Vector3 CalculateEyePosition()=>m_componentCreature.ComponentBody.Position+Vector3.UnitY*2.9f+m_componentCreature.ComponentBody.Matrix.Forward*.25f;
