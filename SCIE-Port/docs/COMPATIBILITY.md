@@ -1,5 +1,9 @@
 # SCIE-Port 兼容性记录
 
+## 1.22.8 · 厨师友好行为与夜间休息
+
+Windows `Net_x25.01.17`、程序集 2.4.0.0、API 1.42、net472 离线验证已确认。厨师的原生追击距离归零，沿用 `OnMinerHit`、实体模板 GUID、227 号包与已有存档字段。未新增玩家睡眠组件。Android 7723、真实多人房间待验证。[厨师](CHEF.md) · [测试记录](TEST-RESULTS.md) · [程序集指纹](../../docs/PROJECT-REPAIR-2026-12-12.md)
+
 ## 1.22.7 · 钢琴旁听
 
 Windows `Net_x25.01.17`、程序集 2.4.0.0、API 1.42、net472 的离线验证已确认。新增 `PianoAudioPackage` 223，琴座和动作包 238 保持 38 字节。使用原生 IPackage、定向 Client、StreamingSource 和 StreamingSound。Windows MP3 旁听编码使用 Media Foundation，本机播放保留 MCI。Android 接入同一内嵌 DEX 的 MediaExtractor、MediaCodec 和现有 JNI。826、书典 956、存档、Hook 与包结构保持不变。主机与玩家统一更新。Android 7723、实际听感与真实联机待验证。[记录](TEST-RESULTS.md)

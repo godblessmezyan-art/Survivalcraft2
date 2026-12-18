@@ -35,7 +35,9 @@ $chef = [TemplatesDatabase.ValuesDictionary]::new()
 $chef.PopulateFromDatabaseObject($database.FindDatabaseObject('SCIEPortChef', $gd.EntityTemplateType, $true))
 if ($chef['HumanModel']['ModelName'] -ne 'Models/Chef' -or $chef['HumanModel']['TextureOverride'] -ne 'Textures/Chef' -or
     $chef['RunAwayBehavior']['Class'] -ne 'Game.ComponentRunAwayBehavior' -or $chef['Spawn']['AutoDespawn'] -or
-    $chef['ChaseBehavior']['ChaseWhenAttackedProbability'] -ne 0 -or $chef.ContainsKey('Sleep')) {
+    $chef['ChaseBehavior']['ChaseWhenAttackedProbability'] -ne 0 -or
+    $chef['ChaseBehavior']['ChaseOnTouchProbability'] -ne 0 -or
+    [int]$chef['ChaseBehavior']['AutoChaseMask'] -ne 0 -or $chef.ContainsKey('Sleep')) {
     throw 'Effective chef entity replaced native animal evasion, uses player sleep, or has invalid assets/lifecycle.'
 }
 foreach ($name in @('ComponentChef', 'ComponentChefModel', 'SubsystemChef', 'ChefPackage')) {
@@ -178,12 +180,35 @@ $resident = [Activator]::CreateInstance($mod.GetType('SCIEPort.Features.Chef.Com
 $creature = [Game.ComponentCreature]::new()
 $creature.ComponentHealth = [Game.ComponentHealth]::new()
 $creature.ComponentHealth.Health = 1
+$creature.ComponentHealth.m_componentCreature = $creature
+$creature.ComponentSpawn = [Game.ComponentSpawn]::new()
 $creature.ComponentLocomotion = [Game.ComponentLocomotion]::new()
 $creature.ComponentBody = [Game.ComponentBody]::new()
 $creature.ComponentBody.Position = [Engine.Vector3]::new(7.5, 62.515, 8.5)
 $creature.ComponentBody.Rotation = [Engine.Quaternion]::Identity
 $creature.ComponentBody.StandingOnValue = [Game.StoneSlabBlock]::Index
-$creature.ComponentCreatureModel = [Game.ComponentCreatureModel]::new()
+$creature.ComponentBody.BoxSize = $chef['Body']['BoxSize']
+$chefModel = [Activator]::CreateInstance($mod.GetType('SCIEPort.Features.Chef.ComponentChefModel', $true))
+$chefModel.GetType().GetField('chef', $flags).SetValue($chefModel, $resident)
+$chefModel.m_componentCreature = $creature
+$chefModel.m_subsystemTime = $clock
+$chefModel.m_subsystemGameInfo = $info
+$chefModel.m_boneTransforms = [Nullable[Engine.Matrix][]]::new(6)
+for ($i = 0; $i -lt 6; $i++) {
+    $bone = [Engine.Graphics.ModelBone]::new()
+    $bone.Index = $i
+    $bone.Name = $model.Bones[$i].Name
+    $field = 'm_' + $bone.Name.ToLowerInvariant() + 'Bone'
+    $chefModel.$field = $bone
+}
+$creature.ComponentCreatureModel = $chefModel
+$fire = [Game.ComponentOnFire]::new()
+$chase = [Game.ComponentChaseBehavior]::new()
+$chase.m_componentCreature = $creature
+$chase.m_subsystemGameInfo = $info
+$chase.m_subsystemTime = $clock
+$miner = [Game.ComponentMiner]::new()
+$miner.ComponentCreature = $creature
 $path = [Game.ComponentPathfinding]::new()
 $path.m_componentPilot = [Game.ComponentPilot]::new()
 $selector = [Game.ComponentBehaviorSelector]::new()
@@ -192,11 +217,41 @@ $entity = [Runtime.Serialization.FormatterServices]::GetUninitializedObject([Gam
 [GameEntitySystem.Entity].GetField('m_isAddedToProject', $flags).SetValue($entity, $true)
 $components = [Collections.Generic.List[GameEntitySystem.Component]]::new()
 foreach ($c in @($resident, $creature, $creature.ComponentBody, $creature.ComponentHealth, $creature.ComponentLocomotion,
-    $creature.ComponentCreatureModel, $path, [Game.ComponentChaseBehavior]::new(), $selector)) {
+    $creature.ComponentCreatureModel, $path, $chase, $selector, $fire, $miner)) {
     $c.m_entity = $entity
     $components.Add($c)
 }
 [GameEntitySystem.Entity].GetField('m_components', $flags).SetValue($entity, $components)
+function New-ChefVisitor($visitor) {
+    $owner = [Runtime.Serialization.FormatterServices]::GetUninitializedObject([GameEntitySystem.Entity])
+    [GameEntitySystem.Entity].GetField('m_project', $flags).SetValue($owner, $project)
+    [GameEntitySystem.Entity].GetField('m_isAddedToProject', $flags).SetValue($owner, $true)
+    $visitor.ComponentHealth = [Game.ComponentHealth]::new()
+    $visitor.ComponentHealth.Health = 1
+    $visitor.ComponentBody = [Game.ComponentBody]::new()
+    $visitor.ComponentBody.Position = $creature.ComponentBody.Position + [Engine.Vector3]::UnitZ
+    $parts = [Collections.Generic.List[GameEntitySystem.Component]]::new()
+    foreach ($part in @($visitor, $visitor.ComponentHealth, $visitor.ComponentBody)) {
+        $part.m_entity = $owner
+        $parts.Add($part)
+    }
+    [GameEntitySystem.Entity].GetField('m_components', $flags).SetValue($owner, $parts)
+    return $visitor
+}
+function Assert-ChefPose([int]$expected, [string]$reason) {
+    $snapshot = [TemplatesDatabase.ValuesDictionary]::new()
+    $resident.Save($snapshot, $null)
+    if ($snapshot['Pose'] -ne $expected) { throw "Chef pose $($snapshot['Pose']) instead of $expected on $reason." }
+    $chefModel.Update(.5)
+    $chefModel.Animate()
+    $torso = $chefModel.GetBoneTransform($chefModel.m_bodyBone.Index)
+    $vertical = [Math]::Abs($torso.Up.Y)
+    $lift = $torso.Translation.Y - $creature.ComponentBody.Position.Y
+    if ($expected -eq 1 -and ($lift -lt .21 -or $lift -gt .23)) { throw "Chef clips the floor or floats on $reason." }
+    if (($expected -eq 1 -and $vertical -gt .01) -or ($expected -ne 1 -and $vertical -lt .99)) {
+        throw "Native chef torso tilt did not follow pose on $reason."
+    }
+}
 $legacy = [TemplatesDatabase.ValuesDictionary]::new()
 $legacy.SetValue('SeekInitialStove', $false)
 $role = [Game.NetWork.CommonLib]::WorkType
@@ -217,6 +272,24 @@ try {
         for ($z = 6; $z -le 10; $z++) { $memory.SetCellValueFast($x, 62, $z, [Game.StoneSlabBlock]::Index) }
     }
     $resident.Load($legacy, $null)
+    $visitor = New-ChefVisitor ([Game.ComponentPlayer]::new())
+    $animal = New-ChefVisitor ([Game.ComponentCreature]::new())
+    $world.GameMode = [Game.GameMode]::Challenging
+    # On x25 the native player branch bypasses AutoChaseMask in survival.
+    $chase.m_range = 4
+    if ($chase.ScoreTarget($visitor) -le 0) { throw 'Native player acquisition control case failed.' }
+    foreach ($range in 'DayChaseRange','NightChaseRange') {
+        $chase.m_range = $chef['ChaseBehavior'][$range]
+        if ($chase.m_range -ne 0 -or $chase.ScoreTarget($visitor) -ne 0) { throw "Chef targets players via $range." }
+    }
+    $loader = [Activator]::CreateInstance($mod.GetType('SCIEPort.Mod.SCIEPortLoader', $true))
+    [float]$power = 4
+    [float]$playerChance = 1
+    [float]$creatureChance = 1
+    [bool]$handled = $false
+    $loader.OnMinerHit($miner, $visitor.ComponentBody, [Engine.Vector3]::Zero, [Engine.Vector3]::UnitZ,
+        [ref]$power, [ref]$playerChance, [ref]$creatureChance, [ref]$handled)
+    if (!$handled -or $power -ne 0 -or $creatureChance -ne 0) { throw 'Chef can hit a player intercepted by the melee ray.' }
     $selector.Load([TemplatesDatabase.ValuesDictionary]::new(), $null)
     $selector.Update(.05)
     $clock.m_gameTime = 2
@@ -234,9 +307,58 @@ try {
     $resident.Update(30)
     $resident.Save($saved, $null)
     if ($saved['Work'] -ne 30 -or $saved['Meals'] -ne '') { throw 'Chef cooked during the night.' }
+    Assert-ChefPose 1 'bottom slabs beside a lit furnace'
+    $creature.ComponentHealth.NetInjure(.01, $visitor, 'test')
+    if ($chase.Target) { throw 'Local chef retaliated against a player.' }
+    Assert-ChefPose 0 'player hit'
+    $clock.m_gameTime = 16
+    $resident.Update(.1)
+    Assert-ChefPose 0 'alert period'
+    $clock.m_gameTime = 18
+    $resident.Update(.1)
+    Assert-ChefPose 1 'return to sleep'
+    $fire.m_fireDuration = 1
+    $resident.Update(.1)
+    Assert-ChefPose 0 'burning'
+    $fire.m_fireDuration = 0
+    $clock.m_gameTime = 19
+    $creature.ComponentBody.ImmersionFactor = .2
+    $resident.Update(.1)
+    Assert-ChefPose 0 'immersion'
+    $creature.ComponentBody.ImmersionFactor = 0
+    $clock.m_gameTime = 21
+    $resident.Update(.1)
+    Assert-ChefPose 1 'dry ground'
+    if ($path.Destination) { throw 'Sleeping chef is still walking.' }
+    $memory.SetCellValueFast(7, 63, 9, [Game.FireBlock]::Index)
+    $clock.m_gameTime = 22
+    $resident.Update(.1)
+    Assert-ChefPose 0 'adjacent fire'
+    if (!$path.Destination -or [Math]::Abs($path.Destination.Y - 62.515) -gt .04) { throw 'Missing safe slab route away from fire.' }
+    $memory.SetCellValueFast(7, 63, 9, 0)
+    $clock.m_gameTime = 23
+    $resident.Update(.1)
+    Assert-ChefPose 1 'cleared fire'
+    $slabLocation = $creature.ComponentBody.Position
+    $stone = [Game.GraniteBlock]::new()
+    $stone.IsCollidable = $true
+    $blocks[[Game.GraniteBlock]::Index] = $stone
+    foreach ($z in 7..9) { $memory.SetCellValueFast(10, 62, $z, [Game.GraniteBlock]::Index) }
+    $creature.ComponentBody.Position = [Engine.Vector3]::new(10.5, 63, 8.5)
+    $creature.ComponentBody.StandingOnValue = [Game.GraniteBlock]::Index
+    $clock.m_gameTime = 24
+    $resident.Update(.1)
+    Assert-ChefPose 1 'full blocks'
+    $memory.SetCellValueFast(10, 62, 7, [Game.StoneSlabBlock]::Index)
+    $clock.m_gameTime = 25
+    $resident.Update(.1)
+    Assert-ChefPose 0 'uneven support in both directions'
+    $creature.ComponentBody.Position = $slabLocation
+    $creature.ComponentBody.StandingOnValue = [Game.StoneSlabBlock]::Index
     $world.TimeOfDayMode = [Game.TimeOfDayMode]::Day
     $clock.m_gameTime = 45
     $resident.Update(30)
+    Assert-ChefPose 2 'dawn'
     $resident.Save($saved, $null)
     if ($saved['Work'] -ne 0 -or $saved['Meals'] -notmatch '^[0-2]$') {
         throw 'Chef did not resume and finish a meal after the stove was lit and daylight returned.'
@@ -249,10 +371,29 @@ try {
     if ($saved['Stove'] -ne [Engine.Point3]::new(6, 63, 8) -or $saved['Work'] -ne 1) {
         throw 'Chef did not release a removed stove and continue at the replacement.'
     }
+    [Game.NetWork.CommonLib]::WorkType = [Game.NetWork.WorkType]::Server
+    $world.TimeOfDayMode = [Game.TimeOfDayMode]::Night
+    $resident.Update(1)
+    Assert-ChefPose 1 'server at night'
+    $creature.ComponentHealth.NetInjure(.01, $visitor, 'test')
+    if ($chase.Target) { throw 'Server chef retaliated against a player.' }
+    Assert-ChefPose 0 'server player hit'
+    $creature.ComponentHealth.Health = .3
+    $creature.ComponentHealth.NetInjure(.01, $animal, 'test')
+    if ($chase.Target) { throw 'A wounded chef should flee.' }
+    $creature.ComponentHealth.Health = 1
     [Game.NetWork.CommonLib]::WorkType = [Game.NetWork.WorkType]::Client
+    $creature.ComponentHealth.NetInjure(.01, $animal, 'test')
+    if ($chase.Target) { throw 'Client started chef combat.' }
+    $resident.GetType().GetMethod('ReceivePose', $flags).Invoke($resident, @([byte]1))
+    $world.TimeOfDayMode = [Game.TimeOfDayMode]::Day
     $resident.Update(60)
+    Assert-ChefPose 1 'server-issued pose on client'
     $resident.Save($saved, $null)
     if ($saved['Work'] -ne 1 -or $saved['Meals'].Length -ne 1) { throw 'Client mutated the chef work queue.' }
+    [Game.NetWork.CommonLib]::WorkType = [Game.NetWork.WorkType]::Server
+    $creature.ComponentHealth.NetInjure(.01, $animal, 'test')
+    if ($chase.Target -ne $animal) { throw 'Chef no longer defends against a nearby non-player attacker.' }
 } finally {
     [Game.NetWork.CommonLib]::WorkType = $role
     $resident.Dispose()
@@ -267,4 +408,4 @@ if ($Package) {
         }
     } finally { $zip.Dispose() }
 }
-Write-Host 'Chef native database, recipes, slab work cycle, old-save recovery, nighttime pause and replacement stove passed.'
+Write-Host 'Chef native database, recipes, stove recovery, friendly targeting, self-defense, sleep, hazards, model and roles passed.'

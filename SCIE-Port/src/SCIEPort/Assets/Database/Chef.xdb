@@ -38,8 +38,8 @@
       <MemberComponentTemplate Name="ChaseBehavior" Guid="324c9668-be55-56f8-a475-9bf92d40e475" InheritanceParent="31894441-d90a-4549-9264-db9dbe20e234">
         <Parameter Name="AutoChaseMask" Guid="f4cc813c-b3c6-59ad-98ba-713953fdfb78" Value="0" Type="Game.CreatureCategory" />
         <Parameter Name="ChaseNonPlayerProbability" Guid="e56696a2-929e-5dc6-b95c-137f8375736e" Value="0" Type="float" />
-        <Parameter Name="DayChaseRange" Guid="7f9058af-ba98-5c29-b1ee-76df32f4658a" Value="4" Type="float" />
-        <Parameter Name="NightChaseRange" Guid="3527be5f-587c-5fad-8f3a-7ab3a8e37569" Value="4" Type="float" />
+        <Parameter Name="DayChaseRange" Guid="7f9058af-ba98-5c29-b1ee-76df32f4658a" Value="0" Type="float" />
+        <Parameter Name="NightChaseRange" Guid="3527be5f-587c-5fad-8f3a-7ab3a8e37569" Value="0" Type="float" />
         <Parameter Name="DayChaseTime" Guid="c46b3e5c-196d-588d-ae01-ed18c69183f4" Value="2" Type="float" />
         <Parameter Name="NightChaseTime" Guid="c47848d1-f6d5-5e44-8614-67d8fad033e0" Value="2" Type="float" />
         <Parameter Name="ChaseWhenAttackedProbability" Guid="dceac407-aa47-5982-b5f5-deb789599d50" Value="0" Type="float" />

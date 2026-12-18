@@ -16,6 +16,7 @@ namespace SCIEPort.Features.Chef
         private ComponentCreature creature;
         private ComponentPathfinding path;
         private ComponentChaseBehavior chase;
+        private ComponentOnFire fire;
         private SubsystemChef kitchen;
         private SubsystemTime time;
         private SubsystemTimeOfDay daylight;
@@ -24,6 +25,10 @@ namespace SCIEPort.Features.Chef
         private double nextRoute;
         private double nextSync;
         private double nextStoveSearch;
+        private double awakeUntil;
+        private double nextRestCheck;
+        private double nextRestSearch;
+        private bool resting;
 
         internal Guid ResidentId { get; private set; }
         internal ComponentBody Body => creature.ComponentBody;
@@ -40,6 +45,7 @@ namespace SCIEPort.Features.Chef
             daylight = Project.FindSubsystem<SubsystemTimeOfDay>(true);
             creature = Entity.FindComponent<ComponentCreature>(true);
             chase = Entity.FindComponent<ComponentChaseBehavior>(true);
+            fire = Entity.FindComponent<ComponentOnFire>(true);
             path = Entity.FindComponent<ComponentPathfinding>(true);
             ResidentId = values.GetValue("ResidentId", Guid.Empty);
             if (ResidentId == Guid.Empty) ResidentId = Guid.NewGuid();
@@ -47,7 +53,7 @@ namespace SCIEPort.Features.Chef
             nextStoveSearch = time.GameTime + random.Float(0f, 1f);
             Pose = (byte)MathUtils.Clamp(values.GetValue("Pose", 0), 0, 2);
             meals.Load(values.GetValue("Work", 0f), values.GetValue("Meals", ""));
-            creature.ComponentHealth.Attacked += Retaliate;
+            creature.ComponentHealth.Attacked += OnAttacked;
         }
 
         public override void Save(ValuesDictionary values, EntityToIdMap entityToIdMap)
@@ -64,14 +70,16 @@ namespace SCIEPort.Features.Chef
 
         public override void Dispose()
         {
-            if (creature != null) creature.ComponentHealth.Attacked -= Retaliate;
+            if (creature != null) creature.ComponentHealth.Attacked -= OnAttacked;
             base.Dispose();
         }
 
-        private void Retaliate(ComponentCreature attacker)
+        private void OnAttacked(ComponentCreature attacker)
         {
             if (!SubsystemChef.Authority || !Alive || attacker == null || attacker == creature) return;
+            awakeUntil = time.GameTime + 5;
             SetPose(0);
+            if (attacker is ComponentPlayer || attacker.Entity.FindComponent<ComponentPlayer>(false) != null) return;
             // The inherited RunAwayBehavior takes priority over retaliation when badly hurt.
             if (creature.ComponentHealth.Health >= .33f &&
                 Vector3.DistanceSquared(Body.Position, attacker.ComponentBody.Position) <= 6.25f)
@@ -141,17 +149,23 @@ namespace SCIEPort.Features.Chef
                 StopRoute();
                 nextStoveSearch = time.GameTime;
             }
+            bool night = Creatures.ArthropodHabitat.IsNight(daylight.TimeOfDay);
+            if (night != resting)
+            {
+                resting = night;
+                StopRoute();
+                nextRestSearch = nextRestCheck = nextRoute = 0;
+            }
+            if (night)
+            {
+                Rest();
+                return;
+            }
             if (!workstation.HasValue && time.GameTime >= nextStoveSearch)
             {
                 nextStoveSearch = time.GameTime + random.Float(5f, 8f);
                 Point3? closest = kitchen.FindStove(this);
                 if (closest.HasValue) AssignStove(closest.Value);
-            }
-
-            if (Creatures.ArthropodHabitat.IsNight(daylight.TimeOfDay))
-            {
-                Rest();
-                return;
             }
 
             if (!workstation.HasValue)
@@ -190,24 +204,39 @@ namespace SCIEPort.Features.Chef
 
         private void Rest()
         {
-            bool stationary = Body.StandingOnValue.HasValue && Body.ImmersionFactor <= 0f;
-            if (stationary && kitchen.TryRestDirection(Body.Position, Body.Matrix.Forward, out Vector3 direction))
+            double now = time.GameTime;
+            if (creature.ComponentHealth.HealthChange < 0f) awakeUntil = now + 5;
+            bool grounded = Body.StandingOnValue.HasValue && Body.StandingOnBody == null && Body.ImmersionFactor <= 0f;
+            bool still = Body.Velocity.LengthSquared() < .04f;
+            bool safe = grounded && !fire.IsOnFire && !fire.TouchesFire && now >= awakeUntil;
+            if (now < nextRestCheck)
             {
-                if (Pose != 1)
+                if (!safe || !still) SetPose(0);
+                return;
+            }
+            nextRestCheck = now + .25;
+            if (grounded && kitchen.TryRestDirection(Body.Position, Body.Matrix.Forward, out Vector3 direction))
+            {
+                StopRoute();
+                if (!safe || !still)
                 {
-                    StopRoute();
-                    Body.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathUtils.Atan2(-direction.X, -direction.Z));
+                    SetPose(0);
+                    return;
                 }
+                if (Vector3.Dot(direction, Body.Matrix.Forward) < .999f)
+                    Body.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathUtils.Atan2(-direction.X, -direction.Z));
+                nextRestCheck = now + .5;
                 SetPose(1);
                 return;
             }
 
-            if (time.GameTime >= nextRoute)
-            {
-                if (kitchen.FindRestPosition(Body.Position, out Vector3 spot)) Route(spot);
-                else nextRoute = time.GameTime + 2;
-            }
             SetPose(0);
+            if (now >= nextRestSearch)
+            {
+                nextRestSearch = now + 2;
+                if (kitchen.FindRestPosition(Body.Position, out Vector3 spot)) Route(spot);
+                else StopRoute();
+            }
         }
 
         private void Route(Vector3 spot)
@@ -252,9 +281,19 @@ namespace SCIEPort.Features.Chef
         {
             float original = m_lieDownFactorModel;
             m_lieDownFactorModel = Math.Max(original, sleep);
-            base.Animate();
-            m_lieDownFactorModel = original;
-            if (stir <= 0f || sleep > 0f || !chef.Alive) return;
+            try { base.Animate(); }
+            finally { m_lieDownFactorModel = original; }
+            if (!chef.Alive) return;
+            if (sleep > 0f)
+            {
+                // The chef's hat extends .21 blocks behind the head. Lift only the rendered model.
+                Matrix body = GetBoneTransform(m_bodyBone.Index) ?? Matrix.Identity;
+                float breath = .006f * MathUtils.Sin((float)(m_subsystemTime.GameTime % 4) * MathUtils.PI / 2f);
+                body.Translation += Vector3.UnitY * ((.16f + breath) * sleep);
+                SetBoneTransform(m_bodyBone.Index, body);
+                return;
+            }
+            if (stir <= 0f) return;
             SetBoneTransform(m_hand1Bone.Index, Matrix.CreateRotationY(.15f * stir) *
                 Matrix.CreateRotationX(m_handAngles1.X - .65f * stir));
             SetBoneTransform(m_hand2Bone.Index, Matrix.CreateRotationY((.24f + .24f * MathUtils.Cos(phase)) * stir) *

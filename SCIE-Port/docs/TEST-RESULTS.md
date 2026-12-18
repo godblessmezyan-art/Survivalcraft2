@@ -1,5 +1,14 @@
 # 测试结果
 
+## 2026-12-19 · 1.22.8 厨师友好行为与作息
+
+- Windows `Net_x25.01.17`，2.4.0.0、API 1.42、net472。根目录和 SCIE-Port 的 `scripts/Test-Environment.ps1 -GameDir D:/Games/SCNET-x25.01.17` 通过，[目标指纹](../../docs/PROJECT-REPAIR-2026-12-12.md)一致。GitHub main 的 `a81c84b` 与另一工作副本 main 的 `2287275` 均为本轮起点 `23ea82f` 的祖先。工作区原有火山说明、骨龙设计及导出工具改动独立保留。
+- SDK 9.0.300、net472 1.0.3 参考程序集，设 `FrameworkPathOverride`、`DOTNET_ROLL_FORWARD=Major`。先运行 `dotnet build SCIE-Port/src/SCIEPort/SCIEPort.csproj -c Release -p:SCNetGameDir=D:/Games/SCNET-x25.01.17 -p:NuGetAudit=false -o artifacts/chef228/build`，0 警告、0 错误。执行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Test-Chef.ps1 -GameDir D:/Games/SCNET-x25.01.17 -AssemblyPath artifacts/chef228/build/SCIEPort.dll` 通过。
+- 在游戏原生数据库合并后的模板上，挑战模式距玩家一格，旧四格半径下 `ScoreTarget` 大于零，更新后的昼夜半径均为零且评分为零。单机和主机调用 `NetInjure` 验证受玩家攻击后醒来且没有追击目标，另测 `OnMinerHit` 误击玩家时命中率与攻击力清零。近身非玩家攻击仍能触发自卫，低血量不还击。普通客户端不启动战斗、不改计时和库存，保留收到的睡姿。
+- 直接驱动厨师工作组件和六骨模型的 `Update`、`Animate`，检查躯干角度和离地高度。整块、半砖、灶旁入睡，受击后 4 秒仍清醒、6 秒后可再睡。检查着火、入水、相邻明火、半砖避险路径、地面高差和天亮起身。30 秒工作进度过夜保留，再工作 30 秒只出一份菜。保留旧存档找灶、拆灶换位、配方和满库存检查。
+- 用外部 MP3 样本执行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17`。完整 Release 构建和包内校验通过。天工绘卷 4,060,055 项，书典离线 627 项、目标 36,072 项，物品栏 807 项，钓鱼 2,526 项，家居 911 项，钢琴 542 项。与已核验的 1.22.7 比较，297 个条目仅 `SCIEPort.dll`、`modinfo.json` 和 `Assets/Database/Chef.xdb` 变化。书柜、五分类、书典及内嵌 DEX 保留。
+- 使用与下方 1.22.7 相同指纹的公开 Android 程序集快照，Cecil 静态解析厨师模块及 `SCIEPortLoader.OnMinerHit` 在 Engine、Survivalcraft、EntitySystem 上的 243 个不同方法及字段引用，均可解析。未使用玩家存档。Android 7723 的实机姿势、触屏交互、睡眠中存读档、主机与普通玩家同房测试仍待验证。[厨师说明](CHEF.md)
+
 ## 2026-12-14 · 1.22.7 联机钢琴旁听
 
 - 构建源码提交 `e1d58798b6c70514e35b9852ac187473ab849333`。通过 `scripts/Publish-WildernessExplorerRelease.ps1 -Direct` 发布至云天幻境[模组更新](https://wxhappylife.top/digital-study/index.html#mod-updates)。公开目录已核对 1.22.7 预发布标记、大小与 SHA-256。[公开下载](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.22.7/netmod) 完整回读后与本机包逐字节相同。加载已核验的 1.22.6 包内程序集，运行 `ReleaseUpdates.FindCloudAssets`，公开目录唯一升级目标为 1.22.7，下载地址一致。实际游戏内下载安装待验证。

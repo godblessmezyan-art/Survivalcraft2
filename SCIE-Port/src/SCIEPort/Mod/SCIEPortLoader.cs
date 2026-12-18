@@ -116,6 +116,14 @@ namespace SCIEPort.Mod
         {
             hitted = false;
             ComponentPlayer player = miner?.ComponentPlayer;
+            // Native melee can hit a rider or the body underneath the intended animal.
+            if (player == null && miner?.Entity?.FindComponent<ComponentChef>(false) != null &&
+                componentBody?.Entity?.FindComponent<ComponentPlayer>(false) != null)
+            {
+                attackPower = playerProbability = creatureProbability = 0f;
+                hitted = true;
+                return;
+            }
             if(player!=null&&!SubsystemArtifactCodex.MayHold(player)){attackPower=0;playerProbability=0;creatureProbability=0;hitted=true;return;}
             SubsystemFourSaints fourSaints = player?.Project.FindSubsystem<SubsystemFourSaints>(false);
             if (fourSaints != null && fourSaints.IsActionLocked(player))

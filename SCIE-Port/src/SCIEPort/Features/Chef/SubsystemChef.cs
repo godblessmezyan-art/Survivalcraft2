@@ -175,6 +175,9 @@ namespace SCIEPort.Features.Chef
         }
 
         private bool TryWorkFooting(Point3 feet, int stoveY, out Vector3 position)
+            => TryFooting(feet, out position) && MathUtils.Abs(position.Y - stoveY) <= .65f;
+
+        private bool TryFooting(Point3 feet, out Vector3 position)
         {
             position = default;
             if (!CanStand(feet)) return false;
@@ -184,7 +187,7 @@ namespace SCIEPort.Features.Chef
             if (!hit.HasValue || hit.Value.CellFace.Face != 4 ||
                 hit.Value.CellFace.Point != feet - new Point3(0, 1, 0)) return false;
             position = hit.Value.HitPoint(.015f);
-            return MathUtils.Abs(position.Y - stoveY) <= .65f;
+            return true;
         }
 
         internal Point3? FindStove(ComponentChef chef)
@@ -220,35 +223,65 @@ namespace SCIEPort.Features.Chef
             if (claims.TryGetValue(point, out Guid holder) && resident == holder) claims.Remove(point);
         }
 
+        private bool Hot(Point3 p)
+        {
+            int value = SubsystemTerrain.Terrain.GetCellValue(p.X, p.Y, p.Z);
+            int contents = Terrain.ExtractContents(value);
+            return contents == FireBlock.Index || contents == MagmaBlock.Index ||
+                contents == CampfireBlock.Index && Terrain.ExtractData(value) > 0;
+        }
+
+        private bool RestFloor(Point3 feet, out Vector3 position)
+        {
+            Point3 support = feet - new Point3(0, 1, 0);
+            return TryFooting(feet, out position) && !IsStove(support) && !Hot(support) && !Hot(feet);
+        }
+
         internal bool TryRestDirection(Vector3 location, Vector3 forward, out Vector3 direction)
         {
             direction = default;
+            // A bottom slab shares the body's cell. Start the clearance test above its collision surface.
             Point3 feet = Cell(location + new Vector3(0f, .04f, 0f));
-            if (!CanStand(feet)) return false;
-            foreach (Point3 side in Sides)
-                if (IsReady(feet + side) && BlockAt(feet + side) is FireBlock) return false;
-            float best = float.NegativeInfinity;
+            if (!IsReady(feet)) return false;
+            if (BlockAt(feet).IsCollidable) feet += new Point3(0, 1, 0);
+            if (!RestFloor(feet, out Vector3 center) || MathUtils.Abs(center.Y - location.Y) > .12f) return false;
             foreach (Point3 side in Sides)
             {
-                if (!CanStand(feet + side) || !CanStand(feet - side)) continue;
+                Point3 adjacent = feet + side;
+                if (!IsReady(adjacent) || Hot(adjacent) || Hot(adjacent - new Point3(0, 1, 0))) return false;
+            }
+            float best = -1f;
+            // The lying model extends about one block on either side of its upright body.
+            for (int i = 0; i < 2; i++)
+            {
+                Point3 side = Sides[i];
                 var turn = new Vector3(side);
                 float alignment = Vector3.Dot(forward, turn);
-                if (alignment <= best) continue;
-                direction = turn;
-                best = alignment;
+                if (MathUtils.Abs(alignment) <= best ||
+                    !RestFloor(feet + side, out Vector3 front) || MathUtils.Abs(front.Y - center.Y) > .1f ||
+                    !RestFloor(feet - side, out Vector3 back) || MathUtils.Abs(back.Y - center.Y) > .1f) continue;
+                direction = alignment < 0f ? -turn : turn;
+                best = MathUtils.Abs(alignment);
             }
-            return !float.IsNegativeInfinity(best);
+            return best >= 0f;
         }
 
         internal bool FindRestPosition(Vector3 location, out Vector3 spot)
         {
             spot = default;
-            Point3 origin = Cell(location);
+            Point3 origin = Cell(location + new Vector3(0f, .04f, 0f));
             for (int radius = 1; radius <= 2; radius++)
-            foreach (Point3 side in Sides)
+            for (int x = -radius; x <= radius; x++)
+            for (int z = -radius; z <= radius; z++)
             {
-                var candidate = Ground(origin + new Point3(radius * side.X, 0, radius * side.Z));
-                if (!TryRestDirection(candidate, new Vector3(side), out _)) continue;
+                if (Math.Abs(x) + Math.Abs(z) != radius) continue;
+                var offset = new Point3(x, 0, z);
+                Point3 feet = origin + offset;
+                if (!RestFloor(feet, out Vector3 candidate) &&
+                    !RestFloor(feet + new Point3(0, 1, 0), out candidate)) continue;
+                if (MathUtils.Abs(candidate.Y - location.Y) > .65f ||
+                    !TryRestDirection(candidate, new Vector3(offset), out _) ||
+                    !Visible(location + Vector3.UnitY, candidate + Vector3.UnitY)) continue;
                 spot = candidate;
                 return true;
             }
