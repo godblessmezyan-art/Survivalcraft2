@@ -1,5 +1,13 @@
 # 测试结果
 
+## 2026-12-19 · 1.22.9 生物待机动作与近期优化整合
+
+- 构建源码提交 `a61b71b`，整合提交 `0a86178`，包含完整构建的钓鱼原生探针修正。Windows `Net_x25.01.17`、2.4.0.0、API 1.42、net472 的环境检查、Release 编译、全量回归与安装包校验通过。待机动作由统一歪头改为参数化动画，原生夹具在 Local、Server、Client 三种模式各通过 19 种互不相同的非头部轨迹。
+- 厨师友好与睡眠、金字塔机关、火山地形、触屏技能布局和 PixelFX 既有检查保留。Stormhammer 机制保留清单的来源哈希随本轮实际改动同步更新，保护校验未被跳过。
+- 统一包 15,735,550 字节，SHA-256 `56f58e0f76ba83f990727119bd1d3d046202896dbbd3482198a0c70fcd090ec9`，`荒野探险家.netmod` 与 `荒野探险家-1.22.9.netmod` 字节一致。与公开 1.22.7 比较共 298 个条目，新增 `Assets/Textures/ArtifactSkills.png`，变化 `Chef.xdb`、`Creatures.xdb`、`PyramidGuardians.xdb`、`Yeti.xdb`、`modinfo.json` 和 `SCIEPort.dll`，书柜、五分类、钓鱼、书典和内嵌 DEX 保留。
+- 通过管理员身份发布到云天幻境[模组更新](https://wxhappylife.top/digital-study/index.html#mod-updates)的 [1.22.9 预发布](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.22.9/netmod)。公开目录的版本、预发布标记、大小和 SHA-256 一致，完整下载逐字节与本机包相同。
+- 加载已核验的 1.22.7 包内程序集执行 `ReleaseUpdates.FindCloudAssets`，公开目录唯一升级目标为 1.22.9，下载地址一致。1.22.8 的厨师与睡眠改动并入本版，未单独发布。Android 7723 实机动作表现、触屏与真实联机房间待验证。
+
 ## 2026-12-19 · 1.22.8 厨师友好行为与作息
 
 - Windows `Net_x25.01.17`，2.4.0.0、API 1.42、net472。根目录和 SCIE-Port 的 `scripts/Test-Environment.ps1 -GameDir D:/Games/SCNET-x25.01.17` 通过，[目标指纹](../../docs/PROJECT-REPAIR-2026-12-12.md)一致。GitHub main 的 `a81c84b` 与另一工作副本 main 的 `2287275` 均为本轮起点 `23ea82f` 的祖先。工作区原有火山说明、骨龙设计及导出工具改动独立保留。
