@@ -1,5 +1,14 @@
 # 测试结果
 
+## 2026-12-20 · 1.24.1 杜阿特与法老墓室
+
+- 在 Windows 使用 .NET SDK 9.0.300、net472 参考程序集、`DOTNET_ROLL_FORWARD=Major`。运行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Test-Environment.ps1 -GameDir D:/Games/SCNET-x25.01.17` 与 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release`，环境、ABI、XDB、模型、加载器、权限与包校验全部通过，0 警告、0 错误。
+- 杜阿特纯规则测试 525 项通过（锚点、5×5 区块边界、体积、降落槽、边界钳制、协议序号、黑幕时间线、天平尺寸）。原生探针 270,538 项通过：在目标 Net_x25.01.17 程序集上确认 827–834 八个方块的 CSV 注册、无创造值、不可编辑/不可放置/无掉落、槽位、发光与碰撞；完整 80×80×40 布局的密封、净空、冥河、芦苇、时门、称心台及巨型天平构件计数（基座 54、立柱 7、横梁 13、吊链 12、秤盘 18、心脏/羽毛/支点各 1）；存档 GUID 键校验与往返。`Test-Duat.ps1` 确认 512×512 图集关键槽位、透明槽底、CSV 类顺序及安装包内 `Assets/Blocks/Duat.csv`、`Assets/Textures/Duat.png` 哈希与源码一致。完整保留 1.24.0 的金字塔 18,454 项、守卫 865 项、木乃伊/火盆/石像/神器陈列与阿努比斯跨物种选敌探针。
+- 构建前发现原定索引冲突并修正：865–872 已被既有方块占用，改用闲置的 827–834；255 号包超出原生 `PackageManager` 255 项数组且 237 已被天工绘卷预留，改用闲置的 221。客户端预载中心改到杜阿特 5×5 区块中心（租约半径 46 格），加载超时 25 秒，准备阶段剔除死亡或离线参与者，并在读档恢复时重置未传送首领的一次性标记。
+- 按多代理主线保留规则，先快进整合同仓另一工作副本已发布 1.24.0 的提交 `fafdd2b`、`f4be280`（法老墓室），再在其上合入杜阿特并统一升至 1.24.1；阿努比斯组件冲突按保留跨物种选敌与杜阿特同界过滤合并。对应构建源码提交 `d627a5bb881718f45f64dfec13b774af950de5a5`，程序集 1.24.1.0，MVID `f949e8ae-6dbe-4a1c-9cf0-ed768e830442`。统一包与版本副本逐字节相同，15,923,602 字节，304 个条目（新增 `Assets/Blocks/Duat.csv`、`Assets/Textures/Duat.png`），SHA-256 `e003ab44124ac2dc3f4f3c7aab773457d55b80614bc07cc5e93eb83277ccc92e`。
+- 2026-12-20 以管理员身份发布到[云天幻境模组更新](https://wxhappylife.top/digital-study/index.html#mod-updates)，因 Android 7723 与真实联机未实测，按预发布发布（preview=true）。本机无 PowerShell 7，按 `scripts/Publish-WildernessExplorerRelease.ps1` 相同接口与直接连接完成管理员登录、上传与公开回读。公开目录返回 SCIEPort 1.24.1、文件名 `荒野探险家-1.24.1.netmod`、大小 15,923,602 与摘要一致，1.24.0 历史条目保留。[完整下载](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.24.1/netmod)回读 15,923,602 字节，SHA-256 与全部 304 个 ZIP 条目校验通过。使用已核验的 1.24.0 原包 `SCIEPort.dll` 调用 `ReleaseUpdates.FindCloudAssets`，传入公开清单、1.24.0.0、API 1.42 与 SC 2.4.10.6，唯一目标为 1.24.1 预发布，名称、地址、长度和 SHA-256 均匹配。
+- 尚待验证：Android 7723 触屏、全屏文字与天平观感、旧存档 80×80 区域有界重写耗时、真实多人房间的引魂/返回同步与回原位位置、单人及联机实战节奏与掉落；Windows 与离线夹具通过不代表手机或真实联机兼容。
+
 ## 2026-12-19 · 1.24.0 法老墓室
 
 - 在 Windows 使用 .NET SDK 9.0.300、net472 1.0.3 参考程序集与 `DOTNET_ROLL_FORWARD=Major`。依次运行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/Test-Environment.ps1 -GameDir $game` 和 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir $game -Configuration Release -OutputDir $out`。其中 `$game` 指向 Net_x25.01.17，`$out` 为 `SCIE-Port/artifacts/tomb1240`。根环境、移植工程环境和 ABI、完整编译、回归与包校验通过。金字塔 18,454 项，守卫 865 项，另验证 20 件装饰模型、书典、书柜、五分类、钓鱼、裂界星门和手电筒。
