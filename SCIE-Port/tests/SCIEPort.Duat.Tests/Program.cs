@@ -32,11 +32,25 @@ internal static class Program
             DuatRules.Anchor(seed, out int bx, out int bz);
             Check(ax == bx && az == bz, "anchor deterministic " + seed);
             Check(DuatRules.ValidAnchor(ax, az), "anchor valid " + seed);
+        Check(ax >= 180000 && ax <= 200000 && az >= 180000 && az <= 200000, "anchor in low-ulp band " + seed);
+        Check(!DuatRules.ValidAnchor(170000, 180000), "old low coordinate rejected");
             Check(ax % 16 == 0 && az % 16 == 0, "anchor aligned " + seed);
             Check(ax >= DuatRules.AnchorBandMin && az >= DuatRules.AnchorBandMin, "anchor band min " + seed);
             Check(ax + DuatRules.RegionSize <= DuatRules.WorldLimit, "anchor x limit " + seed);
             Check(az + DuatRules.RegionSize <= DuatRules.WorldLimit, "anchor z limit " + seed);
-            Check(!DuatRules.ValidAnchor(ax + 1, az), "unanchored rejected");
+            DuatRules.LegacyAnchor(seed, out int legacyX, out int legacyZ);
+        Check(DuatRules.ValidAnchor(legacyX, legacyZ), "legacy far anchor accepted " + seed);
+        Check(legacyX >= DuatRules.LegacyAnchorBandMin && legacyX <= DuatRules.LegacyAnchorBandMax, "legacy band bounds " + seed);
+        int anchorChunkX = ax / 16, anchorChunkZ = az / 16;
+        Check(DuatRules.BufferContainsChunk(ax, az, anchorChunkX - 5, anchorChunkZ - 5), "buffer min corner " + seed);
+        Check(DuatRules.BufferContainsChunk(ax, az, anchorChunkX + 9, anchorChunkZ + 9), "buffer max corner " + seed);
+        Check(!DuatRules.BufferContainsChunk(ax, az, anchorChunkX - 6, anchorChunkZ), "buffer west limit " + seed);
+        Check(!DuatRules.BufferContainsChunk(ax, az, anchorChunkX, anchorChunkZ + 10), "buffer north limit " + seed);
+        Check(DuatRules.RegionContainsChunk(ax, az, anchorChunkX + 4, anchorChunkZ + 4), "region corner chunk " + seed);
+        Check(DuatRules.BufferContainsChunk(ax, az, anchorChunkX + 4, anchorChunkZ + 4), "region inside buffer " + seed);
+        Check(!DuatRules.RegionContainsChunk(ax, az, anchorChunkX - 4, anchorChunkZ + 8), "camera window outside region " + seed);
+        Check(DuatRules.BufferContainsChunk(ax, az, anchorChunkX - 4, anchorChunkZ + 8), "camera window inside buffer " + seed);
+        Check(!DuatRules.ValidAnchor(ax + 1, az), "unanchored rejected");
             Check(!DuatRules.ValidAnchor(ax, -16), "negative anchor rejected");
             Check(!DuatRules.ValidAnchor(DuatRules.AnchorBandMax + 16, az), "anchor over band rejected");
         }

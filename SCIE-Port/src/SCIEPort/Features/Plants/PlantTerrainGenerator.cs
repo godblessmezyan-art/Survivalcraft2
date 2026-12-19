@@ -50,10 +50,21 @@ namespace SCIEPort.Features.Plants
         public int CalculateTemperature(float x, float z) => original.CalculateTemperature(x, z);
         public int CalculateHumidity(float x, float z) => original.CalculateHumidity(x, z);
         public float CalculateMountainRangeFactor(float x, float z) => original.CalculateMountainRangeFactor(x, z);
-        public void GenerateChunkContentsPass1(TerrainChunk chunk) => original.GenerateChunkContentsPass1(chunk);
-        public void GenerateChunkContentsPass2(TerrainChunk chunk) => original.GenerateChunkContentsPass2(chunk);
+        public void GenerateChunkContentsPass1(TerrainChunk chunk)
+        {
+            if (DuatTerrain.InterceptPass1(chunk, gameInfo.WorldSeed)) return;
+            original.GenerateChunkContentsPass1(chunk);
+        }
+
+        public void GenerateChunkContentsPass2(TerrainChunk chunk)
+        {
+            if (DuatTerrain.IsReservedChunk(chunk, gameInfo.WorldSeed)) return;
+            original.GenerateChunkContentsPass2(chunk);
+        }
+
         public void GenerateChunkContentsPass3(TerrainChunk chunk)
         {
+            if (DuatTerrain.IsReservedChunk(chunk, gameInfo.WorldSeed)) return;
             original.GenerateChunkContentsPass3(chunk);
             if (CommonLib.WorkType == WorkType.Client) return;
             try
@@ -77,6 +88,9 @@ namespace SCIEPort.Features.Plants
 
         public void GenerateChunkContentsPass4(TerrainChunk chunk)
         {
+            int duatSeed = gameInfo.WorldSeed;
+            if (DuatTerrain.IsBufferOnlyChunk(chunk, duatSeed)) return;
+            if (DuatTerrain.Apply(chunk, duatSeed)) return;
             bool authoritative = CommonLib.WorkType != WorkType.Client &&
                 gameInfo.WorldSettings.TerrainGenerationMode != TerrainGenerationMode.Nihility;
             GeologyTerrain.MiraclePlacement geologyDeposit;

@@ -43,9 +43,18 @@ namespace SCIEPort.Features.Creatures
         internal const int ScalePanOffset = 5;
         internal const int RiverMinZ = 68;
         internal const int RiverMaxZ = 71;
-        // Reserved coordinate band inside the existing +/-4,000,000 terrain budget.
-        internal const int AnchorBandMin = 3800000;
-        internal const int AnchorBandMax = 3990000;
+        // Low-ULP reserved band: at 180k-200k a float still steps by 0.015625 blocks instead
+        // of 0.25 blocks at the old 3.8M-3.99M band, so movement and collision stay smooth.
+        internal const int AnchorBandMin = 180000;
+        internal const int AnchorBandMax = 200000;
+        // Old 1.24.x saves may still hold an active session anchored in the far band.
+        internal const int LegacyAnchorBandMin = 3800000;
+        internal const int LegacyAnchorBandMax = 3990000;
+        // Cheap all-air isolation ring around the pocket. Chunk offsets relative to the anchor chunk:
+        // the native camera content window (radius 64 blocks) spans -4..8 chunks around the arena,
+        // so -5..9 keeps every streamed neighbor inside this cheap ring (15x15 chunks = 240x240 blocks).
+        internal const int BufferChunkMin = -5;
+        internal const int BufferChunkMax = 9;
         internal const int AnchorStep = 16;
         internal const int WorldLimit = 4000000;
         internal const int PacketCoordinateLimit = 8000030;
@@ -95,9 +104,14 @@ namespace SCIEPort.Features.Creatures
 
         internal static int AnchorCoordinate(int seed, int salt)
         {
-            int span = ((AnchorBandMax - AnchorBandMin) / AnchorStep) + 1;
+            return AnchorCoordinate(seed, salt, AnchorBandMin, AnchorBandMax);
+        }
+
+        private static int AnchorCoordinate(int seed, int salt, int min, int max)
+        {
+            int span = ((max - min) / AnchorStep) + 1;
             int index = Mix(seed, salt, 0x5eed) % span;
-            return AnchorBandMin + index * AnchorStep;
+            return min + index * AnchorStep;
         }
 
         internal static void Anchor(int seed, out int x, out int z)
@@ -106,12 +120,30 @@ namespace SCIEPort.Features.Creatures
             z = AnchorCoordinate(seed, 2);
         }
 
+        internal static void LegacyAnchor(int seed, out int x, out int z)
+        {
+            x = AnchorCoordinate(seed, 1, LegacyAnchorBandMin, LegacyAnchorBandMax);
+            z = AnchorCoordinate(seed, 2, LegacyAnchorBandMin, LegacyAnchorBandMax);
+        }
+
+        private static bool InAnchorBand(int value, int min, int max)
+        {
+            return value >= min && value <= max && (value % AnchorStep) == 0;
+        }
+
         internal static bool ValidAnchor(int x, int z)
         {
-            return x >= AnchorBandMin && z >= AnchorBandMin &&
-                x <= AnchorBandMax && z <= AnchorBandMax &&
-                (x % AnchorStep) == 0 && (z % AnchorStep) == 0 &&
-                x + RegionSize <= WorldLimit && z + RegionSize <= WorldLimit;
+            if (x + RegionSize > WorldLimit || z + RegionSize > WorldLimit) return false;
+            return (InAnchorBand(x, AnchorBandMin, AnchorBandMax) && InAnchorBand(z, AnchorBandMin, AnchorBandMax)) ||
+                (InAnchorBand(x, LegacyAnchorBandMin, LegacyAnchorBandMax) && InAnchorBand(z, LegacyAnchorBandMin, LegacyAnchorBandMax));
+        }
+
+        internal static bool BufferContainsChunk(int anchorX, int anchorZ, int chunkX, int chunkZ)
+        {
+            int startX = anchorX / ChunkSize, startZ = anchorZ / ChunkSize;
+            int dx = chunkX - startX, dz = chunkZ - startZ;
+            return dx >= BufferChunkMin && dx <= BufferChunkMax &&
+                dz >= BufferChunkMin && dz <= BufferChunkMax;
         }
 
         internal static bool RegionContainsChunk(int anchorX, int anchorZ, int chunkX, int chunkZ)
