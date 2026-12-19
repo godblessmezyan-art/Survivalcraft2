@@ -5,6 +5,8 @@
 - 在 Windows 使用 .NET SDK 9.0.300、net472 1.0.3 参考程序集与 `DOTNET_ROLL_FORWARD=Major`。依次运行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/Test-Environment.ps1 -GameDir $game` 和 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir $game -Configuration Release -OutputDir $out`。其中 `$game` 指向 Net_x25.01.17，`$out` 为 `SCIE-Port/artifacts/tomb1240`。根环境、移植工程环境和 ABI、完整编译、回归与包校验通过。金字塔 18,454 项，守卫 865 项，另验证 20 件装饰模型、书典、书柜、五分类、钓鱼、裂界星门和手电筒。
 - Windows Net_x25.01.17 原生探针覆盖创造模式超过 5 格开棺、同棺相邻部件、遮挡拒绝、短时重复交互和 234 号主机请求。单机与主机模拟各开启 5 具石棺，各生成 5 名法老和 40 只木乃伊。只加载终点区块时，悬浮陈列器可领取一件神器，取走不补发。
 - 检查 12 处常驻木乃伊、火盆熄灭和复燃、区块卸载、石像受阻及转化、阿努比斯对不同生物的选敌和两种技能，普通客户端不自行改写墓室。原生测试使用隔离世界与无界面模型，Android 7723 触屏、光照观感、完整游戏流程和真实联机待验证。
+- 对应构建源码提交 `fafdd2b9ed2dedaaf61aaef5db3594bfa5ecfb36`，继承 GitHub main 与同仓副本主线 `af6fb86`。程序集 1.24.0.0，MVID `f21bb8d3-72be-4929-8111-5dc71a28e556`。统一包与版本副本均为 15,852,906 字节，SHA-256 `2ef1f050b2d1e5c685cd3db9b45f662ea9563cb304d4b18609882f29829782be`。与 1.23.2 的 302 个条目同名，忽略文本换行差异后仅 SCIEPort.dll、modinfo.json、Assets/Blocks/Pyramid.csv 有内容变化。
+- 以管理员身份通过 `scripts/Publish-WildernessExplorerRelease.ps1 -Direct` 发布至[云天幻境模组更新](https://wxhappylife.top/digital-study/index.html#mod-updates)。公开目录返回 SCIEPort 1.24.0、preview=true，大小与摘要吻合。[完整下载](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.24.0/netmod)与本地包逐字节相同，全部 ZIP 条目校验通过。使用已核验的 1.23.2 原包 DLL 调用 `ReleaseUpdates.FindCloudAssets`，传入公开清单、1.23.2.0、API 1.42 与 SC 2.4.10.6，首项为 1.24.0 预发布，地址、长度和 SHA-256 均匹配。
 
 ## 2026-12-19 · 1.23.2 阿努比斯战斗修复
 

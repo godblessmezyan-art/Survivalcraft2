@@ -4,7 +4,7 @@
 
 创造模式可从棺盖各处开启法老石棺。金字塔的入口和回廊有木乃伊巡守，火盆忽明忽灭，有些守墓俑和胡狼石像会在脚步靠近时苏醒。阿努比斯也会攻击其他生物。终点墓室的悬浮陈列器里藏着一件神器。
 
-Android 7723 与真实联机待验证。[墓室与守卫](docs/PYRAMID-GUARDIANS-1.5.0.md) · [阿努比斯](docs/ANUBIS.md) · [验证记录](docs/TEST-RESULTS.md)
+[下载 1.24.0 预发布版](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.24.0/netmod) · Windows 完整构建和公开下载校验通过，Android 7723 与真实联机待验证。[墓室与守卫](docs/PYRAMID-GUARDIANS-1.5.0.md) · [阿努比斯](docs/ANUBIS.md) · [验证记录](docs/TEST-RESULTS.md)
 
 ## 1.23.2 · 阿努比斯战斗修复
 
