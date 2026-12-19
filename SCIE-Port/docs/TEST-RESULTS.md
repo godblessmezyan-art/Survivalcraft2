@@ -1,5 +1,16 @@
 # 测试结果
 
+## 2026-12-20 · 1.24.6 阿努比斯技能特效与胜利手动退出
+
+- 战胜不再自动返回：`DuatSession` 增加 `Victory / VictoryAnnounced / ExitRequested / LootPointSet / LootAt`；首领死亡或移除且已捕获掉落时进入 `EnterDuatVictory`，保持 `InDuat` 阶段并解除输入锁，`UpdateDuatVictoryHold` 仅处理离场/死亡剔除与玩家手动 `ExitRequested`，不会在全员离开前触发返回；`StartReturning` 仅在手动退出或兼容旧存档返回时启动既有握手。
+- 战利品在杜阿特内掉落：`RecordDuatLootPoint` 在 `ForgetBossDuat` / `EnterDuatVictory` 记录首领死亡躯体经 `ClampToArena` 后的位置（兜底北侧祭坛前），`SpawnDuatLoot` 在 `LootPointSet` 为真时直接生成到杜阿特内；`StartReturning`/`UpdateDuatReturning` 重复调用因 `LootSpawned` 不再重复生成；存档恢复/强制回滚仍使用 `BossOrigin` 兜底。
+- 提示与手动退出：`DuatOverlay` 增加持久顶部半透明横幅「恭喜战胜阿努比斯 / 审判终结 · 阿努比斯已陨落 / 拾取战利品后，点击按钮返回现世」与 `BevelledButtonWidget` 触屏按钮「返回现世」（等待期间「正在返回现世…」禁用），不遮挡主要视野与操作；新增 `PresentReturn=2` 全屏「魂归现世」过渡。本地点击直接置 `ExitRequested`；远端客户端发送新增 `DuatPackage.KindExit=8`（PhaseInDuat，玩家当前合法坐标），2 秒未收到返回 Prepare 可重试；服务端 `Handle` 允许 Ready/Ack/Exit，`ProcessDuatClientReplies` 校验胜利态与阶段后置 `ExitRequested`。`KindVictory` 在胜利保持态保持 `PhaseInDuat` 不锁输入，收到返回 Prepare 后切 `PresentReturn` 并进入既有握手。
+- 技能特效（仅表现层）：`SubsystemAnubis.Visuals` 新增加色批次、地面加色盘、摄像机朝向光晕盘与光线带；狂暴地环与上升余烬、蓄力法杖光核/双环/聚拢碎晶/瞄准魂线、审判印外环/刻度/内圈/警示光柱/落点预警、命中扩散双环/地闪/天光、魂弹拖尾光珠与狂暴变红。分段、碎晶、光柱、拖尾光珠按 `Quality` 0–2 分档，保持 52 格可见与原有伤害、冷却、判定及网络协议。
+- Windows 验证：`.NET SDK 9.0.300`、net472 1.0.3 参考程序集、`DOTNET_ROLL_FORWARD=Major`、`SCNET_GAME_DIR=D:/Games/SCNET-x25.01.17`。`Test-Environment.ps1 -GameDir` 退出 0；`Build-NetMod.ps1 -GameDir -Configuration Release` 退出 0，全部工程 0 警告 0 错误。杜阿特规则 587 项、杜阿特原生 270,538 项、金字塔固定目标 18,454 项、金字塔守卫 892 项及其余全部回归通过；包内 304 条目、资源匹配与 XDB 校验通过。
+- 构建源码提交 `01f0341dacf93a120f6a6b4f708b2a66dc8f436e`。程序集 1.24.6.0，MVID `45e4cb40-a0c1-4896-ad4c-2bdf54382a0d`。统一包与版本副本逐字节相同：15,931,800 字节，304 条目，SHA-256 `0782358ed0529fac9a7d521d49009bf44fa124f58e55459c5613400a354f7d71`。
+- 以管理员身份预发布到[云天幻境模组更新](https://wxhappylife.top/digital-study/index.html#mod-updates)（preview=true，publishedAt `2026-12-19T19:12:37.494Z`）。公开清单 1.24.6 预发布，文件名/大小/摘要一致；[完整下载](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.24.6/netmod)回读 15,931,800 字节、SHA-256 一致，304 个 ZIP 条目逐项摘要一致。下载线上 1.24.5 包内 DLL 调用 `ReleaseUpdates.FindCloudAssets(feed, "SCIEPort", 1.24.5.0, "1.42", "2.4.10.6")` 唯一发现 1.24.6.0 预发布，大小 15,931,800、摘要一致、Preview=True、下载地址正确。
+- 待验证：Android 7723 手机上战胜后是否停留在杜阿特、心/战利品是否可见可拾取、顶部横幅与「返回现世」按钮触屏命中及不遮挡原生按键、点击后返回原位；新技能特效在低/中/高画质下的观感与帧率；真实联机中主机与客户端胜利提示、客户端退出请求以及返回握手。当前不宣称手机或真实联机兼容。源码仅本地提交，未推送 GitHub。
+
 ## 2026-12-20 · 1.24.5 杜阿特自动退出修复、昏暗光照、红眼与金字塔巡守合并
 
 - 合并另一主线 1.24.4 的 `97f2a92`（金字塔巡守/创造开棺/旧墓室火盆与木乃伊补充）与 `bc7413d`（1.24.4 发布记录），保留本工作副本对杜阿特自动退出、昏暗可见光照与联机握手的未提交修复，并新增阿努比斯红色脉动发光眼睛。
