@@ -4,6 +4,7 @@
 
 - 使用 net472 1.0.3 参考程序集设置 `FrameworkPathOverride`、`DOTNET_ROLL_FORWARD=Major`，运行 `Build-NetMod.ps1`，949 行日志、0 错误，环境、ABI、XDB、模型、PixelFX、绘卷、家居、钓鱼与包校验全部通过。构建前修正两处校验：`Test-Database.ps1` 补入原生 StareBehavior/LookAroundBehavior 模板 GUID；`GuidCompatibilityProbe` 的兼容 shim 调用数由 5 更新为 9（新增裂界星门个人路线读取）。
 - 程序集 1.23.2.0，MVID `071727ff-564b-4043-adab-2264adeb2273`。统一包与版本副本逐字节相同，15,850,974 字节，302 个条目，SHA-256 `8819a89f9cb0a85bf16576ee7f33b50a5fe412b098c71db940bee4e134e5cff5`。
+- 构建源码提交 `aad4ff4`，包含 1.23.1 裂界星门、1.23.2 阿努比斯修复与手电筒 32 格照明；代码与其后的文档修正一并纳入本次发布。
 - 2026-12-19 以管理员身份发布到云天幻境[模组更新](https://wxhappylife.top/digital-study/index.html#mod-updates)，本版为正式版。公开目录 1.23.2 的 preview=false、大小与 SHA-256 一致；[完整下载](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.23.2/netmod)回读一致。
 - 单机与联机的创造模式敌对、受击反击、36 格追击、血条显示与半血阶段、手电筒 32 格照明、Android 7723 触屏与真实联机待验证。[首领记录](ANUBIS.md)
 
