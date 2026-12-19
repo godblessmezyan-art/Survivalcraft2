@@ -12,22 +12,24 @@ namespace SCIEPort.Features.Creatures
     {
         public const int Index = 891;
         // DATA is persistent. Append variants without changing the order of existing items.
-        internal static readonly int[] Species = { WildlifeRules.MossbackTurtle, WildlifeRules.CloudwingRay, WildlifeRules.Yeti };
-        private static readonly string[] Labels = { "苔背巨龟生成器", "云翼巨鳐生成器", "雪怪生成器" };
+        internal static readonly int[] Species = { WildlifeRules.MossbackTurtle, WildlifeRules.CloudwingRay, WildlifeRules.Yeti, WildlifeRules.Anubis };
+        private static readonly string[] Labels = { "苔背巨龟生成器", "云翼巨鳐生成器", "雪怪生成器", "阿努比斯生成器" };
         private readonly BlockMesh[] meshes = new BlockMesh[Species.Length];
-        private Texture2D texture, yetiTexture;
+        private Texture2D texture, yetiTexture, anubisTexture;
 
         public override void Initialize()
         {
             meshes[0] = CreateIcon("MossbackTurtle", .25f, -.72f);
             meshes[1] = CreateIcon("CloudwingRay", .145f, -.46f);
             meshes[2] = CreateIcon("Yeti", .32f, -1.32f);
+            meshes[3] = CreateIcon("Anubis", .31f, -1.49f);
+            anubisTexture = ContentManager.Get<Texture2D>("Textures/Anubis");
             texture = ContentManager.Get<Texture2D>("Textures/LargeWildlife");
             yetiTexture = ContentManager.Get<Texture2D>("Textures/Yeti");
             base.Initialize();
         }
 
-        private static BlockMesh CreateIcon(string modelName, float scale, float y)
+        internal static BlockMesh CreateIcon(string modelName, float scale, float y)
         {
             var icon = new BlockMesh();
             Model model = ContentManager.Get<Model>("Models/" + modelName);
@@ -61,7 +63,7 @@ namespace SCIEPort.Features.Creatures
         {
             int kind = Terrain.ExtractData(value);
             if (kind >= meshes.Length) return;
-            BlocksManager.DrawMeshBlock(renderer, meshes[kind], kind == 2 ? yetiTexture : texture,
+            BlocksManager.DrawMeshBlock(renderer, meshes[kind], kind == 3 ? anubisTexture : kind == 2 ? yetiTexture : texture,
                 color, size, ref matrix, environment);
         }
     }
@@ -93,8 +95,13 @@ namespace SCIEPort.Features.Creatures
             bool flying = species == WildlifeRules.CloudwingRay;
             bool yeti = species == WildlifeRules.Yeti;
             if (yeti && terrain.GetCellContents(p.X, p.Y - 1, p.Z) == SnowBlock.Index) p.Y--;
-            Vector3 destination = yeti ? YetiHabitat.Position(p) : LargeWildlifeHabitat.SpawnPosition(p, flying);
-            if (yeti)
+            bool anubis = species == WildlifeRules.Anubis;
+            Vector3 destination = yeti || anubis ? YetiHabitat.Position(p) : LargeWildlifeHabitat.SpawnPosition(p, flying);
+            if (anubis)
+            {
+                if (!AnubisHabitat.HasRoom(terrain, p)) return true;
+            }
+            else if (yeti)
             {
                 if (!YetiHabitat.HasRoom(terrain, p)) return true;
             }

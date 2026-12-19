@@ -74,6 +74,7 @@ namespace SCIEPort.Mod
                 PackageManager.RegisterPackage(new ArthropodStingPackage());
                 PackageManager.RegisterPackage(new LargeWildlifePosePackage());
                 PackageManager.RegisterPackage(new RoyalArcherShotPackage());
+                PackageManager.RegisterPackage(new AnubisPackage());
                 PackageManager.RegisterPackage(new CastleGuardRoutePackage());
                 PackageManager.RegisterPackage(new ChefPackage());
                 PackageManager.RegisterPackage(new SantaVisitPackage());
@@ -202,6 +203,11 @@ namespace SCIEPort.Mod
         /// <inheritdoc />
         public override void OnCreatureInjure(ComponentHealth componentHealth, float amount, ComponentCreature attacker, bool ignoreInvulnerability, string cause, out bool Skip)
         {
+            if (ComponentAnubisChase.LimitExecution(componentHealth, amount, attacker, ignoreInvulnerability, cause))
+            {
+                Skip = true;
+                return;
+            }
             if (PyramidGuardianSkills.FriendlyHit(attacker, componentHealth?.Entity)) { Skip = true; return; }
             if (SubsystemMountainShelter.Protects(componentHealth?.Entity.FindComponent<ComponentBody>(false), attacker)) { Skip = true; return; }
             if (componentHealth?.Project.FindSubsystem<SubsystemHomeFurniture>(false)?.ProtectBedTemperature(componentHealth, attacker, ignoreInvulnerability, cause) == true) { Skip=true; return; }
@@ -269,6 +275,7 @@ namespace SCIEPort.Mod
         /// <inheritdoc />
         public override void GuiUpdate(ComponentGui componentGui)
         {
+            componentGui?.m_componentPlayer?.Project.FindSubsystem<SubsystemAnubis>(false)?.UpdateHud(componentGui);
             if (componentGui != null) ChefControls.Update(componentGui);
             SantaCargoWidget.UpdatePrompt(componentGui);
             componentGui?.m_componentPlayer?.Project.FindSubsystem<SubsystemCastleGuardRoutes>(false)?.TickGui(componentGui);

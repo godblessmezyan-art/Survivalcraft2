@@ -32,6 +32,12 @@ namespace SCIEPort.Features.PixelFx
                 SpriteFxEvents.Key(player.Entity.EntityId, cast, 1, 1), age, 4);
         }
 
+        internal static void Anubis(Project project, ushort id, uint cast, Vector3 point, double now, bool rage)
+        {
+            Scene(project)?.PlayUnique(rage ? ArtifactSpriteClips.DarkExplosion : ArtifactSpriteClips.HolySmite,
+                point, rage ? 5f : 6f, now, Quality, SpriteFxEvents.Key(id, cast, 5, (byte)(rage ? 1 : 0)), 0, 2);
+        }
+
         internal static void Gungnir(Project project, string cue, Vector3 point, double now)
         {
             SpriteFxScene scene = Scene(project);

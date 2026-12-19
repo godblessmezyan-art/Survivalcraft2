@@ -1,5 +1,9 @@
 # 兼容性矩阵
 
+## 2026-12-19 · 荒野探险家 1.23.0 · 阿努比斯
+
+Windows 完整构建与包校验已确认。新增心脏 861、生成器 891/DATA3 和服务器到客户端的战斗表现包 222。实战、Android 7723 与真实联机待验证。[移植工程记录](../SCIE-Port/docs/COMPATIBILITY.md) · [阿努比斯](../SCIE-Port/docs/ANUBIS.md)
+
 ## 2026-12-19 · 荒野探险家 1.22.11 · 法老石棺与守卫
 
 Windows `Net_x25.01.17`、程序集 2.4.0.0、API 1.42、net472 的开棺、生成进度和守卫战斗离线检查已确认。沿用 886、原生实体同步和 234 号交互请求。Android 7723 与真实多人房间待验证。[专项](../SCIE-Port/docs/PYRAMID-GUARDIANS-1.5.0.md) · [测试](../SCIE-Port/docs/TEST-RESULTS.md)

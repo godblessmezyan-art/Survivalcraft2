@@ -60,7 +60,7 @@ namespace SCIEPort.Ecology.Tests
                 Assert(SCIEPort.Features.Creatures.WildlifeRules.SpawnCount(species, cap, 0, 1) == 0, "Arthropod population is capped");
             }
             foreach (int species in new[] { SCIEPort.Features.Creatures.WildlifeRules.MossbackTurtle,
-                SCIEPort.Features.Creatures.WildlifeRules.CloudwingRay, SCIEPort.Features.Creatures.WildlifeRules.Yeti })
+                SCIEPort.Features.Creatures.WildlifeRules.CloudwingRay, SCIEPort.Features.Creatures.WildlifeRules.Yeti, SCIEPort.Features.Creatures.WildlifeRules.Anubis })
             {
                 int cap = SCIEPort.Features.Creatures.WildlifeRules.Caps[species];
                 Assert(SCIEPort.Features.Creatures.WildlifeRules.SpawnCount(species, 0, 0, 3) == 1, "Large wildlife spawns singly");

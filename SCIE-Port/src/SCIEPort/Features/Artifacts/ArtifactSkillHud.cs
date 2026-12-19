@@ -53,7 +53,7 @@ namespace SCIEPort.Features.Artifacts
                 SettingsManager.LeftHandedLayout, panel.Armor, panel.Places);
         }
 
-        private static bool Collect(ComponentGui gui, CanvasWidget root, List<ArtifactSkillLayout.Rect> obstacles)
+        internal static bool Collect(ComponentGui gui, CanvasWidget root, List<ArtifactSkillLayout.Rect> obstacles)
         {
             var controls = gui.ControlsContainerWidget;
             var skills = root as ArtifactSkillPanel;

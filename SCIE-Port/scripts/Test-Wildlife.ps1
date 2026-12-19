@@ -43,6 +43,7 @@ foreach($name in $arthropods.Keys){
 }
 $large=@{
     MossbackTurtle=@('Body','Head','Tail','LegL1','LegR1','LegL2','LegR2')
+    Anubis=@('Body','Head','Leg1','Leg2','Hand1','Hand2')
     Yeti=@('Body','Head','Leg1','Leg2','Hand1','Hand2')
     CloudwingRay=@('Body','WingL','WingR','WingTipL','WingTipR','Tail1','Tail2')
     RoyalGuard=@('Body','Torso','Head','ArmL','ArmR','ForearmR','Cape','LegL','LegR')
@@ -53,7 +54,7 @@ foreach($name in $large.Keys){
     $file=Join-Path $assets ('Models/'+$name+'.dae')
     $inputStream=[IO.File]::OpenRead($file)
     try{$model=[Engine.Media.ModelData]::Load($inputStream)}finally{$inputStream.Dispose()}
-    if ($name -eq 'Yeti') {
+    if ($name -in @('Yeti','Anubis')) {
         $body=$model.Bones[0]
         if($body.Name -ne 'Body' -or $body.ParentBoneIndex -ne -1 -or $body.Transform.M23 -ne -1 -or $body.Transform.M32 -ne 1){
             throw 'Yeti must map the native HumanModel local Z axis to world up'
@@ -72,11 +73,17 @@ foreach($name in $large.Keys){
     if($triangleCount -lt 900 -or $triangleCount -gt $limit){throw "Large wildlife triangle budget failed: $name/$triangleCount"}
     Write-Host "Wildlife native import: $name, $requiredBones bones, $triangleCount triangles"
 }
+if($all.ContainsKey(861)){throw 'Anubis heart ID conflict'}
+$heartStream=[IO.File]::OpenRead((Join-Path $assets 'Models/AnubisHeart.dae'))
+try{$heart=[Engine.Media.ModelData]::Load($heartStream)}finally{$heartStream.Dispose()}
+if($heart.Bones.Count -ne 1 -or $heart.Meshes.Count -ne 1){throw 'Invalid Anubis heart'}
 if($all.ContainsKey(891)){throw 'Large wildlife spawner ID 891 conflicts with native target'}
 if($all.ContainsKey(864) -or $all.ContainsKey(863) -or $all.ContainsKey(862)){throw 'Guard spawner conflict with native target'}
 foreach($id in 887..889){if($all.ContainsKey($id)){throw "Arthropod block ID $id conflicts with native target"}}
 $rows=@(Import-Csv -LiteralPath (Join-Path $assets 'Blocks/Creatures.csv') -Delimiter ';' -Encoding UTF8)
 foreach($name in $models.Keys){$row=@($rows|Where-Object {$_.'Class Name' -eq ($name+'SpawnBlock')});if($row.Count -ne 1 -or $row[0].DefaultCategory -ne 'SCIEPort.Nature' -or $row[0].Behaviors -ne ('SCIEPort'+$name+'SpawnBehavior')){throw "Creative item mapping failed $name"}}
+$heartRow=@($rows|Where-Object {$_.'Class Name' -eq 'AnubisHeartBlock'})
+if($heartRow.Count -ne 1 -or $heartRow[0].DefaultCategory -ne 'SCIEPort.Nature' -or $heartRow[0].IsPlaceable -ne 'FALSE'){throw 'Heart category'}
 $largeSpawner=@($rows|Where-Object {$_.'Class Name' -eq 'LargeWildlifeSpawnBlock'})
 if($largeSpawner.Count -ne 1 -or $largeSpawner[0].DefaultCategory -ne 'SCIEPort.Nature' -or
     $largeSpawner[0].Behaviors -ne 'SCIEPortLargeWildlifeSpawnBehavior' -or $largeSpawner[0].IsPlaceable -ne 'FALSE'){
@@ -134,7 +141,7 @@ if($Package){
         foreach($name in @($models.Keys) + @($arthropods.Keys) + @($large.Keys)){
             if(-not $zip.GetEntry('Assets/Models/'+$name+'.dae')){throw "Packaged wildlife missing $name"}
         }
-        foreach($entry in @('Assets/Textures/WildlifePalette.png','Assets/Textures/WildArthropods.png','Assets/Database/WildArthropods.xdb','Assets/Textures/LargeWildlife.png','Assets/Textures/Yeti.png','Assets/Database/Yeti.xdb','Assets/Database/LargeWildlife.xdb','Assets/Textures/RoyalGuard.png','Assets/Database/RoyalGuard.xdb','Assets/Textures/CastleGuard.png','Assets/Textures/RoyalArcher.png')){
+        foreach($entry in @('Assets/Textures/WildlifePalette.png','Assets/Textures/WildArthropods.png','Assets/Database/WildArthropods.xdb','Assets/Textures/LargeWildlife.png','Assets/Textures/Yeti.png','Assets/Database/Yeti.xdb','Assets/Database/Anubis.xdb','Assets/Models/AnubisHeart.dae','Assets/Textures/Anubis.png','Assets/Database/LargeWildlife.xdb','Assets/Textures/RoyalGuard.png','Assets/Database/RoyalGuard.xdb','Assets/Textures/CastleGuard.png','Assets/Textures/RoyalArcher.png')){
             if(-not $zip.GetEntry($entry)){throw "Packaged wildlife missing $entry"}
         }
     }finally{$zip.Dispose()}

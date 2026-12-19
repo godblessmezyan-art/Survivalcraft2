@@ -56,6 +56,12 @@ namespace SCIEPort.Features.AbyssReaper
                 swingHits.Add(body.Entity);
                 if(Empowered(p))
                 {
+                    // Retain the empowered strike against Anubis without reducing him to one HP or binding him.
+                    if (c.Entity.FindComponent<SCIEPort.Features.Creatures.ComponentAnubisChase>(false) != null)
+                    {
+                        ComponentMiner.AttackBody(body, p, body.BoundingBox.Center(), direction, stage == 2 ? 110f : 75f, true);
+                        continue;
+                    }
                     if(!Convertible(c)){Message(p,"目标不支持灵魂转化");continue;}
                     Mark mark;if(marks.TryGetValue(c,out mark)&&mark.Owner==p.PlayerGuid&&Now<mark.Until)
                     {

@@ -1,5 +1,15 @@
 # 测试结果
 
+## 2026-12-19 · 1.23.0 阿努比斯
+
+- Windows `Net_x25.01.17`、2.4.0.0、API 1.42、net472。[程序集指纹](../../docs/PROJECT-REPAIR-2026-12-12.md)与本机目标一致。根目录和 SCIE-Port 的 `scripts/Test-Environment.ps1 -GameDir D:/Games/SCNET-x25.01.17` 均通过。SDK 9.0.300 编译 Release 为 0 警告、0 错误。
+- `Test-WildlifeAssets.py` 与 `Test-Wildlife.ps1` 经目标 Engine 实际导入 Anubis 6 骨骼/6 网格/2,742 三角面、AnubisHeart 1 骨骼/1 网格；异物生成器、心脏分类与 262 项原生数据库/行为/容量检查通过。22 种生物待机动作在 Local/Server/Client 各得 19 条非头部轨迹。
+- 使用 net472 1.0.3 参考程序集设置 `FrameworkPathOverride`、`DOTNET_ROLL_FORWARD=Major`，运行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release`，948 行日志无失败项，环境、ABI、XDB、模型、PixelFX、绘卷、家居、钓鱼与包校验全部通过。
+- 程序集 1.23.0.0，MVID `d887654d-c8fb-444b-933e-36893522b052`。统一包与版本副本逐字节相同，15,845,425 字节，302 个条目，SHA-256 `1ba202ee7788182201b3a32abde807d215b3ecd5cc2b4e03d90791d06250f251`；包含 `Anubis.xdb`、`Anubis.dae`、`AnubisHeart.dae`、`Anubis.png`，无源码、测试或游戏程序集。
+- PixelFX 1,195 项保留检查通过；仅放行 `DeathAuthorityCombat` 中显式新增的阿努比斯免灵魂转化分支，其余死亡权柄判定、三维表现、存档与协议保持冻结。
+- 2026-12-19 以管理员身份发布到云天幻境[模组更新](https://wxhappylife.top/digital-study/index.html#mod-updates)，本版为**正式版（非预发布）**。[公开目录](https://wxhappylife.top/digital-study/api/game-mods/v1/releases?packageName=SCIEPort)中 1.23.0 的 preview=false、文件名、大小和 SHA-256 均一致；[完整下载](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.23.0/netmod)回读 15,845,425 字节且哈希一致。
+- 用 1.22.11 包内 `ReleaseUpdates.FindCloudAssets` 读取公开目录，唯一更新目标为 1.23.0，旧版可发现本版。单机的自然刷新、技能命中、半血阶段、普通和着火掉落、主机权威、普通客户端接收、Android 7723 触屏与多分辨率血条均待验证。[首领规则](ANUBIS.md)
+
 ## 2026-12-19 · 1.22.11 法老石棺与守卫
 
 - Windows `Net_x25.01.17`、2.4.0.0、API 1.42、net472。[程序集指纹](../../docs/PROJECT-REPAIR-2026-12-12.md)与本机目标一致。根目录和 SCIE-Port 的 `scripts/Test-Environment.ps1 -GameDir D:/Games/SCNET-x25.01.17` 均通过。SDK 9.0.300 编译 Release 为 0 警告、0 错误。

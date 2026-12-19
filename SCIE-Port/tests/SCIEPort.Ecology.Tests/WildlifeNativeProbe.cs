@@ -72,8 +72,8 @@ public static class WildlifeNativeProbe
         var flags=BindingFlags.Static|BindingFlags.NonPublic;
         var runtime=mod.GetType("SCIEPort.Features.Creatures.CreatureWorldSpawn",true);
         var spawn=new SubsystemCreatureSpawn();
-        for(int repeat=0;repeat<3;repeat++) for(int i=0;i<9;i++) runtime.GetMethod("Register",flags).Invoke(null,new object[]{spawn,i});
-        Check(spawn.m_creatureTypes.Count==9,"world registration idempotent");
+        for(int repeat=0;repeat<3;repeat++) for(int i=0;i<10;i++) runtime.GetMethod("Register",flags).Invoke(null,new object[]{spawn,i});
+        Check(spawn.m_creatureTypes.Count==10,"world registration idempotent");
         var old=Game.NetWork.CommonLib.WorkType;
         try
         {
@@ -776,10 +776,11 @@ public static class WildlifeNativeProbe
 
         var block = (Block)Activator.CreateInstance(mod.GetType(prefix + "LargeWildlifeSpawnBlock", true));
         int[] creative = block.GetCreativeValues().ToArray();
-        Check(creative.SequenceEqual(new[] { Terrain.MakeBlockValue(891), Terrain.MakeBlockValue(891, 0, 1), Terrain.MakeBlockValue(891, 0, 2) }),
-            "one block exposes the three wildlife variants");
+        Check(creative.SequenceEqual(new[] { Terrain.MakeBlockValue(891), Terrain.MakeBlockValue(891, 0, 1), Terrain.MakeBlockValue(891, 0, 2), Terrain.MakeBlockValue(891, 0, 3) }),
+            "one block exposes the four wildlife variants");
         Check(block.GetDisplayName(null, creative[0]) != block.GetDisplayName(null, creative[1]), "distinct spawner labels");
         Check(block.GetDisplayName(null, creative[2]) == "雪怪生成器", "yeti spawner at 891/data2");
+        Check(block.GetDisplayName(null, creative[3]) == "阿努比斯生成器", "Anubis at 891/data3");
         var modelClass = mod.GetType(prefix + "ComponentLargeWildlifeModel", true);
         Check(typeof(IDrawable).IsAssignableFrom(modelClass), "ray can queue a native shadow even outside creature frustum");
         var packet = (Game.NetWork.IPackage)Activator.CreateInstance(mod.GetType(prefix + "LargeWildlifePosePackage", true));

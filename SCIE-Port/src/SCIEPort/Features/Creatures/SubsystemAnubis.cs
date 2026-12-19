@@ -1,0 +1,193 @@
+#pragma warning disable CS1591
+using System.Collections.Generic;
+using Engine;
+using Game;
+using Game.NetWork;
+using GameEntitySystem;
+using SCIEPort.Features.PixelFx;
+using TemplatesDatabase;
+
+namespace SCIEPort.Features.Creatures
+{
+    public sealed partial class SubsystemAnubis : Subsystem, IUpdateable, IDrawable
+    {
+        internal readonly List<ComponentAnubisChase> Bosses = new List<ComponentAnubisChase>();
+        private readonly Queue<AnubisPackage> incoming = new Queue<AnubisPackage>();
+        private const int BoltLimit = 24;
+        private readonly List<Bolt> bolts = new List<Bolt>(BoltLimit);
+        private readonly Dictionary<Entity, AnubisHud> displays = new Dictionary<Entity, AnubisHud>();
+        private SubsystemTerrain terrain;
+        private SubsystemBodies bodies;
+        private SubsystemTime time;
+        private SubsystemPlayers players;
+        private SubsystemGameInfo game;
+        private struct Bolt
+        {
+            internal ComponentAnubisChase Owner;
+            internal Vector3 Position, Direction;
+            internal float Remaining;
+        }
+
+        public UpdateOrder UpdateOrder => UpdateOrder.Default;
+        internal bool Hostile => game.WorldSettings.GameMode > GameMode.Harmless;
+        internal bool PlayerAlive(ComponentCreature player) => player is ComponentPlayer &&
+            player.Project == Project && player.IsAddedToProject && player.ComponentHealth.Health > 0f;
+
+        public override void Load(ValuesDictionary values)
+        {
+            base.Load(values);
+            terrain = Project.FindSubsystem<SubsystemTerrain>(true);
+            bodies = Project.FindSubsystem<SubsystemBodies>(true);
+            time = Project.FindSubsystem<SubsystemTime>(true);
+            players = Project.FindSubsystem<SubsystemPlayers>(true);
+            game = Project.FindSubsystem<SubsystemGameInfo>(true);
+        }
+
+        internal void Receive(AnubisPackage message)
+        {
+            lock (incoming)
+                if (incoming.Count < 96) incoming.Enqueue(message);
+        }
+
+        internal void Forget(ComponentAnubisChase boss)
+        {
+            Bosses.Remove(boss);
+            for (int i = bolts.Count - 1; i >= 0; i--)
+                if (bolts[i].Owner == boss) bolts.RemoveAt(i);
+        }
+
+        private static bool Solid(int value, float distance) =>
+            BlocksManager.Blocks[Terrain.ExtractContents(value)].IsCollidable_(value);
+
+        internal bool Clear(Vector3 start, Vector3 end) =>
+            Vector3.DistanceSquared(start, end) < .0001f || !terrain.Raycast(start, end, false, true, Solid).HasValue;
+
+        internal void Launch(ComponentAnubisChase boss, Vector3 start, Vector3 point, bool fan)
+        {
+            if (bolts.Count + (fan ? 3 : 1) > BoltLimit || Vector3.DistanceSquared(start, point) < .04f) return;
+            Vector3 direction = Vector3.Normalize(point - start);
+            int spread = fan ? 1 : 0;
+            for (int i = -spread; i <= spread; i++)
+                bolts.Add(new Bolt
+                {
+                    Owner = boss, Position = start, Remaining = 32,
+                    Direction = Vector3.Transform(direction, Matrix.CreateRotationY(i * .19f))
+                });
+        }
+
+        internal void Burst(ComponentAnubisChase boss, uint serial, Vector3 point, bool rage)
+        {
+            ArtifactSpriteFx.Anubis(Project, boss.Entity.EntityId, serial, point, time.GameTime, rage);
+            if (rage || CommonLib.WorkType == WorkType.Client || !Hostile) return;
+            foreach (ComponentPlayer player in players.ComponentPlayers)
+            {
+                if (!PlayerAlive(player)) continue;
+                ComponentBody body = player.ComponentBody;
+                Vector3 center = body.BoundingBox.Center();
+                if ((body.Position.XZ - point.XZ).LengthSquared() <= ComponentAnubisChase.Radius * ComponentAnubisChase.Radius &&
+                    MathUtils.Abs(body.Position.Y - point.Y) <= 1.8f && Clear(point, center))
+                    ComponentMiner.AttackBody(body, boss.m_componentCreature, center, Vector3.UnitY, 22f, false);
+            }
+        }
+
+        public void Update(float dt)
+        {
+            bool client = CommonLib.WorkType == WorkType.Client;
+            if (client)
+            {
+                lock (incoming)
+                {
+                    while (incoming.Count > 0)
+                    {
+                        var p = incoming.Dequeue();
+                        foreach (ComponentAnubisChase boss in Bosses)
+                            if (boss.Entity.EntityId == p.Boss)
+                            {
+                                boss.Apply(p.Serial, p.Action, p.Point, p.Health, p.Origin);
+                                break;
+                            }
+                    }
+                }
+                foreach (ComponentAnubisChase boss in Bosses)
+                    if (time.GameTime > boss.ReleaseAt + .25) boss.Spell = 0;
+            }
+            if (dt <= 0) return;
+            for (int i = bolts.Count - 1; i >= 0; i--)
+            {
+                Bolt bolt = bolts[i];
+                if (!bolt.Owner.Alive || !Hostile || !Step(ref bolt, dt, client)) bolts.RemoveAt(i);
+                else bolts[i] = bolt;
+            }
+        }
+
+        private bool Step(ref Bolt bolt, float dt, bool client)
+        {
+            float length = MathUtils.Min(bolt.Remaining, dt * 19f);
+            Vector3 end = bolt.Position + bolt.Direction * length;
+            if (end.Y < 0 || end.Y >= 256 ||
+                !LargeWildlifeHabitat.Ready(terrain.Terrain, Terrain.ToCell(end.X), Terrain.ToCell(end.Z))) return false;
+            var owner = bolt.Owner.m_componentCreature;
+            var wall = terrain.Raycast(bolt.Position, end, false, true, Solid);
+            var hit = bodies.Raycast(bolt.Position, end, .12f, (body, _) => body != owner.ComponentBody);
+            if (!client && hit.HasValue && (!wall.HasValue || hit.Value.Distance < wall.Value.Distance))
+            {
+                ComponentBody body = hit.Value.ComponentBody;
+                if (PlayerAlive(body.Entity.FindComponent<ComponentPlayer>(false)))
+                    ComponentMiner.AttackBody(body, owner, bolt.Position + bolt.Direction * hit.Value.Distance, bolt.Direction, 14f, false);
+            }
+            if (wall.HasValue || hit.HasValue) return false;
+            bolt.Position = end;
+            bolt.Remaining -= length;
+            return bolt.Remaining > 0;
+        }
+
+        internal ComponentAnubisChase Nearest(Vector3 position)
+        {
+            float best = 36 * 36;
+            ComponentAnubisChase nearest = null;
+            foreach (var boss in Bosses)
+            {
+                if (!boss.Alive || boss.EngagedUntil <= time.GameTime) continue;
+                float distance = Vector3.DistanceSquared(position, boss.Position);
+                if (distance > best) continue;
+                nearest = boss;
+                best = distance;
+            }
+            return nearest;
+        }
+
+        internal void UpdateHud(ComponentGui gui)
+        {
+            var player = gui.m_componentPlayer;
+            displays.TryGetValue(player.Entity, out var hud);
+            var boss = Bosses.Count > 0 && Artifacts.ArtifactSkillHud.CanShow(gui) ? Nearest(player.ComponentBody.Position) : null;
+            if (boss == null)
+            {
+                hud?.Hide();
+                return;
+            }
+            if (hud == null) displays.Add(player.Entity, hud = new AnubisHud(gui));
+            hud.Show(gui, boss.Fraction);
+        }
+
+        public override void OnEntityRemoved(Entity entity)
+        {
+            if (displays.TryGetValue(entity, out var hud))
+            {
+                hud.Remove();
+                displays.Remove(entity);
+            }
+            base.OnEntityRemoved(entity);
+        }
+
+        public override void Dispose()
+        {
+            foreach (var hud in displays.Values) hud.Remove();
+            displays.Clear();
+            Bosses.Clear();
+            bolts.Clear();
+            lock (incoming) incoming.Clear();
+            base.Dispose();
+        }
+    }
+}

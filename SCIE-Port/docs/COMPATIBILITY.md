@@ -1,5 +1,9 @@
 # SCIE-Port 兼容性记录
 
+## 1.23.0 · 阿努比斯
+
+目标 Net_x25.01.17、2.4.0.0、API 1.42、net472。新增 SCIEPortAnubis 实体与世界子系统，原生 LandAnimal、HumanModel 和自定义追击组件。当前工作区预留 820–826、861–899、903–1023，新增 861 心脏，891 追加 DATA3。目标 Windows 原生方块最大 ID 为 263。新增服务器表现包 222，基础载荷 11 字节，坐标事件 35 字节。复用 GuiUpdate 和 OnCreatureInjure。Windows 完整构建、目标程序集编译与包校验已确认；Android 7723、其他模组 ID 冲突、实战数值与真实联机待验证。[说明](ANUBIS.md)
+
 ## 1.22.11 · 法老石棺与守卫
 
 Windows `Net_x25.01.17`、程序集 2.4.0.0、API 1.42、net472 离线验证已确认。两种实体的原 ChaseBehavior 槽位使用 `ComponentPyramidChase`，继承目标版 `ComponentChaseBehavior` 并经 `IUpdateable` 调度。模板 GUID、原生 17 号动作包、234 号交互包、Hook 签名和 886 DATA 均不变。按棺增加可缺省的生成进度。Android 7723 和真实联机待验证。[守卫](PYRAMID-GUARDIANS-1.5.0.md) · [测试](TEST-RESULTS.md)
