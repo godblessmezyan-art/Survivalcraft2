@@ -32,10 +32,15 @@ namespace SCIEPort.Features.Pyramid
 
         internal bool Generated(Point3 point) => (Slices & Site.ChunkBit(new Point2(point.X, point.Z))) != 0;
 
-        internal void Awaken(Point3 root)
+        internal bool Awaken(Point3 root)
         {
             for (int i = 0; i < CoffinSteps.Length; i++)
-                if (CoffinSteps[i] == 0 && Coffin(i) == root) CoffinSteps[i] = 1;
+            {
+                if (Coffin(i) != root) continue;
+                if (CoffinSteps[i] == 0) CoffinSteps[i] = 1;
+                return true;
+            }
+            return false;
         }
 
         internal bool Press(int seal)

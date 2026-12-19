@@ -282,6 +282,7 @@ namespace SCIEPort.Mod
         /// <inheritdoc />
         public override void SubsystemUpdate(float dt)
         {
+            GameManager.Project?.FindSubsystem<SubsystemPyramid>(false)?.AfterNativeUpdates();
             StormhammerVisuals.Update();
             // Register native wildlife after project loading; native updates own all spawning.
             CreatureWorldSpawn.Update();

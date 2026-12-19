@@ -32,9 +32,10 @@ namespace SCIEPort.Features.Pyramid
         {
             ComponentPlayer player = miner?.ComponentPlayer;
             if (player == null) return false;
-            if (Terrain.ExtractContents(hit.Value) != PyramidDecorRules.Index) return false;
-            int stored = Terrain.ExtractData(hit.Value);
             Point3 point = hit.CellFace.Point;
+            int cell = SubsystemTerrain.Terrain.GetCellValue(point.X, point.Y, point.Z);
+            if (Terrain.ExtractContents(cell) != PyramidDecorRules.Index) return false;
+            int stored = Terrain.ExtractData(cell);
             if (PyramidMonuments.IsMonument(stored))
             {
                 if (!PyramidMonuments.Switchable(PyramidDecorRules.Kind(stored))) return false;
@@ -43,7 +44,15 @@ namespace SCIEPort.Features.Pyramid
                     if (player == CommonLib.MainPlayer)
                         CommonLib.Net?.QueuePackage(new PyramidPackage { Point = point, To = CommonLib.Net.Server });
                 }
-                else Project.FindSubsystem<SubsystemPyramid>(false)?.Enqueue(player, point);
+                else
+                {
+                    var pyramid = Project.FindSubsystem<SubsystemPyramid>(true);
+                    // Local input already runs on the game thread. Use the surface the
+                    // player touched before their eye moves, not a later centre ray.
+                    if (CommonLib.WorkType == WorkType.Local)
+                        pyramid.ApplyUse(player, point, hit);
+                    else pyramid.Enqueue(player, point);
+                }
                 return true;
             }
             if (CommonLib.WorkType == WorkType.Client) return false;
@@ -54,7 +63,7 @@ namespace SCIEPort.Features.Pyramid
             return true;
         }
 
-        internal void UseMonument(ComponentPlayer player, Point3 point, int value, PyramidState state)
+        internal void UseMonument(ComponentPlayer player, Point3 point, int value, PyramidState state, TerrainRaycastResult? tap)
         {
             int data = Terrain.ExtractData(value);
             if (!PyramidMonuments.IsMonument(data)) return;
@@ -64,7 +73,7 @@ namespace SCIEPort.Features.Pyramid
             double now = Project.FindSubsystem<SubsystemTime>(true).GameTime;
             // The host can receive both the native interact event and packet 234 for one tap.
             if ((root == lastRoot && now < nextUse) || !ShrineWorld.AllowsChange(root) ||
-                !CanReach(player, point, root, kind, part)) return;
+                !CanReach(player, point, root, kind, part, tap)) return;
             for (int index = 0; index < PyramidMonuments.Size(kind); index++)
                 if (!Matches(root + PyramidMonuments.Offset(kind, index), kind, index)) return;
             int rootValue = SubsystemTerrain.Terrain.GetCellValue(root.X, root.Y, root.Z);
@@ -74,14 +83,24 @@ namespace SCIEPort.Features.Pyramid
                 Terrain.ReplaceData(rootValue, toggled)) return;
             lastRoot = root;
             nextUse = now + .25;
-            if (kind == PyramidMonuments.Coffin && PyramidDecorRules.IsOpen(toggled)) state.Awaken(root);
+            if (kind == PyramidMonuments.Coffin && PyramidDecorRules.IsOpen(toggled))
+            {
+                if (state == null || !state.Awaken(root))
+                    Project.FindSubsystem<SubsystemPyramid>(true).Guardians?.AwakenUntracked(root);
+            }
         }
 
-        private bool CanReach(ComponentPlayer player, Point3 point, Point3 root, int kind, int part)
+        private bool CanReach(ComponentPlayer player, Point3 point, Point3 root, int kind, int part, TerrainRaycastResult? tap)
         {
             var bounds = PyramidMonuments.CollisionBoxes(kind, part)[0];
             Vector3 eye = player.ComponentCreatureModel.EyePosition;
             Vector3 target = new Vector3(point) + (bounds.Min + bounds.Max) * .5f;
+            if (tap.HasValue && tap.Value.Distance > 0f)
+            {
+                Ray3 ray = tap.Value.Ray;
+                Vector3 contact = ray.Position + ray.Direction * (tap.Value.Distance + .002f);
+                if (Terrain.ToCell(contact) == point) target = contact;
+            }
             float reach = 5f;
             if (Project.FindSubsystem<SubsystemGameInfo>(true).WorldSettings.GameMode == GameMode.Creative)
             {
@@ -92,7 +111,8 @@ namespace SCIEPort.Features.Pyramid
             // enter the adjacent panel of that same monument first.
             if (!(Vector3.DistanceSquared(eye, target) <= (reach + 1) * (reach + 1))) return false;
             var hit = SubsystemTerrain.Raycast(eye, target, true, true,
-                (value, _) => !BlocksManager.Blocks[Terrain.ExtractContents(value)].IsPlacementTransparent);
+                (value, _) => Terrain.ExtractContents(value) == PyramidDecorRules.Index ||
+                    !BlocksManager.Blocks[Terrain.ExtractContents(value)].IsPlacementTransparent);
             if (!hit.HasValue || hit.Value.Distance > reach ||
                 Terrain.ExtractContents(hit.Value.Value) != PyramidDecorRules.Index) return false;
             int data = Terrain.ExtractData(hit.Value.Value);

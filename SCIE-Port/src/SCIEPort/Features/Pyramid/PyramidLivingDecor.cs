@@ -30,6 +30,11 @@ namespace SCIEPort.Features.Pyramid
                 kind != PyramidDecorRules.Brazier && kind != PyramidMonuments.Brazier) return;
             if (PyramidMonuments.Part(data) != 0) return;
             Point2 origin = new Point2(point.X & ~15, point.Z & ~15);
+            if (kind == PyramidMonuments.Brazier && PyramidMonuments.IsMonument(data))
+            {
+                Track(origin, point, Terrain.ReplaceLight(value, 0), null);
+                return;
+            }
             PyramidState state = find(origin);
             if (state == null || !state.Site.Monumental || !state.Generated(point)) return;
             int y = point.Y - state.Site.BaseY;
@@ -58,6 +63,11 @@ namespace SCIEPort.Features.Pyramid
             int actual = Terrain.ReplaceLight(value, 0);
             if (actual != expected && (creature != null ||
                 Terrain.ReplaceData(actual, data ^ PyramidDecorRules.StateBit) != expected)) return;
+            Track(origin, point, actual, creature);
+        }
+
+        private void Track(Point2 origin, Point3 point, int actual, string creature)
+        {
             if (!decor.TryGetValue(origin, out var list)) decor.Add(origin, list = new List<Furnishing>());
             foreach (var item in list)
                 if (item.Point == point) return;
@@ -67,11 +77,14 @@ namespace SCIEPort.Features.Pyramid
         internal void ForgetDecor(Point2 origin)
         {
             decor.Remove(origin);
+            patrols.Remove(origin);
             if (planOrigin == origin) plan = null;
         }
 
         private bool UpdateDecor(PyramidState state, ComponentPlayer player, ref bool changedFire)
         {
+            Furnishing due = null;
+            int nextValue = 0;
             Vector3 position = player.ComponentBody.Position;
             int x = Terrain.ToCell(position.X) & ~15, z = Terrain.ToCell(position.Z) & ~15;
             for (int dx = -16; dx <= 16; dx += 16)
@@ -83,7 +96,8 @@ namespace SCIEPort.Features.Pyramid
                     Furnishing item = list[i];
                     Point3 p = item.Point;
                     bool fire = item.Creature == null;
-                    if ((fire && changedFire) || time.GameTime < item.Due || !state.Generated(p)) continue;
+                    if (time.GameTime < item.Due || (fire ? changedFire || Math.Abs(position.Y - p.Y) > 4f :
+                        state == null || !state.Generated(p))) continue;
                     float radius = fire ? 15f : 4.5f;
                     Vector3 center = new Vector3(p) + new Vector3(.5f);
                     if (Vector3.DistanceSquared(position, center) > radius * radius ||
@@ -97,13 +111,14 @@ namespace SCIEPort.Features.Pyramid
                     }
                     if (fire)
                     {
-                        // Stagger the first transition. At most one relight per world check.
-                        if (item.Due != 0)
+                        // Service the oldest deadline first. A busy gallery must not
+                        // starve the last fire in a neighbouring chunk.
+                        if (item.Due == 0) item.Due = time.GameTime + random.Float(1f, 4f);
+                        else if (due == null || item.Due < due.Due)
                         {
-                            terrain.ChangeCell(p.X, p.Y, p.Z, toggled);
-                            changedFire = true;
+                            due = item;
+                            nextValue = toggled;
                         }
-                        item.Due = time.GameTime + random.Float(3f, 11f);
                     }
                     else if (terrain.Project.FindSubsystem<SubsystemGameInfo>(true).WorldSettings.GameMode != GameMode.Harmless &&
                         Math.Abs(position.Y - p.Y) <= 2f && ShrineWorld.CanReach(terrain, player, p) &&
@@ -113,6 +128,12 @@ namespace SCIEPort.Features.Pyramid
                         return true;
                     }
                 }
+            }
+            if (due != null)
+            {
+                terrain.ChangeCell(due.Point.X, due.Point.Y, due.Point.Z, nextValue);
+                due.Due = time.GameTime + random.Float(3f, 9f);
+                changedFire = true;
             }
             return false;
         }

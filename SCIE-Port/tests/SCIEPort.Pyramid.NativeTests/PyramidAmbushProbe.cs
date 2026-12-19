@@ -21,15 +21,29 @@ public static partial class PyramidGuardianProbe
         project.FindSubsystem<SubsystemGameInfo>(true).WorldSettings.GameMode = GameMode.Creative;
         SettingsManager.CreativeReach = 7.5f;
         var runtime = (SubsystemBlockBehavior)Create(runtimeType);
-        TidePalaceProbe.Add(project, runtime);
+        var config = new ValuesDictionary();
+        config.PopulateFromDatabaseObject(db.Database.FindDatabaseObject("GameProject", db.ProjectTemplateType, true));
+        runtime.Initialize(project, config.GetValue<ValuesDictionary>("SCIEPortPyramid"));
+        project.m_subsystems.Insert(0, runtime);
         runtime.Load(new ValuesDictionary());
         var decor = (SubsystemBlockBehavior)Create(runtimeType.Assembly.GetType("SCIEPort.Features.Pyramid.SubsystemPyramidDecor"));
-        TidePalaceProbe.Add(project, decor);
+        decor.Initialize(project, config.GetValue<ValuesDictionary>("SCIEPortPyramidDecor"));
+        project.m_subsystems.Insert(0, decor);
         decor.Load(new ValuesDictionary());
-        terrain.m_subsystemBlockBehaviors = project.FindSubsystem<SubsystemBlockBehaviors>(true);
-        terrain.m_subsystemBlockBehaviors.m_blockBehaviorsByContents =
-            BlocksManager.Blocks.Select(b => new SubsystemBlockBehavior[0]).ToArray();
-        terrain.m_subsystemBlockBehaviors.m_blockBehaviorsByContents[886] = new[] { decor };
+        var registry = terrain.m_subsystemBlockBehaviors = project.FindSubsystem<SubsystemBlockBehaviors>(true);
+        var bindings = BlocksManager.Blocks.Select(b => b.Behaviors).ToArray();
+        try
+        {
+            for (int i = 0; i < bindings.Length; i++)
+                if (i != 886 && i != 1023) BlocksManager.Blocks[i].Behaviors = string.Empty;
+            registry.Load(new ValuesDictionary());
+            Check(registry.GetBlockBehaviors(886).Single() == decor &&
+                registry.GetBlockBehaviors(1023).Single() == runtime, "native GameProject and CSV route tomb interactions once");
+        }
+        finally
+        {
+            for (int i = 0; i < bindings.Length; i++) BlocksManager.Blocks[i].Behaviors = bindings[i];
+        }
         var updater = (TerrainUpdater)FormatterServices.GetUninitializedObject(typeof(TerrainUpdater));
         TidePalaceProbe.Put(updater, "m_terrain", terrain.Terrain);
         TidePalaceProbe.Put(terrain, "<TerrainUpdater>k__BackingField", updater);
@@ -92,11 +106,14 @@ public static partial class PyramidGuardianProbe
                 int slice = (int)siteType.GetMethod("ChunkBit", Instance)
                     .Invoke(site, new object[] { new Point2(root.X, root.Z) });
                 TidePalaceProbe.Put(State(runtime), "Slices", Full & ~slice);
+                var live = terrain.Terrain.GetChunkAtCell(root.X, root.Z);
+                live.State = TerrainChunkState.InvalidContents4;
                 open();
                 tick();
                 Check(project.Entities.Count == 0 && terrain.Terrain.GetCellValue(root.X, root.Y, root.Z) ==
-                    Terrain.MakeBlockValue(886, 0, 9), "missing coffin slice rejects the request");
-                TidePalaceProbe.Put(State(runtime), "Slices", Full - 1);
+                    Terrain.MakeBlockValue(886, 0, 9), "unready terrain rejects the request even with all twelve parts");
+                live.State = TerrainChunkState.Valid;
+                // Deliberately keep the stale saved mask for the successful physical interaction.
             }
             open();
             open();
@@ -136,6 +153,7 @@ public static partial class PyramidGuardianProbe
         }
         Console.WriteLine(role + " five royal coffins: 5 pharaohs + 40 mummies, no duplicates.");
         LivingTomb(project, terrain, runtime, decor, player, site, role, tick);
+        ReloadedTerrain(project, terrain, runtime, player, sites, role, tick, reload);
     }
 
     private static void Combat(Project project, SubsystemBlockBehavior runtime, ComponentPlayer player, WorkType role)

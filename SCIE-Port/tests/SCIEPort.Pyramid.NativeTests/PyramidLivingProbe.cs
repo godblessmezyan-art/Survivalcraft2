@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using Engine;
@@ -114,6 +115,99 @@ public static partial class PyramidGuardianProbe
         }
         Check(project.Entities.Count == 1 && shabtis.Count(p => at(p) != 0) > 0, "only some figurines wake");
         Console.WriteLine(role + " living tomb: 12 residents, brazier cycle, jackal, shabti and all-creature pursuit.");
+    }
+
+    private static void ReloadedTerrain(Project project, SubsystemTerrain terrain, SubsystemBlockBehavior runtime,
+        ComponentPlayer player, IDictionary sites, WorkType role, Action tick, Action reload)
+    {
+        // Keep the actual generated cells, discard both the save table and the block notification cache.
+        foreach (Entity e in project.Entities.ToArray()) project.RemoveEntity(e, true);
+        sites.Clear();
+        runtime.Load(new ValuesDictionary());
+        var hook = runtimeType.GetMethod("AfterNativeUpdates", Instance);
+        Action frame = () => { tick(); hook.Invoke(runtime, null); };
+        var origin = new Point3(-80, 72, -80);
+        var room = origin + new Point3(37, 1, 20);
+        player.ComponentBody.Position = new Vector3(room) + new Vector3(.5f, .01f, .5f);
+        Func<int> count = () => project.Entities.Count(e => e.ValuesDictionary.DatabaseObject.Name == "SCIEPortMummy");
+        CommonLib.WorkType = WorkType.Client;
+        for (int i = 0; i < 12; i++) frame();
+        Check(count() == 0, "client cannot seed a pack in a reloaded room");
+        CommonLib.WorkType = role;
+        for (int i = 0; i < 18; i++) frame();
+        Check(count() == 5, "reloaded entrance has five live mummies before opening anything, got " + count());
+        for (int i = 0; i < 14; i++) frame();
+        Check(count() == 5, "nearby patrol limit");
+        foreach (Entity e in project.Entities.ToArray()) project.RemoveEntity(e, true);
+        for (int i = 0; i < 6; i++) frame();
+        Check(count() == 0, "no immediate replacement after clearing the room");
+        project.FindSubsystem<SubsystemTime>(true).m_gameTime += 61;
+        for (int i = 0; i < 12; i++) frame();
+        Check(count() == 5, "a previously cleared pyramid can repopulate");
+        foreach (Entity e in project.Entities.ToArray()) project.RemoveEntity(e, true);
+
+        var root = origin + new Point3(60, -11, 67);
+        var fire = origin + new Point3(58, -11, 65);
+        var cells = terrain.Terrain;
+        Func<Point3, int> data = p => Terrain.ExtractData(cells.GetCellValue(p.X, p.Y, p.Z));
+        player.ComponentBody.Position = new Vector3(root) + new Vector3(3.5f, .01f, 1.5f);
+        player.ComponentCreatureModel.m_eyePosition = player.ComponentBody.Position + Vector3.UnitY * 1.55f;
+        player.m_subsystemPlayerStats = project.FindSubsystem<SubsystemPlayerStats>(true);
+        var miner = new ComponentMiner { m_entity = player.Entity, ComponentPlayer = player, ComponentCreature = player,
+            m_subsystemTerrain = terrain, m_subsystemBlockBehaviors = terrain.m_subsystemBlockBehaviors,
+            m_subsystemBodies = project.FindSubsystem<SubsystemBodies>(true),
+            m_subsystemMovingBlocks = project.FindSubsystem<SubsystemMovingBlocks>(true),
+            m_subsystemGameInfo = project.FindSubsystem<SubsystemGameInfo>(true) };
+        Action tap = () => {
+            var eye = player.ComponentCreatureModel.EyePosition;
+            var hit = miner.Raycast<TerrainRaycastResult>(new Ray3(eye, -Vector3.UnitX), RaycastMode.Interaction);
+            Check(hit.HasValue && Terrain.ExtractContents(hit.Value.Value) == 886 &&
+                (Terrain.ExtractData(hit.Value.Value) & 31) == 9 && miner.Interact(hit.Value), "native miner tap");
+        };
+        // Restore a closed lid in this isolated copy.
+        cells.SetCellValueFast(root.X, root.Y, root.Z, Terrain.MakeBlockValue(886, 0, 9));
+        tap();
+        if (role == WorkType.Local)
+        {
+            Check(data(root) == 137, "local interaction opens immediately");
+            player.ComponentMiner = miner;
+            player.ComponentInput = new ComponentInput { m_componentPlayer = player, IsControlledByTouch = true };
+            player.ComponentInput.m_playerInput.Interact = new Ray3(player.ComponentCreatureModel.EyePosition, -Vector3.UnitX);
+            hook.Invoke(runtime, null);
+            Check(data(root) == 137, "creative fallback cannot reclose a successful tap");
+            player.ComponentInput.m_playerInput.Interact = null;
+        }
+        for (int i = 0; i < 9; i++)
+        {
+            if (i == 4) reload();
+            frame();
+        }
+        Check(data(root) == 137 && count() == 8 && project.Entities.Count == 9 &&
+            project.Entities.Any(e => e.ValuesDictionary.DatabaseObject.Name == "SCIEPortPharaoh"),
+            "terrain-only coffin survives reload during its wave");
+        int changes = 0, previous = data(fire);
+        for (int i = 0; i < 54; i++)
+        {
+            frame();
+            if (data(fire) != previous) { changes++; previous = data(fire); }
+        }
+        Check(changes >= 2, "a brazier with no OnBlockGenerated callback goes dark and relights");
+        reload();
+        tap();
+        tick();
+        tap();
+        tick();
+        Check(data(root) == 137 && project.Entities.Count == 9 && sites.Count == 0,
+            "orphan coffin cannot farm a second wave or fabricate a reward");
+        if (role == WorkType.Local)
+        {
+            foreach (Entity e in project.Entities.ToArray()) project.RemoveEntity(e, true);
+            player.ComponentInput.m_playerInput.Interact = new Ray3(player.ComponentCreatureModel.EyePosition, -Vector3.UnitX);
+            hook.Invoke(runtime, null);
+            player.ComponentInput.m_playerInput.Interact = null;
+            Check(data(root) == 9, "creative touch works when a held item consumed the native interaction");
+        }
+        Console.WriteLine(role + " terrain-only tomb: native miner, five patrols, cooldown, restored wave and fire cycle.");
     }
 
     private static void AnubisCombat(Project project, Subsystem world, ComponentChaseBehavior boss, ComponentPlayer player, WorkType role)

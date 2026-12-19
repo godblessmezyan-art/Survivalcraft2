@@ -24,6 +24,10 @@ namespace SCIEPort.Features.Pyramid
         internal PyramidGuardianSkills Skills { get; private set; }
         private PyramidTraps traps;
         private bool withMiracles;
+        private double nextRecoveryLog;
+        private SubsystemPlayers players;
+        private SubsystemGameInfo gameInfo;
+        private SubsystemTime time;
 
         /// <inheritdoc/>
         public override int[] HandledBlocks => new int[0]; // Pyramid.csv supplies the native named binding.
@@ -38,7 +42,11 @@ namespace SCIEPort.Features.Pyramid
             traps = new PyramidTraps(SubsystemTerrain, Find);
             if (CommonLib.WorkType == WorkType.Client) return;
             withMiracles = Project.FindSubsystem<SubsystemMiracleSites>(false) != null;
+            players = Project.FindSubsystem<SubsystemPlayers>(true);
+            gameInfo = Project.FindSubsystem<SubsystemGameInfo>(true);
+            time = Project.FindSubsystem<SubsystemTime>(true);
             guardians = new PyramidGuardians(SubsystemTerrain, Find);
+            guardians.LoadWaves(values);
             Skills = new PyramidGuardianSkills(Project);
             foreach (object entry in values.GetValue("Pyramids", new ValuesDictionary()).Values)
             {
@@ -70,6 +78,7 @@ namespace SCIEPort.Features.Pyramid
         public override void Save(ValuesDictionary values)
         {
             if (CommonLib.WorkType == WorkType.Client) return;
+            guardians?.SaveWaves(values);
             var records = new ValuesDictionary();
             lock (gate)
             {
@@ -261,6 +270,43 @@ namespace SCIEPort.Features.Pyramid
             Skills?.Update();
         }
 
+        // Also runs for worlds whose terrain was already loaded when the mod
+        // was enabled. The usual update and the hook share the same timers.
+        internal void AfterNativeUpdates()
+        {
+            if (CommonLib.WorkType == WorkType.Client || guardians == null) return;
+            try
+            {
+                // Native item use runs before block interaction. In Creative mode a
+                // held item may consume the tap without dispatching it to the lid.
+                if (gameInfo.WorldSettings.GameMode == GameMode.Creative)
+                {
+                    foreach (var player in players.ComponentPlayers)
+                    {
+                        if (CommonLib.WorkType != WorkType.Local && player != CommonLib.MainPlayer) continue;
+                        Ray3? tap = player.ComponentInput?.PlayerInput.Interact;
+                        if (!tap.HasValue || player.ComponentMiner == null) continue;
+                        var hit = player.ComponentMiner.Raycast<TerrainRaycastResult>(tap.Value, RaycastMode.Interaction);
+                        if (!hit.HasValue || Terrain.ExtractContents(hit.Value.Value) != PyramidDecorRules.Index ||
+                            PyramidDecorRules.Kind(Terrain.ExtractData(hit.Value.Value)) != PyramidMonuments.Coffin) continue;
+                        Point3 point = hit.Value.CellFace.Point;
+                        if (SubsystemBedrockBlockBehavior.CheckIsInTerritoriy(point.X, point.Z, out Territoriy territory) &&
+                            !SubsystemBedrockBlockBehavior.AllowPlayerAction(player, territory)) continue;
+                        ApplyUse(player, point, hit);
+                    }
+                }
+                guardians.Update();
+                guardians.Patrol();
+            }
+            catch (System.Exception error)
+            {
+                // Keep this optional pass isolated from the other post-update hooks.
+                if (time.GameTime < nextRecoveryLog) return;
+                nextRecoveryLog = time.GameTime + 30;
+                Log.Error("[SCIEPort] Pyramid room update: " + error);
+            }
+        }
+
         private PyramidState Find(Point2 point)
         {
             lock (gate)
@@ -275,20 +321,21 @@ namespace SCIEPort.Features.Pyramid
             if (pending.Count < 32 && scheduled.Add(state)) pending.Enqueue(state);
         }
 
-        private void ApplyUse(ComponentPlayer player, Point3 point)
+        internal void ApplyUse(ComponentPlayer player, Point3 point, TerrainRaycastResult? tap = null)
         {
-            if (!player.IsAddedToProject || player.Project != Project || player.ComponentHealth.Health <= 0f ||
+            if (CommonLib.WorkType == WorkType.Client || !player.IsAddedToProject || player.Project != Project || player.ComponentHealth.Health <= 0f ||
                 !ShrineWorld.Ready(SubsystemTerrain, point) || !ShrineWorld.AllowsChange(point))
                 return;
             PyramidState state = Find(new Point2(point.X, point.Z));
-            if (state == null || !state.Generated(point)) return;
             int value = Cell(point);
-            if (state.Site.Monumental && Terrain.ExtractContents(value) == PyramidDecorRules.Index)
+            if (Terrain.ExtractContents(value) == PyramidDecorRules.Index)
             {
-                Project.FindSubsystem<SubsystemPyramidDecor>(false)?.UseMonument(player, point, value, state);
+                // An intact world-only monument is authoritative even when the
+                // Pyramids table is absent from a previously saved world.
+                Project.FindSubsystem<SubsystemPyramidDecor>(true).UseMonument(player, point, value, state, tap);
                 return;
             }
-            if (state.Slices != PyramidSite.Complete || state.Solved) return;
+            if (state == null || state.Slices != PyramidSite.Complete || state.Solved) return;
             for (int index = 0; index < PyramidSite.Seals.Length; index++)
             {
                 if (point != state.Site.World(PyramidSite.Seals[index]) ||

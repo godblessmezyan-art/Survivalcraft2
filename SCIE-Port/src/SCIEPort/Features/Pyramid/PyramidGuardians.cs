@@ -77,8 +77,8 @@ namespace SCIEPort.Features.Pyramid
                 if (!player.IsAddedToProject || player.ComponentHealth.Health <= 0f) continue;
                 Vector3 position = player.ComponentBody.Position;
                 PyramidState state = find(new Point2(Terrain.ToCell(position.X), Terrain.ToCell(position.Z)));
+                if (UpdateDecor(state, player, ref changedFire) || TryAwakenedGuard(state, position)) return;
                 if (state == null) continue;
-                if (TryAwakenedGuard(state, position) || UpdateDecor(state, player, ref changedFire)) return;
                 int residentMask = state.Site.Monumental ? Mask(state.Site) & ~(1 << 8) : Mask(state.Site);
                 if ((state.GuardiansSpawned & residentMask) == residentMask) continue;
                 for (int index = NextEncounter(state, position, 0); index >= 0;
@@ -119,32 +119,6 @@ namespace SCIEPort.Features.Pyramid
             int floor = terrain.Terrain.GetCellContents(point.X, point.Y - 1, point.Z);
             return floor == BasaltBlock.Index || floor == MarbleBlock.Index ||
                 floor == LimestoneBlock.Index || floor == SandstoneBlock.Index;
-        }
-
-        private bool TryAwakenedGuard(PyramidState state, Vector3 player)
-        {
-            for (int slot = 0; slot < state.CoffinSteps.Length; slot++)
-            {
-                int step = state.CoffinSteps[slot];
-                if (step == 0 || step >= PyramidState.LastStep) continue;
-                Point3 root = state.Coffin(slot);
-                Vector3 center = new Vector3(root) + new Vector3(1f, 0f, 1.5f);
-                if (Math.Abs(player.Y - center.Y) > 4f || Vector3.DistanceSquared(player, center) > 12f * 12f ||
-                    !state.Generated(root) || !ShrineWorld.Ready(terrain, root) || !ShrineWorld.AllowsChange(root)) continue;
-                for (int i = 0; i < Ring.Length; i++)
-                {
-                    Point2 offset = Ring[(step - 1 + i) % Ring.Length];
-                    Point3 point = root + new Point3(offset.X, 0, offset.Y);
-                    if (!state.Generated(point) || !ShrineWorld.Ready(terrain, point) || !ShrineWorld.AllowsChange(point)) continue;
-                    if (!StoneFloor(point)) continue;
-                    Vector3 spawn = new Vector3(point) + new Vector3(.5f, .01f, .5f);
-                    if (!HasHeadroom(terrain.Terrain, point) || IsOccupied(spawn)) continue;
-                    nextCheck = time.GameTime + .16;
-                    if (TrySpawn(step == 1 ? Pharaoh : Mummy, spawn)) state.CoffinSteps[slot]++;
-                    return true;
-                }
-            }
-            return false;
         }
 
         internal static int EncounterFor(PyramidState state, Vector3 position) =>
@@ -240,6 +214,7 @@ namespace SCIEPort.Features.Pyramid
                 project.AddEntity(entity);
                 if (entity.IsAddedToProject && intruder != null)
                     entity.FindComponent<ComponentChaseBehavior>(true).Attack(intruder, 20f, 20f, true);
+                if (entity.IsAddedToProject) lastSpawn = time.GameTime;
                 return entity.IsAddedToProject;
             }
             catch (Exception error)

@@ -1,5 +1,12 @@
 # 测试结果
 
+## 2026-12-20 · 1.24.4 金字塔巡守与开棺
+
+- Windows 使用 .NET SDK 9.0.300、net472 1.0.3 参考程序集与 `DOTNET_ROLL_FORWARD=Major`。运行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/Test-Environment.ps1 -GameDir $game`，再运行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir $game -Configuration Release -OutputDir $out`。`$game` 为 Net_x25.01.17，`$out` 为 `SCIE-Port/artifacts/tomb1244`。根环境、移植工程环境、ABI、完整构建与包校验全部通过。金字塔 18,454 项、守卫 892 项、杜阿特规则 585 项、杜阿特原生 270,538 项通过。另核验书柜、五分类、钓鱼、天工绘卷、云天书典与统一包。
+- 在 Windows Net_x25.01.17 的单机和主机隔离工程加载实际 GameProject、XDB 与墓室 CSV，由 SubsystemBlockBehaviors 解析编号 886 与 1023，通过 ComponentMiner.Raycast 和 Interact 触发真实交互。覆盖创造触屏事件、原生与补查去重、隔墙拒绝、区块未就绪、旧切片位缺失和 234 主机请求。五具石棺各生成 1 名法老和 8 只木乃伊。
+- 回归专门保留 25 个生成区块并清空遗址行和火盆索引，不重发 OnBlockGenerated。对照同一场景，1.24.3 发布 DLL 在 Local 和 Server 均为入口 0 只、棺盖 DATA9、伏兵 0、火盆变化 0 次。1.24.4 在两种角色均为入口 5 只、棺盖 DATA137、伏兵 9。首次对照中随后 27 秒火盆分别变化 4 次和 6 次，时间随机。另检查 60 秒补充预算、开棺中途保存重载、再次开启不重复、普通客户端不改状态。此故障条件可复现三种现象，无法据此确定用户存档中的具体原因。
+- 原生探针运行于无界面隔离工程。Android 7723 手机、玩家原存档、实际光效和真实联机待验证。
+
 ## 2026-12-20 · 1.24.3 杜阿特引魂触发修复
 
 - 用户实测 1.24.2 新建世界、手机单机时，阿努比斯半血完全没有反应。代码复核确认：旧实现只在 `Fight()` 且 `Target != null` 时检查半血，进入后立即把 `enraged` 置真且只调用一次 `TryOpenDuat`；远程/范围伤害未建立目标、或首次尝试失败后，首领降到半血也不会再尝试引魂，表现为完全无反应。另有旧会话锚点判定仅认新带、取消引魂后 `DuatOpened` 残留的问题。

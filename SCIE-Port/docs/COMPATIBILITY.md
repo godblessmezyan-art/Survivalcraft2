@@ -1,5 +1,9 @@
 # SCIE-Port 兼容性记录
 
+## 1.24.4 · 金字塔巡守与开棺
+
+Windows Net_x25.01.17，2.4.0.0，API 1.42，net472。Survivalcraft.exe 的 SHA-256 为 `3D14B8D698546F13E66FBF49DBCFAC45A2CDDFC97709D738050DF2E1CC74A7AD`。原生 GameProject、CSV、ComponentMiner.Raycast 和 Interact 的调用链已确认。复用已有 SubsystemUpdate 钩子，读取 ComponentInput.PlayerInput.Interact 并在权威端补查墓室。普通客户端沿用原生同步和 234 号请求。原有 Pyramids 数据格式及点位保留。仅缺少匹配槽位的王棺会增加可选 PyramidWaves 行，按 Point3 根坐标与 Step 记录。未增加物品、模型、网络包或 XDB。Android 7723、触控手感和真实房间待验证。[验证记录](TEST-RESULTS.md)
+
 ## 1.24.3 · 杜阿特引魂触发修复
 
 目标、方块号、221 号包与存档键均不变。`ComponentAnubisChase` 的半血检测移出仅在 `Target != null` 时执行的 `Fight`，改为权威端每帧检查并在未成功打开时每秒重试；`DuatOpened` 在无活动会话时自动清理，取消引魂后设置 10 秒重试冷却，失败原因通过 `[SCIEPort:Duat] Trigger unavailable` 节流记录。`IsPlayerInDuat`、`SameDuatRealm`、天空混合与战斗参与判定统一按当前会话锚点及新旧保留带识别，修复 1.24.1 旧远东会话恢复和 1.24.2 新锚点的判定不一致。新增的持续重试与日志不改变触发阈值（生命 <=50%）或敌意模式限制。Windows 完整构建与探针通过；Android 7723 实机触发、加载与性能仍待验证。[杜阿特](DUAT-1.24.1.md)
