@@ -1,5 +1,16 @@
 # 测试结果
 
+## 2026-12-20 · 1.24.5 杜阿特自动退出修复、昏暗光照、红眼与金字塔巡守合并
+
+- 合并另一主线 1.24.4 的 `97f2a92`（金字塔巡守/创造开棺/旧墓室火盆与木乃伊补充）与 `bc7413d`（1.24.4 发布记录），保留本工作副本对杜阿特自动退出、昏暗可见光照与联机握手的未提交修复，并新增阿努比斯红色脉动发光眼睛。
+- 杜阿特约 3 秒退出根因（强证据推断，待实机日志确认）：`Anubis.xdb` 继承 `AICreature`，原版 `ComponentSpawn.AutoDespawn=True`；反编译 `SubsystemSpawn.DespawnChunks` 每 2 秒清距离所有玩家 XZ 超过 52 格的自动清除实体，`Despawn()` 约 2 秒后移除首领触发 `ForgetBossDuat` 返回。修复：`Anubis.xdb` 新增独立 GUID 的 `Spawn` 成员覆盖 `AutoDespawn=False`（参数 GUID `76cc44b0-38ae-47f1-b4e0-35942a79b46c`，避免原版模板 GUID 重复冲突），`ComponentAnubisChase.OnEntityAdded` 再次强制关闭以覆盖旧存档及旧模板实体。
+- 杜阿特光照：`DuatLightBlock` 发光 `{9,6,7,8}`、`DuatScaleBlock` 9 部件 `{1,3,4,2,3,3,12,10,13}`；`DuatLayout` 地面间隔 8 格符纹嵌灯与天平座前 3 灯、四壁 y=18 柔光；雾色 `Color(32,24,48)` 混合 0.84。联机握手：Loading/Returning 的 Prepare 每 2 秒重发、Commit 每 1.5 秒重发，客户端同计划复用租约、重复 Commit 重发 Ack、返回以服务端原点为准、Victory 锁输入。
+- 红色发光眼睛：`SubsystemAnubis.Visuals` 以 `ComponentAnubisModel` 头部骨骼绝对矩阵乘以相机逆视图矩阵，在头骨局部 (±0.196, 0.242, 0.248) 用加色批次绘制三层摄像机朝向光晕盘（外层暗红 0.24、内层朱红 0.115、核心暖红 0.05），随呼吸脉动，半血狂暴时尺寸 1.32 倍且闪烁更快；仅表现层，不改模型、贴图、碰撞、伤害与网络协议。
+- Windows 验证：`.NET SDK 9.0.300`、net472 1.0.3 参考程序集、`DOTNET_ROLL_FORWARD=Major`、`SCNET_GAME_DIR=D:/Games/SCNET-x25.01.17`。`Test-Environment.ps1 -GameDir` 通过；`Build-NetMod.ps1 -GameDir -Configuration Release` 退出 0，全部工程 0 警告 0 错误。杜阿特规则 585 项、杜阿特原生 270,538 项、金字塔固定目标 18,454 项、金字塔守卫 892 项（含 Local/Server 创造开棺、旧墓室木乃伊补充与火盆循环）全部通过，其余既有回归保持通过；包内 304 条目与 XDB/资源校验通过。
+- 构建源码提交 `bbd3b8a73e0920a6c035bef04af89ae7675b61d2`（父提交 `bc7413d`，已完整包含 `97f2a92` 与 `04f572d` 历史）。程序集 1.24.5.0，MVID `2d4ac465-c8c7-432e-a96c-4dacdf516bba`。统一包与版本副本逐字节相同，15,928,822 字节，304 个条目，SHA-256 `1a40c48c02b067fb8a97b3ee15aaf9e1807bd805ec48255c88b4540cd2dfe58a`。
+- 以管理员身份预发布到[云天幻境模组更新](https://wxhappylife.top/digital-study/index.html#mod-updates)（preview=true）。公开清单 SCIEPort 1.24.5 预发布，文件名/大小/摘要一致；[完整下载](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.24.5/netmod)回读 15,928,822 字节、SHA-256 一致，304 个 ZIP 条目逐项摘要一致。下载线上 1.24.4 包内 DLL 调用 `ReleaseUpdates.FindCloudAssets(feed, "SCIEPort", 1.24.4.0, "1.42", "2.4.10.6")`，结果为唯一一项 1.24.5.0 预发布，名称、地址、大小 15,928,822、摘要与本地一致。
+- 待验证：Android 7723 手机实际加载后阿努比斯不再约 3 秒消失、杜阿特昏暗但天平/景物可辨的实际观感、红眼在实机与不同画质下的亮度、真实联机所有玩家拉入/握手重试与返回；若仍出现 3 秒退出，请提供设备日志中的 `[SCIEPort:Duat]` 行。当前不宣称手机或真实联机兼容。
+
 ## 2026-12-20 · 1.24.4 金字塔巡守与开棺
 
 - Windows 使用 .NET SDK 9.0.300、net472 1.0.3 参考程序集与 `DOTNET_ROLL_FORWARD=Major`。运行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/Test-Environment.ps1 -GameDir $game`，再运行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir $game -Configuration Release -OutputDir $out`。`$game` 为 Net_x25.01.17，`$out` 为 `SCIE-Port/artifacts/tomb1244`。根环境、移植工程环境、ABI、完整构建与包校验全部通过。金字塔 18,454 项、守卫 892 项、杜阿特规则 585 项、杜阿特原生 270,538 项通过。另核验书柜、五分类、钓鱼、天工绘卷、云天书典与统一包。
