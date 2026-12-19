@@ -1,5 +1,15 @@
 # 测试结果
 
+## 2026-12-20 · 1.24.2 杜阿特流畅度修复
+
+- 问题定位：旧锚点位于远东 3,800,000–3,990,000，float 最小步进为 0.25 格，角色、镜头与碰撞呈四分之一格跳变（用户反馈落地后移动发涩掉帧）；同时原生相机固定以 64 格内容半径分配区块，5×5 口袋外的野外区块在走动时持续生成，且杜阿特区块先完整跑过原生 Pass1–4 再覆盖布局。
+- 修改：新锚点带改为 180,000–200,000（16 对齐、种子确定，float 步进 0.015625 格），`ValidAnchor` 与 `DuatTerrain` 同时接受 1.24.1 旧远东锚点进行中会话；围绕口袋保留 15×15 区块（相对锚点区块 -5..9，240×240 格）全空气隔离带，完整覆盖相机内容窗口；`PlantTerrainGenerator` 在 Pass1 拦截并清零口袋及隔离带，Pass2/Pass3 跳过，Pass4 口袋直接写入杜阿特布局、隔离带直接返回，不再执行原生地形、地质、金字塔、海底宫殿、植物、自然奇观与云瀑清理。方块号 827–834、221 号包、46 格租约与存档键均未改动。
+- 在 Windows 使用 .NET SDK 9.0.300、net472 参考程序集、`DOTNET_ROLL_FORWARD=Major`。运行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Test-Environment.ps1 -GameDir D:/Games/SCNET-x25.01.17` 与 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release`，环境、ABI、XDB、模型、加载器、权限与包校验全部通过，0 警告、0 错误。
+- 杜阿特纯规则测试增至 585 项通过（新增低精度锚点带、旧远东锚点兼容、隔离带 -5..9 边界与相机窗口覆盖检查）；原生探针 270,538 项通过；`Test-Duat.ps1` 图集/CSV/包内资源哈希通过。1.24.0 金字塔 18,454 项、守卫 865 项、绘卷、模型、生态、家居、物品栏、建造与书典等既有检查保持通过。
+- 构建源码提交 `31cf463977bd66c8a746f64b8de0716f470500d5`。程序集 1.24.2.0，MVID `b63a1215-a8c7-4a1d-9e42-97f427487418`。统一包与版本副本逐字节相同，15,924,223 字节，304 个条目，SHA-256 `6652eee0b4db625a56968c88279f496d46b0f9f9b463ab9bcadfd57eb2345679`。
+- 2026-12-20 以管理员身份发布到[云天幻境模组更新](https://wxhappylife.top/digital-study/index.html#mod-updates)，因 Android 7723 与真实联机未实测，按预发布发布（preview=true）。公开目录返回 SCIEPort 1.24.2、文件名 `荒野探险家-1.24.2.netmod`、大小 15,924,223、摘要一致且 1.24.1 历史条目保留；[完整下载](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.24.2/netmod)回读 15,924,223 字节，SHA-256 与全部 304 个 ZIP 条目逐项校验通过。使用线上 1.24.1 原包 `SCIEPort.dll` 调用 `ReleaseUpdates.FindCloudAssets`（公开清单、1.24.1.0、API 1.42、SC 2.4.10.6），唯一目标为 1.24.2 预发布，名称、地址、长度、摘要均匹配。
+- 尚待验证：Android 7723 新锚点落地移动手感与帧率、旧 1.24.1 进行中远东会话兼容与下一次引魂切换新锚点、真实联机引魂/返回同步及 7723 实机触屏。Windows 与离线夹具通过不代表手机或真实联机兼容。
+
 ## 2026-12-20 · 1.24.1 杜阿特与法老墓室
 
 - 在 Windows 使用 .NET SDK 9.0.300、net472 参考程序集、`DOTNET_ROLL_FORWARD=Major`。运行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Test-Environment.ps1 -GameDir D:/Games/SCNET-x25.01.17` 与 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release`，环境、ABI、XDB、模型、加载器、权限与包校验全部通过，0 警告、0 错误。
