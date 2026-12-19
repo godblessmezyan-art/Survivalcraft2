@@ -1,5 +1,14 @@
 # 测试结果
 
+## 2026-12-20 · 1.24.3 杜阿特引魂触发修复
+
+- 用户实测 1.24.2 新建世界、手机单机时，阿努比斯半血完全没有反应。代码复核确认：旧实现只在 `Fight()` 且 `Target != null` 时检查半血，进入后立即把 `enraged` 置真且只调用一次 `TryOpenDuat`；远程/范围伤害未建立目标、或首次尝试失败后，首领降到半血也不会再尝试引魂，表现为完全无反应。另有旧会话锚点判定仅认新带、取消引魂后 `DuatOpened` 残留的问题。
+- 修改：权威端在 `ComponentAnubisChase.Update` 每帧检查 `Fraction <= 0.5`，进入狂暴并每秒调用 `TryOpenDuat` 直到成功；无活动会话时清理首领残留 `DuatOpened`；取消引魂后 10 秒冷却再重试；`TryOpenDuat` 对非权威端、非敌意模式、首领不可用、方块缺失、无存活参与者、区块租约失败分原因节流记录日志，打开与开始加载记录锚点；`IsPlayerInDuat`、`SameDuatRealm`、天空混合与战斗内判定统一按当前会话锚点并识别新旧两个保留带。
+- Windows 完整构建：`SCIE-Port/scripts/Test-Environment.ps1` 与 `SCIE-Port/scripts/Build-NetMod.ps1 -Configuration Release` 全部通过，0 警告、0 错误；杜阿特纯规则 585 项通过，原生探针 270,538 项通过，其余既有回归（墓室、守卫、绘卷、模型、生态、家居、书典等）保持通过。
+- 构建源码提交 `1664d13acbd5d47c0a8451f3ce014bafc072ddad`。程序集 1.24.3.0，MVID `d717d9f5-f741-42d4-b853-d9d184e95c01`。统一包 15,925,108 字节，304 个条目，SHA-256 `a7dc4a084fe7da08efc7e9210eb80126b148defefb3160ab6df5fa243399f7ba`。
+- 以管理员身份预发布到[云天幻境模组更新](https://wxhappylife.top/digital-study/index.html#mod-updates)（preview=true）；公开目录 1.24.3 元数据一致且保留 1.24.2/1.24.1 条目，[完整下载](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.24.3/netmod)回读 15,925,108 字节、SHA-256 及全部 304 个 ZIP 条目校验通过。用线上 1.24.2 原包 DLL 实测 `FindCloudAssets` 唯一发现 1.24.3 预发布，名称、地址、大小、摘要匹配。
+- 待验证：Android 7723 实机新建世界半血引魂是否正常拉入、落地移动与帧率、旧 1.24.1/1.24.2 存档兼容及真实联机。若仍不触发，需要设备日志中的 `[SCIEPort:Duat] Trigger unavailable` / `Opened` / `Loading` / `Cancelled` 行定位具体拒绝原因与装载阶段。
+
 ## 2026-12-20 · 1.24.2 杜阿特流畅度修复
 
 - 问题定位：旧锚点位于远东 3,800,000–3,990,000，float 最小步进为 0.25 格，角色、镜头与碰撞呈四分之一格跳变（用户反馈落地后移动发涩掉帧）；同时原生相机固定以 64 格内容半径分配区块，5×5 口袋外的野外区块在走动时持续生成，且杜阿特区块先完整跑过原生 Pass1–4 再覆盖布局。
