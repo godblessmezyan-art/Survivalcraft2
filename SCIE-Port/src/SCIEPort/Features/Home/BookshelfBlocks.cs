@@ -25,17 +25,18 @@ namespace SCIEPort.Features.Home
     {
         /// <inheritdoc/>
         protected override BlockMesh CreateMesh(int data, int rotation) => BookshelfGeometry.Build(BlockIndex, data, rotation);
-        /// <summary>Resolves the four 2x2 slots, or null when a native material is unavailable.</summary>
+        /// <summary>Maps the 2x2 pattern into SCNET's nine slots, or skips it if a material is unavailable.</summary>
         protected static string[] Materials(int planks, int sticks, int cotton)
         {
             string plank = Ingredient("PlanksBlock"), stick = Ingredient("StickBlock"), cottonId = Ingredient("CottonWadBlock");
             if (planks > 0 && string.IsNullOrEmpty(plank) || sticks > 0 && string.IsNullOrEmpty(stick) || cotton > 0 && string.IsNullOrEmpty(cottonId)) return null;
-            var ingredients = new List<string>(4);
-            for (int i = 0; i < planks; i++) ingredients.Add(plank);
-            for (int i = 0; i < sticks; i++) ingredients.Add(stick);
-            for (int i = 0; i < cotton; i++) ingredients.Add(cottonId);
-            while (ingredients.Count < 4) ingredients.Add(string.Empty);
-            return ingredients.ToArray();
+            var ingredients = new string[9];
+            for (int i = 0; i < planks + sticks + cotton; i++)
+            {
+                int slot = i % 2 + 3 * (i / 2);
+                ingredients[slot] = i < planks ? plank : i < planks + sticks ? stick : cottonId;
+            }
+            return ingredients;
         }
         private static string Ingredient(string typeName)
         {

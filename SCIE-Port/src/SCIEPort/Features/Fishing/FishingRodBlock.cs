@@ -46,7 +46,12 @@ namespace SCIEPort.Features.Fishing
                 RemainsCount = 0,
                 RequiredHeatLevel = 0f,
                 RequiredPlayerLevel = 0f,
-                Ingredients = new[] { stickId, lineId, string.Empty, lineId },
+                // Even the personal crafting grid uses a three-slot row stride.
+                Ingredients = new[] {
+                    stickId, lineId, null,
+                    null,    lineId, null,
+                    null,    null,   null
+                },
                 Description = "鱼竿",
                 Message = string.Empty,
                 IsAdHocCraftingRecipe = false

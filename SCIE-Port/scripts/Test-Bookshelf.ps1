@@ -130,9 +130,9 @@ if($AssemblyPath){
     foreach($box in $upperBoxes){if($box.Max.Y -gt .921){throw 'Tall book upper collision exceeds the authored shelf height'}}
     $table=[Game.BlocksManager]::Blocks
     $game=[Game.Block].Assembly
-    $planks=[Activator]::CreateInstance($game.GetType('Game.PlanksBlock',$true));$planks.BlockIndex=21;$planks.CraftingId='test:planks'
-    $stick=[Activator]::CreateInstance($game.GetType('Game.StickBlock',$true));$stick.BlockIndex=23;$stick.CraftingId='test:stick'
-    $cotton=[Activator]::CreateInstance($game.GetType('Game.CottonWadBlock',$true));$cotton.BlockIndex=205;$cotton.CraftingId='test:cotton'
+    $planks=[Activator]::CreateInstance($game.GetType('Game.PlanksBlock',$true));$planks.BlockIndex=21;$planks.CraftingId='testplanks'
+    $stick=[Activator]::CreateInstance($game.GetType('Game.StickBlock',$true));$stick.BlockIndex=23;$stick.CraftingId='teststick'
+    $cotton=[Activator]::CreateInstance($game.GetType('Game.CottonWadBlock',$true));$cotton.BlockIndex=205;$cotton.CraftingId='testcotton'
     for($i=0;$i -lt $table.Length;$i++){if($null -eq $table[$i]){$table[$i]=$planks}}
     $table[21]=$planks;$table[23]=$stick;$table[205]=$cotton
     $filled=@{973=4;974=4;975=4;976=2}
@@ -141,7 +141,7 @@ if($AssemblyPath){
         $recipes=@($blocks[$id].GetProceduralCraftingRecipes())
         if($recipes.Count -ne 1){throw "Book block $id must expose exactly one recipe"}
         $recipe=$recipes[0]
-        if($recipe.Ingredients.Count -ne 4){throw "Book recipe $id is not a two-by-two recipe"}
+        if($recipe.Ingredients.Count -ne 9){throw "Book recipe $id must expose the native 3x3 grid"}
         if(@($recipe.Ingredients | Where-Object {$_}).Count -ne $filled[$id]){throw "Book recipe $id material count changed"}
         if($recipe.ResultCount -ne 1 -or $recipe.RequiredHeatLevel -ne 0 -or $recipe.RequiredPlayerLevel -ne 0){throw "Book recipe $id requirements changed"}
         if([Game.Terrain]::ExtractContents($recipe.ResultValue) -ne $id){throw "Book recipe $id returns the wrong block"}

@@ -24,6 +24,7 @@ try { $decoded = $decode.Invoke($null, @($content)) } finally { $content.Dispose
 $nativeZip = [IO.Compression.ZipArchive]::new($decoded, [IO.Compression.ZipArchiveMode]::Read)
 try {
     $databaseXml = [System.Xml.Linq.XElement]::Parse((Read-EntryText $nativeZip.GetEntry('Assets/Database.xml')))
+    $nativeBlockData = Read-EntryText $nativeZip.GetEntry('Assets/BlocksData.txt')
 } finally { $nativeZip.Dispose() }
 
 $modZip = [IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $Package).Path)
@@ -125,3 +126,6 @@ foreach ($projectName in @('Project', 'GameProject')) {
 }
 
 Write-Host "Project and GameProject: $($bindings.Count) packaged behavior names resolved; water 18/1013 share the native behavior; old name reproduced the startup error."
+
+# Last in this isolated process, as the crafting fixture populates the native registries.
+& (Join-Path $PSScriptRoot 'Test-CraftingRecipes.ps1') -Mod $mod -Tables $tables -NativeData $nativeBlockData
