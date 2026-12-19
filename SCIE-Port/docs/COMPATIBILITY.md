@@ -1,5 +1,9 @@
 # SCIE-Port 兼容性记录
 
+## 1.22.11 · 法老石棺与守卫
+
+Windows `Net_x25.01.17`、程序集 2.4.0.0、API 1.42、net472 离线验证已确认。两种实体的原 ChaseBehavior 槽位使用 `ComponentPyramidChase`，继承目标版 `ComponentChaseBehavior` 并经 `IUpdateable` 调度。模板 GUID、原生 17 号动作包、234 号交互包、Hook 签名和 886 DATA 均不变。按棺增加可缺省的生成进度。Android 7723 和真实联机待验证。[守卫](PYRAMID-GUARDIANS-1.5.0.md) · [测试](TEST-RESULTS.md)
+
 ## 1.22.10 · 修复自定义物品合成闪退
 
 Windows `Net_x25.01.17`、程序集 2.4.0.0、API 1.42、net472。原生合成组件的九格输入以 `null` 表示空位。鱼竿 972 和家居 973–976 的 2×2 配方使用下标 0、1、3、4。单机离线复现及修复验证已确认，物品 ID、材料、产量、存档和网络协议保持不变。Android 7723、触屏合成和真实联机待验证。[修复记录](CRAFTING-CRASH-FIX-1.22.10.md) · [测试记录](TEST-RESULTS.md)

@@ -36,6 +36,7 @@
         <Parameter Name="AttackPower" Guid="a80d858f-d85a-58dc-864b-1e8402a2af16" Value="12" Type="float" />
       </MemberComponentTemplate>
       <MemberComponentTemplate Name="ChaseBehavior" Guid="a9718837-ac9f-5798-9e51-d170e16f597d" InheritanceParent="31894441-d90a-4549-9264-db9dbe20e234">
+        <Parameter Name="Class" Guid="768fa7d0-cedc-40c1-9c71-b737f950e078" Value="SCIEPort.Features.Pyramid.ComponentPyramidChase" Type="string" />
         <Parameter Name="AutoChaseMask" Guid="1ddc10b3-bbe7-5fd7-bfca-14cb0bbde12f" Value="0" Type="Game.CreatureCategory" />
         <Parameter Name="ChaseNonPlayerProbability" Guid="c0985608-68ff-50b4-87fe-13382a6b3004" Value="0" Type="float" />
         <Parameter Name="DayChaseRange" Guid="4d1eec9d-cc1e-5311-86c6-216eb501568c" Value="14" Type="float" />
@@ -97,6 +98,7 @@
         <Parameter Name="AttackPower" Guid="2aada42c-0075-5a22-ae7c-a2f77936f99c" Value="24" Type="float" />
       </MemberComponentTemplate>
       <MemberComponentTemplate Name="ChaseBehavior" Guid="4bdfcdcb-3baf-58bd-8260-0a2481417b49" InheritanceParent="31894441-d90a-4549-9264-db9dbe20e234">
+        <Parameter Name="Class" Guid="4016799c-3812-458c-8e6a-48a651415ab9" Value="SCIEPort.Features.Pyramid.ComponentPyramidChase" Type="string" />
         <Parameter Name="AutoChaseMask" Guid="0fa970f6-36fb-5235-b189-0786fc7f4831" Value="0" Type="Game.CreatureCategory" />
         <Parameter Name="ChaseNonPlayerProbability" Guid="74575b87-0ebb-511d-90bb-1c692f5f141e" Value="0" Type="float" />
         <Parameter Name="DayChaseRange" Guid="c298e89c-b2f7-507f-8fd5-9564a9becb6c" Value="16" Type="float" />

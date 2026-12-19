@@ -1,5 +1,11 @@
 # 测试结果
 
+## 2026-12-19 · 1.22.11 法老石棺与守卫
+
+- Windows `Net_x25.01.17`、2.4.0.0、API 1.42、net472。[程序集指纹](../../docs/PROJECT-REPAIR-2026-12-12.md)与本机目标一致。根目录和 SCIE-Port 的 `scripts/Test-Environment.ps1 -GameDir D:/Games/SCNET-x25.01.17` 均通过。SDK 9.0.300 编译 Release 为 0 警告、0 错误。
+- `SCIE-Port/scripts/Test-TidePalace.ps1` 金字塔 18,442 项、守卫与装饰 789 项通过。在内存中加载原生模板和实际墓室布局，Local 种子 68251 和 Server 种子 -7798 各开五具大型石棺，各得五名法老和四十只木乃伊。覆盖隔墙拒绝、非根格、234 号远程请求、缺失切片、占位、净空、重复开合、跨楼层暂停、中途存读进度、清场后读档和旧墓室。Client 不生成、不主动选敌。
+- 经原生 `IUpdateable` 与行为选择器确认低血量主动追击、同类阵营、受击反击、隔墙、无害模式、逐个生物类别选敌和目标死亡切换。检验近战免伤、免击退和免眩晕，非玩家定身、三跳诅咒、双目标裁决与光环归还。无头测试没有加载原生撞击音效，出现 `Audio/Impacts/Body` 警告。Android 7723 实际开盖、密集战斗表现和真实多人房间同步待验证。[专项](PYRAMID-GUARDIANS-1.5.0.md)
+
 ## 2026-12-19 · 1.22.10 合成闪退
 
 - Windows `Net_x25.01.17`、2.4.0.0、API 1.42、net472。[目标指纹](../../docs/PROJECT-REPAIR-2026-12-12.md)一致。根目录与 SCIE-Port 的 `scripts/Test-Environment.ps1 -GameDir D:/Games/SCNET-x25.01.17` 通过。SDK 9.0.300 编译 Release 为 0 警告、0 错误。

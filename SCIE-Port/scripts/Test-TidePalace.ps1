@@ -57,7 +57,8 @@ $compiler = New-Object Microsoft.CSharp.CSharpCodeProvider
     (Join-Path $root 'tests/SCIEPort.Geology.NativeTests/CloudfallNativeProbe.cs'),
     (Join-Path $root 'tests/SCIEPort.Geology.NativeTests/MiracleNativeProbe.cs'),
     (Join-Path $root 'tests/SCIEPort.Pyramid.NativeTests/PyramidNativeProbe.cs'),
-    (Join-Path $root 'tests/SCIEPort.Pyramid.NativeTests/PyramidGuardianProbe.cs')
+    (Join-Path $root 'tests/SCIEPort.Pyramid.NativeTests/PyramidGuardianProbe.cs'),
+    (Join-Path $root 'tests/SCIEPort.Pyramid.NativeTests/PyramidAmbushProbe.cs')
 )
 $compiled = $compiler.CompileAssemblyFromFile($options, $sources)
 if ($compiled.Errors.HasErrors) { throw (($compiled.Errors | ForEach-Object ToString) -join "`n") }

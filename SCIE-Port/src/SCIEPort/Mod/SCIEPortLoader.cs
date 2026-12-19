@@ -116,6 +116,12 @@ namespace SCIEPort.Mod
         {
             hitted = false;
             ComponentPlayer player = miner?.ComponentPlayer;
+            if (PyramidGuardianSkills.FriendlyHit(miner?.ComponentCreature, componentBody?.Entity))
+            {
+                attackPower = playerProbability = creatureProbability = 0f;
+                hitted = true;
+                return;
+            }
             // Native melee can hit a rider or the body underneath the intended animal.
             if (player == null && miner?.Entity?.FindComponent<ComponentChef>(false) != null &&
                 componentBody?.Entity?.FindComponent<ComponentPlayer>(false) != null)
@@ -157,6 +163,7 @@ namespace SCIEPort.Mod
         /// <inheritdoc />
         public override bool AttackBody(ComponentBody target, ComponentCreature attacker, Vector3 hitPoint, Vector3 hitDirection, ref float attackPower, bool isMeleeAttack)
         {
+            if (PyramidGuardianSkills.FriendlyHit(attacker, target?.Entity)) { attackPower = 0f; return true; }
             var santa = attacker?.Entity.FindComponent<ComponentSantaGuest>(false);
             if (santa != null)
             {
@@ -195,6 +202,7 @@ namespace SCIEPort.Mod
         /// <inheritdoc />
         public override void OnCreatureInjure(ComponentHealth componentHealth, float amount, ComponentCreature attacker, bool ignoreInvulnerability, string cause, out bool Skip)
         {
+            if (PyramidGuardianSkills.FriendlyHit(attacker, componentHealth?.Entity)) { Skip = true; return; }
             if (SubsystemMountainShelter.Protects(componentHealth?.Entity.FindComponent<ComponentBody>(false), attacker)) { Skip = true; return; }
             if (componentHealth?.Project.FindSubsystem<SubsystemHomeFurniture>(false)?.ProtectBedTemperature(componentHealth, attacker, ignoreInvulnerability, cause) == true) { Skip=true; return; }
             var death=componentHealth?.Project.FindSubsystem<SubsystemAbyssReaper>(false)?.Death;
@@ -216,7 +224,7 @@ namespace SCIEPort.Mod
         /// <inheritdoc />
         public override void AttackPowerParameter(ComponentBody target, ComponentCreature attacker, Vector3 hitPoint, Vector3 hitDirection, ref float impulseFactor, ref float stunTimeFactor, ref bool recalculate)
         {
-            if (SubsystemMountainShelter.Protects(target, attacker)
+            if (PyramidGuardianSkills.FriendlyHit(attacker, target?.Entity) || SubsystemMountainShelter.Protects(target, attacker)
                 || DomainProtected(target?.Entity.FindComponent<ComponentHealth>(false)) || AvalonProtected(target?.Entity.FindComponent<ComponentHealth>(false))
                 || ComponentRoyalGuardModel.HasAnimalArmor(target, attacker))
             { impulseFactor=0; stunTimeFactor=0; recalculate=false; }
@@ -250,7 +258,6 @@ namespace SCIEPort.Mod
         public override void SubsystemUpdate(float dt)
         {
             StormhammerVisuals.Update();
-            PyramidGuardianSkills.Update();
             // Register native wildlife after project loading; native updates own all spawning.
             CreatureWorldSpawn.Update();
             DeathAuthorityRuntime.AfterNativeUpdates();

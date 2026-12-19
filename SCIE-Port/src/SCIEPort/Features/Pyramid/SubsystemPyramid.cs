@@ -20,6 +20,7 @@ namespace SCIEPort.Features.Pyramid
         private readonly HashSet<PyramidState> scheduled = new HashSet<PyramidState>();
         private SubsystemBlockEntities entities;
         private PyramidGuardians guardians;
+        internal PyramidGuardianSkills Skills { get; private set; }
         private PyramidTraps traps;
         private bool withMiracles;
 
@@ -37,6 +38,7 @@ namespace SCIEPort.Features.Pyramid
             if (CommonLib.WorkType == WorkType.Client) return;
             withMiracles = Project.FindSubsystem<SubsystemMiracleSites>(false) != null;
             guardians = new PyramidGuardians(SubsystemTerrain, Find);
+            Skills = new PyramidGuardianSkills(Project);
             foreach (object entry in values.GetValue("Pyramids", new ValuesDictionary()).Values)
             {
                 if (!(entry is ValuesDictionary row)) continue;
@@ -49,11 +51,17 @@ namespace SCIEPort.Features.Pyramid
                         row.GetValue("ApproachFloor", -10), row.GetValue("Tomb", false), row.GetValue("Pointed", false),
                         row.GetValue("Monumental", false), row.GetValue("Dressed", false), row.GetValue("Haunted", false))
                     : new PyramidSite(origin, baseY, order, reward);
-                sites[PyramidSite.Region(origin)] = new PyramidState(site, row.GetValue("Slices", 0),
+                var state = new PyramidState(site, row.GetValue("Slices", 0),
                     row.GetValue("Progress", 0), row.GetValue("Stocked", false), row.GetValue("GuardiansSpawned", 0))
                 {
                     Miracle = MiracleDeposit.Read(row)
                 };
+                for (int i = 0; i < state.CoffinSteps.Length; i++)
+                {
+                    int step = row.GetValue("CoffinStep" + i, 0);
+                    state.CoffinSteps[i] = step >= 0 && step <= PyramidState.LastStep ? step : PyramidState.LastStep;
+                }
+                sites[PyramidSite.Region(origin)] = state;
             }
         }
 
@@ -86,6 +94,8 @@ namespace SCIEPort.Features.Pyramid
                     row.SetValue("Progress", state.Progress);
                     row.SetValue("Stocked", state.Stocked);
                     row.SetValue("GuardiansSpawned", state.GuardiansSpawned);
+                    for (int i = 0; i < state.CoffinSteps.Length; i++)
+                        if (state.CoffinSteps[i] != 0) row.SetValue("CoffinStep" + i, state.CoffinSteps[i]);
                     state.Miracle?.Save(row);
                     records.SetValue("Pyramid" + records.Count, row);
                 }
@@ -239,6 +249,7 @@ namespace SCIEPort.Features.Pyramid
                 Synchronize(state);
             }
             guardians?.Update();
+            Skills?.Update();
         }
 
         private PyramidState Find(Point2 point)
@@ -261,15 +272,17 @@ namespace SCIEPort.Features.Pyramid
                 !ShrineWorld.Ready(SubsystemTerrain, point) || !ShrineWorld.AllowsChange(point))
                 return;
             PyramidState state = Find(new Point2(point.X, point.Z));
-            if (state == null || state.Slices != PyramidSite.Complete)
-                return;
+            if (state == null || !state.Generated(point)) return;
             int value = Cell(point);
             if (state.Site.Monumental && Terrain.ExtractContents(value) == PyramidDecorRules.Index)
             {
-                Project.FindSubsystem<SubsystemPyramidDecor>(false)?.UseMonument(player, point, value);
+                // All twelve pieces of a royal coffin occupy one slice, even at a short view distance.
+                if (state.Slices != PyramidSite.Complete &&
+                    PyramidDecorRules.Kind(Terrain.ExtractData(value)) != PyramidMonuments.Coffin) return;
+                Project.FindSubsystem<SubsystemPyramidDecor>(false)?.UseMonument(player, point, value, state);
                 return;
             }
-            if (state.Solved) return;
+            if (state.Slices != PyramidSite.Complete || state.Solved) return;
             for (int index = 0; index < PyramidSite.Seals.Length; index++)
             {
                 if (point != state.Site.World(PyramidSite.Seals[index]) ||

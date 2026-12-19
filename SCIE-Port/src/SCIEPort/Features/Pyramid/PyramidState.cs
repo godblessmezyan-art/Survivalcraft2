@@ -1,4 +1,5 @@
 using System;
+using Engine;
 using SCIEPort.Features.Miracles;
 
 namespace SCIEPort.Features.Pyramid
@@ -11,6 +12,10 @@ namespace SCIEPort.Features.Pyramid
         internal int Progress { get; private set; }
         internal bool Stocked { get; private set; }
         internal int GuardiansSpawned { get; private set; }
+        // 0 = sealed, 1 = awakened, then one step per successfully added entity.
+        internal const int MummiesPerCoffin = 8;
+        internal const int LastStep = 1 + 1 + MummiesPerCoffin;
+        internal readonly int[] CoffinSteps;
         internal bool Solved => Site.Maze != null || Progress == PyramidSite.Seals.Length;
 
         internal PyramidState(PyramidSite site, int slices = 0, int progress = 0, bool stocked = false, int guardiansSpawned = 0)
@@ -20,6 +25,17 @@ namespace SCIEPort.Features.Pyramid
             Progress = Math.Min(PyramidSite.Seals.Length, Math.Max(0, progress));
             Stocked = Solved && stocked;
             GuardiansSpawned = guardiansSpawned & PyramidGuardians.Mask(site);
+            CoffinSteps = new int[site.Haunted ? PyramidLayout.Gallery + 1 : site.Monumental ? 1 : 0];
+        }
+
+        internal Point3 Coffin(int slot) => Site.World(PyramidLayout.CoffinRoot(Site.Maze.Seed, slot));
+
+        internal bool Generated(Point3 point) => (Slices & Site.ChunkBit(new Point2(point.X, point.Z))) != 0;
+
+        internal void Awaken(Point3 root)
+        {
+            for (int i = 0; i < CoffinSteps.Length; i++)
+                if (CoffinSteps[i] == 0 && Coffin(i) == root) CoffinSteps[i] = 1;
         }
 
         internal bool Press(int seal)

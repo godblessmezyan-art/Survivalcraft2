@@ -13,7 +13,7 @@ using Game.NetWork;
 using GameEntitySystem;
 using TemplatesDatabase;
 
-public static class PyramidGuardianProbe
+public static partial class PyramidGuardianProbe
 {
     private const BindingFlags Instance = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
     private const BindingFlags Static = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
@@ -52,6 +52,8 @@ public static class PyramidGuardianProbe
             Lifecycle(database, fixture, WorkType.Server);
             Lifecycle(database, fixture, WorkType.Local, true);
             Lifecycle(database, fixture, WorkType.Server, true);
+            Ambush(database, fixture, WorkType.Local, 68251);
+            Ambush(database, fixture, WorkType.Server, -7798);
             Decor();
         }
         finally
@@ -121,12 +123,8 @@ public static class PyramidGuardianProbe
         caches.Add("Models/Pyramid" + name, new List<object> { model });
     }
 
-    private static void Lifecycle(GameDatabase db, PyramidNativeProbe.Fixture fixture, WorkType role, bool maze = false)
+    private static void AddSystems(Project project)
     {
-        CommonLib.WorkType = role;
-        Project project;
-        SubsystemBlockBehavior palace;
-        var terrain = fixture(db, TerrainGenerationMode.Continent, out project, out palace, 711);
         var sky = new SubsystemSky();
         foreach (Subsystem subsystem in new Subsystem[]
         {
@@ -136,6 +134,15 @@ public static class PyramidGuardianProbe
             new SubsystemTimeOfDay(), new SubsystemWaterBlockBehavior(), new SubsystemModelsRenderer { m_subsystemSky = sky }
         })
             TidePalaceProbe.Add(project, subsystem);
+    }
+
+    private static void Lifecycle(GameDatabase db, PyramidNativeProbe.Fixture fixture, WorkType role, bool maze = false)
+    {
+        CommonLib.WorkType = role;
+        Project project;
+        SubsystemBlockBehavior palace;
+        var terrain = fixture(db, TerrainGenerationMode.Continent, out project, out palace, 711);
+        AddSystems(project);
 
         // Use the real project component loading to surface missing template dependencies.
         foreach (string name in new[] { "SCIEPortMummy", "SCIEPortPharaoh" })

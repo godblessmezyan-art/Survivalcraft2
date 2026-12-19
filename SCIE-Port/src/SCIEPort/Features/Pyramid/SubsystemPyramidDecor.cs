@@ -39,7 +39,7 @@ namespace SCIEPort.Features.Pyramid
             return true;
         }
 
-        internal void UseMonument(ComponentPlayer player, Point3 point, int value)
+        internal void UseMonument(ComponentPlayer player, Point3 point, int value, PyramidState state)
         {
             int data = Terrain.ExtractData(value);
             if (!PyramidMonuments.IsMonument(data)) return;
@@ -54,6 +54,10 @@ namespace SCIEPort.Features.Pyramid
             int rootValue = SubsystemTerrain.Terrain.GetCellValue(root.X, root.Y, root.Z);
             int toggled = Terrain.ExtractData(rootValue) ^ PyramidDecorRules.StateBit;
             SubsystemTerrain.ChangeCell(root.X, root.Y, root.Z, Terrain.ReplaceData(rootValue, toggled));
+            if (kind == PyramidMonuments.Coffin && PyramidDecorRules.IsOpen(toggled) &&
+                Terrain.ReplaceLight(SubsystemTerrain.Terrain.GetCellValue(root.X, root.Y, root.Z), 0) ==
+                PyramidMonuments.Value(kind, 0, true))
+                state.Awaken(root);
         }
 
         /// <inheritdoc/>

@@ -136,7 +136,8 @@ namespace SCIEPort.Features.Pyramid
             // Stone lintel above the rear bay. Both sides of the central monument stay walkable.
             Fill(59, -8, 66, 63, -8, 66, Sandstone);
             Fill(59, -10, 71, 62, -9, 71, Relief);
-            PlaceMonument(60, -11, 67, PyramidMonuments.Coffin);
+            Point3 coffin = CoffinRoot(seed, 0);
+            PlaceMonument(coffin.X, coffin.Y, coffin.Z, PyramidMonuments.Coffin);
             PlaceMonument(59, -11, 61, PyramidMonuments.Guardian);
             PlaceMonument(63, -11, 61, PyramidMonuments.Guardian);
             PlaceMonument(58, -11, 65, PyramidMonuments.Brazier, true);

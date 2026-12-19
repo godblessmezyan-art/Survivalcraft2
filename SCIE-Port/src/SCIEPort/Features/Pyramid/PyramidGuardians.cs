@@ -11,8 +11,17 @@ namespace SCIEPort.Features.Pyramid
     /// <summary>Creates the pyramid's resident creatures on the authoritative update thread.</summary>
     internal sealed class PyramidGuardians
     {
-        private const string Mummy = "SCIEPortMummy", Pharaoh = "SCIEPortPharaoh";
+        private const string Mummy = PyramidGuardianSkills.Mummy, Pharaoh = PyramidGuardianSkills.Pharaoh;
         private const float ArrivalRange = 14f;
+        // Alternate sides of the 2 x 3 coffin, then use spare positions if the aisle is occupied.
+        private static readonly Point2[] Ring =
+        {
+            new Point2(0, -1), new Point2(1, 3), new Point2(-1, 1), new Point2(3, 1),
+            new Point2(-2, -1), new Point2(3, 3), new Point2(-1, 3), new Point2(3, -1),
+            new Point2(1, -2), new Point2(2, 0), new Point2(-1, 2), new Point2(2, 2),
+            new Point2(1, -1), new Point2(0, 3), new Point2(-1, 0), new Point2(2, 1),
+            new Point2(-1, -1), new Point2(2, 3), new Point2(2, -1), new Point2(0, -2)
+        };
         private static readonly Encounter[] LegacyEncounters =
         {
             new Encounter(Mummy, new Point3(40, 1, 25), BasaltBlock.Index,
@@ -60,14 +69,45 @@ namespace SCIEPort.Features.Pyramid
                 if (!player.IsAddedToProject || player.ComponentHealth.Health <= 0f) continue;
                 Vector3 position = player.ComponentBody.Position;
                 PyramidState state = find(new Point2(Terrain.ToCell(position.X), Terrain.ToCell(position.Z)));
-                if (state == null || state.GuardiansSpawned == Mask(state.Site)) continue;
+                if (state == null) continue;
+                if (TryAwakenedGuard(state, position)) return;
+                int residentMask = state.Site.Monumental ? Mask(state.Site) >> 1 : Mask(state.Site);
+                if ((state.GuardiansSpawned & residentMask) == residentMask) continue;
                 int index = EncounterFor(state, position);
                 if (index < 0 || !IsSpawnClear(terrain, state.Site, index)) continue;
                 Vector3 spawn = SpawnPosition(state.Site, index);
                 if (IsOccupied(spawn)) continue;
-                TrySpawn(state, index, spawn);
+                if (TrySpawn(EncounterAt(state.Site, index).Template, spawn)) state.MarkGuardianSpawned(index);
                 return;
             }
+        }
+
+        private bool TryAwakenedGuard(PyramidState state, Vector3 player)
+        {
+            for (int slot = 0; slot < state.CoffinSteps.Length; slot++)
+            {
+                int step = state.CoffinSteps[slot];
+                if (step == 0 || step >= PyramidState.LastStep) continue;
+                Point3 root = state.Coffin(slot);
+                Vector3 center = new Vector3(root) + new Vector3(1f, 0f, 1.5f);
+                if (Math.Abs(player.Y - center.Y) > 4f || Vector3.DistanceSquared(player, center) > 12f * 12f ||
+                    !state.Generated(root) || !ShrineWorld.Ready(terrain, root) || !ShrineWorld.AllowsChange(root)) continue;
+                for (int i = 0; i < Ring.Length; i++)
+                {
+                    Point2 offset = Ring[(step - 1 + i) % Ring.Length];
+                    Point3 point = root + new Point3(offset.X, 0, offset.Y);
+                    if (!state.Generated(point) || !ShrineWorld.Ready(terrain, point) || !ShrineWorld.AllowsChange(point)) continue;
+                    int floor = terrain.Terrain.GetCellContents(point.X, point.Y - 1, point.Z);
+                    if (floor != BasaltBlock.Index && floor != MarbleBlock.Index &&
+                        floor != LimestoneBlock.Index && floor != SandstoneBlock.Index) continue;
+                    Vector3 spawn = new Vector3(point) + new Vector3(.5f, .01f, .5f);
+                    if (!HasHeadroom(terrain.Terrain, point) || IsOccupied(spawn)) continue;
+                    nextCheck = time.GameTime + .16;
+                    if (TrySpawn(step == 1 ? Pharaoh : Mummy, spawn)) state.CoffinSteps[slot]++;
+                    return true;
+                }
+            }
+            return false;
         }
 
         internal static int EncounterFor(PyramidState state, Vector3 position)
@@ -81,9 +121,10 @@ namespace SCIEPort.Features.Pyramid
             for (int i = 0; i < encounters.Length; i++)
             {
                 Encounter encounter = EncounterAt(state.Site, i);
-                if ((state.GuardiansSpawned & (1 << i)) != 0 || (encounter.Template == Pharaoh && !state.Solved)) continue;
+                if ((state.GuardiansSpawned & (1 << i)) != 0 ||
+                    (encounter.Template == Pharaoh && (state.Site.Monumental || !state.Solved))) continue;
                 Point3 spawn = state.Site.World(encounter.Point);
-                if ((state.Slices & state.Site.ChunkBit(new Point2(spawn.X, spawn.Z))) == 0) continue;
+                if (!state.Generated(spawn)) continue;
                 if (local.X >= encounter.RoomMin.X && local.X <= encounter.RoomMax.X &&
                     local.Y >= encounter.RoomMin.Y && local.Y <= encounter.RoomMax.Y &&
                     local.Z >= encounter.RoomMin.Z && local.Z <= encounter.RoomMax.Z &&
@@ -122,8 +163,12 @@ namespace SCIEPort.Features.Pyramid
             Point3 point = site.World(encounter.Point);
             if (!ShrineWorld.Ready(terrain, point) || !ShrineWorld.AllowsChange(point)) return false;
             Terrain cells = terrain.Terrain;
-            return cells.GetCellContents(point.X, point.Y - 1, point.Z) == encounter.Floor &&
-                cells.GetCellContents(point.X, point.Y, point.Z) == AirBlock.Index &&
+            return cells.GetCellContents(point.X, point.Y - 1, point.Z) == encounter.Floor && HasHeadroom(cells, point);
+        }
+
+        private static bool HasHeadroom(Terrain cells, Point3 point)
+        {
+            return cells.GetCellContents(point.X, point.Y, point.Z) == AirBlock.Index &&
                 cells.GetCellContents(point.X, point.Y + 1, point.Z) == AirBlock.Index &&
                 cells.GetCellContents(point.X, point.Y + 2, point.Z) == AirBlock.Index;
         }
@@ -139,10 +184,9 @@ namespace SCIEPort.Features.Pyramid
             return false;
         }
 
-        private void TrySpawn(PyramidState state, int index, Vector3 position)
+        private bool TrySpawn(string name, Vector3 position)
         {
             Project project = terrain.Project;
-            string name = EncounterAt(state.Site, index).Template;
             Entity entity = null;
             try
             {
@@ -151,14 +195,15 @@ namespace SCIEPort.Features.Pyramid
                 creature.ComponentBody.Position = position;
                 creature.ComponentSpawn.SpawnDuration = 0f;
                 project.AddEntity(entity);
-                state.MarkGuardianSpawned(index);
+                return entity.IsAddedToProject;
             }
             catch (Exception error)
             {
-                if (entity != null && entity.IsAddedToProject) state.MarkGuardianSpawned(index);
-                else entity?.Dispose();
+                bool added = entity != null && entity.IsAddedToProject;
+                if (!added) entity?.Dispose();
                 nextCheck = time.GameTime + 10;
                 Log.Error("[SCIEPort] Pyramid guardian spawn failed for " + name + ": " + error);
+                return added;
             }
         }
 

@@ -768,7 +768,9 @@ public static class PyramidNativeProbe
         TidePalaceProbe.Put(updater, "m_terrain", terrain.Terrain);
         TidePalaceProbe.Put(terrain, "<TerrainUpdater>k__BackingField", updater);
         var site = Create(siteType, new Point2(0, 0), 72, 0, 948, seed, 0, true, true, true);
-        Field<IDictionary>(runtime, "sites").Add(new Point2(0, 0), Create(stateType, site, Full, 0, true, 0));
+        object state = Create(stateType, site, Full, 0, true, 0);
+        Field<IDictionary>(runtime, "sites").Add(new Point2(0, 0), state);
+        var steps = Field<int[]>(state, "CoffinSteps");
         Point3 root = new Point3(60, 61, 67);
         var parts = new List<Point3>();
         for (int i = 0; i < 12; i++)
@@ -794,9 +796,11 @@ public static class PyramidNativeProbe
         Write(terrain.Terrain, obstruction, GraniteBlock.Index);
         request();
         Check(terrain.Terrain.GetCellValue(root.X, root.Y, root.Z) == closed, "coffin use is rejected through a wall");
+        Check(steps.Length == 1 && steps[0] == 0, "a blocked interaction cannot awaken the old royal tomb");
         Write(terrain.Terrain, obstruction, 0);
         request();
         Check(terrain.Terrain.GetCellValue(root.X, root.Y, root.Z) == opened, "upper piece opens the root with native reach");
+        Check(steps[0] == 1, "the upper piece awakens the royal coffin");
         CommonLib.WorkType = WorkType.Server;
         try
         {
@@ -814,6 +818,11 @@ public static class PyramidNativeProbe
             packet.Handle(networkProject, CommonLib.Net, true);
             ((IUpdateable)runtime).Update(0f);
             Check(terrain.Terrain.GetCellValue(root.X, root.Y, root.Z) == closed, "the existing remote request closes the same root");
+            Check(steps[0] == 1, "closing does not reset a wave");
+            steps[0] = 0;
+            packet.Handle(networkProject, CommonLib.Net, true);
+            ((IUpdateable)runtime).Update(0f);
+            Check(steps[0] == 1, "a remote opening awakens the same root on the host");
         }
         finally { CommonLib.WorkType = WorkType.Local; }
         terrain.ChangeCell(hit.X, hit.Y, hit.Z, 0);

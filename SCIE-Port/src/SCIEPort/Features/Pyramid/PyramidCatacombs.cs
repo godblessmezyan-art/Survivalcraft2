@@ -74,7 +74,7 @@ namespace SCIEPort.Features.Pyramid
                 }
                 SideVault(maze.Seed, level);
             }
-            UpperGallery(38 + 6 * (Pick(maze.Seed, 0, 0, 36) % 3));
+            UpperGallery(CoffinRoot(maze.Seed, Gallery));
             // Leave the entry spawn on limestone. These two marble inlays move the
             // three-block miracle deposit off the spawn row without moving the encounter.
             Set(36, 0, 20, Marble);
@@ -184,10 +184,22 @@ namespace SCIEPort.Features.Pyramid
             }
         }
 
+        // Stable save slots: royal chamber, one side vault per tier, then the gallery.
+        internal const int Gallery = 1 + PyramidMaze.Levels;
+
+        internal static Point3 CoffinRoot(int seed, int slot)
+        {
+            if (slot == 0) return new Point3(60, -11, 67);
+            if (slot == Gallery) return new Point3(36, 9, 37 + 6 * (Pick(seed, 0, 0, 36) % 3));
+            int level = slot - 1;
+            return new Point3(18 + 12 * (Pick(seed, level, 0, 35) % 3), 1 - 6 * level, 68);
+        }
+
         // The west balcony loops back to the same landing so it cannot bypass a tier.
         // Its lowest floor sits above the maze ceiling, even under the broken stone span.
-        private void UpperGallery(int z)
+        private void UpperGallery(Point3 coffin)
         {
+            int z = coffin.Z + 1;
             Fill(14, 1, z - 1, 17, 3, z + 1, 0);
             Set(13, 2, z, Stone.Value(Stone.Eye));
             Fill(20, 8, z - 8, 39, 8, z + 8, Limestone);
@@ -220,21 +232,21 @@ namespace SCIEPort.Features.Pyramid
             Fill(39, 9, z - 3, 39, 13, z + 3, Basalt);
             Fill(39, 10, z - 2, 39, 12, z + 2, Relief);
             Set(39, 11, z, Stone.Value(Stone.Eye));
-            PlaceMonument(36, 9, z - 1, PyramidMonuments.Coffin);
+            PlaceMonument(coffin.X, coffin.Y, coffin.Z, PyramidMonuments.Coffin);
         }
 
         private void SideVault(int seed, int level)
         {
             // Keep the entire sarcophagus inside one native chunk, with a different approach per tier.
-            int x = 19 + 12 * (Pick(seed, level, 0, 35) % 3), y = -6 * level;
-            int coffinX = x - 1;
+            Point3 coffin = CoffinRoot(seed, level + 1);
+            int x = coffin.X + 1, y = coffin.Y - 1;
             Fill(x - 3, y, 66, x + 3, y, 72, Basalt);
             Fill(x - 3, y + 1, 66, x + 3, y + 3, 72, 0);
             Fill(x - 1, y + 1, 64, x + 1, y + 3, 65, 0);
             Set(x, y + 1, 65, Marble);
             Set(x, y + 2, 65, Stone.Value(Stone.Eye));
             Set(x, y + 3, 65, Basalt);
-            PlaceMonument(coffinX, y + 1, 68, PyramidMonuments.Coffin);
+            PlaceMonument(coffin.X, coffin.Y, coffin.Z, PyramidMonuments.Coffin);
             PlaceMonument(x - 2, y + 1, 71, PyramidMonuments.Guardian);
             PlaceMonument(x + 2, y + 1, 71, PyramidMonuments.Guardian);
             PlaceMonument(x + 2, y + 1, 67, PyramidMonuments.Brazier, true);
