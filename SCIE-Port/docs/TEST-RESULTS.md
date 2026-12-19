@@ -6,6 +6,10 @@
 - `SCIE-Port/scripts/Test-TidePalace.ps1` 金字塔 18,442 项、守卫与装饰 789 项通过。在内存中加载原生模板和实际墓室布局，Local 种子 68251 和 Server 种子 -7798 各开五具大型石棺，各得五名法老和四十只木乃伊。覆盖隔墙拒绝、非根格、234 号远程请求、缺失切片、占位、净空、重复开合、跨楼层暂停、中途存读进度、清场后读档和旧墓室。Client 不生成、不主动选敌。
 - 经原生 `IUpdateable` 与行为选择器确认低血量主动追击、同类阵营、受击反击、隔墙、无害模式、逐个生物类别选敌和目标死亡切换。检验近战免伤、免击退和免眩晕，非玩家定身、三跳诅咒、双目标裁决与光环归还。无头测试没有加载原生撞击音效，出现 `Audio/Impacts/Body` 警告。Android 7723 实际开盖、密集战斗表现和真实多人房间同步待验证。[专项](PYRAMID-GUARDIANS-1.5.0.md)
 
+- 构建提交 `beb9464ccb28efa98683619bbd592597d4153159`，包含本机 1.22.10、远端 main 的 `b4155ec` 和另一工作副本 main 的 `2287275`。使用 net472 1.0.3 参考程序集设置 `FrameworkPathOverride`，设置 `DOTNET_ROLL_FORWARD=Major` 和外部测试曲 `SCIE_PIANO_MP3`，运行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17` 完整构建及包校验通过。含绘卷 4,060,055 项、物品栏 807 项、家居 911 项、钢琴 542 项、钓鱼规则 2,526 项及内置书典检查。
+- 程序集 1.22.11.0。统一包与版本副本逐字节相同，15,698,785 字节，SHA-256 `267f6619fc38eeba665726653a06776b66eeb0a40d8d5cb64063eb116b3c268b`。与已核验的 1.22.10 比较，298 个条目仅 `SCIEPort.dll`、`modinfo.json` 和 `Assets/Database/PyramidGuardians.xdb` 变化。书柜、五分类、钓鱼、书典及内嵌 DEX 保留。
+- 使用 `scripts/Publish-WildernessExplorerRelease.ps1 -Direct` 以管理员身份发布到云天幻境[模组更新](https://wxhappylife.top/digital-study/index.html#mod-updates)。公开目录中 1.22.11 的预发布标记、文件名、大小和 SHA-256 均一致。[完整下载](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.22.11/netmod)与本地安装包逐字节一致。用 1.22.10 包内 `ReleaseUpdates.FindCloudAssets` 读取公开目录，唯一更新目标为 1.22.11，预发布标记、URL、大小及摘要均匹配。源码和记录本地提交，未推送。
+
 ## 2026-12-19 · 1.22.10 合成闪退
 
 - Windows `Net_x25.01.17`、2.4.0.0、API 1.42、net472。[目标指纹](../../docs/PROJECT-REPAIR-2026-12-12.md)一致。根目录与 SCIE-Port 的 `scripts/Test-Environment.ps1 -GameDir D:/Games/SCNET-x25.01.17` 通过。SDK 9.0.300 编译 Release 为 0 警告、0 错误。
