@@ -1,5 +1,19 @@
 # 测试结果
 
+## 2026-12-20 · 1.24.7 修复胜利提示与返回按钮不显示
+
+- 问题：1.24.6 实测战胜阿努比斯后未显示「恭喜战胜阿努比斯」提示与「返回现世」按钮。本版针对可能原因做四层加固：
+  1. `DuatOverlay` 父画布由 `gui.m_componentPlayer.GuiWidget` 改为与 `AnubisHud`、`DeathRidingHud` 一致的 `gui.ControlsContainerWidget`，`ActualSize` 无效时回退 `1280×720`；避免在 Android 进入错误显示/命中层级。
+  2. `UpdateDuatOverlay` 在权威端（`duat.Victory && duat.Phase == InDuat` 且本地参与者存活在杜阿特内）或客户端（`duatClientVictory && duatClientPhase == InDuat`）时每帧确保 `PresentVictory` 存在，若缺失/模式错误/已被释放则立即重建，保证界面不会因一次展示表丢失而永久隐藏。
+  3. `UpdateDuatCombat` 在 `InDuat` 阶段遇到 `BossRemoved` 或 `FindBoss == null` 时不再走 `StartReturning(false)` 静默返回，一律进入 `EnterDuatVictory`，避免战斗阶段首领被移除却无提示直接退出。
+  4. `EnterDuatVictory` 对陨落点记录、掉落捕获、祭坛 Done、掉落生成加 try/catch，异常也继续展示胜利提示；新增 `[SCIEPort:Duat] Victory ... loot stack(s) dropped inside Duat at X,Z; localPrompt=N`、`Victory prompt visible; client=...`、跳过参与者与手动退出日志。
+- 版本保持 `DuatPackage` 号 221 / 新增 `KindExit=8`、方块号与存档键不变；1.24.6 的技能特效、战利品落杜阿特、1.24.5 自动清除修复/昏暗光照/红眼及更早内容全部保留。
+- 构建隔离说明：主工作区当时存在另一任务的未提交改动（CreativeFlight/Gungnir 等），其中 `SubsystemCreativeFlight.cs` 编译未通过；按多 Agent 规则原样保留未纳入本版。本版在独立 git worktree 检出精确提交 `8778628fe1efd7f4d1e7c135e69a586e4e5850db`，仅复制仓库忽略的授权 `SCIE-Port/upstream` 资产后完整构建。
+- Windows 验证：`Test-Environment.ps1 -GameDir D:/Games/SCNET-x25.01.17` 退出 0；`Build-NetMod.ps1 -GameDir -Configuration Release` 退出 0，全部工程 0 警告 0 错误；杜阿特规则 587 项、原生探针 270,538 项、金字塔固定目标 18,454 项、守卫 892 项与其余回归全部通过；包 304 条目、资源与 XDB 校验通过。
+- 构建源码提交 `8778628fe1efd7f4d1e7c135e69a586e4e5850db`。程序集 1.24.7.0，MVID `cd1f85f4-190c-4594-bdb6-08c0d9aec24b`。统一包与版本副本相同：15,932,343 字节，304 条目，SHA-256 `f98c1c2d49812e917c78444b31a715b4cf0dac5ffecdf4914e08b7e16209e201`。
+- 以管理员身份预发布到[云天幻境模组更新](https://wxhappylife.top/digital-study/index.html#mod-updates)（preview=true，publishedAt `2026-12-19T19:39:29.603Z`）。公开清单文件名/大小/摘要一致；[完整下载](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.24.7/netmod)回读 15,932,343 字节、SHA-256 一致，304 个 ZIP 条目逐项摘要一致。下载线上 1.24.6 DLL 调用 `ReleaseUpdates.FindCloudAssets(feed, "SCIEPort", 1.24.6.0, "1.42", "2.4.10.6")` 唯一发现 1.24.7.0 预发布，摘要/大小一致、Preview=True、下载地址正确。
+- 待验证：Android 7723 实机安装 1.24.7 后战胜阿努比斯是否显示顶部恭喜横幅与「返回现世」按钮、触屏点击是否返回、战利品是否可拾取；若仍异常，请提供 `[SCIEPort:Duat]` 日志中的 `Victory`/`Victory prompt visible` 行；真实联机、技能特效观感仍待实测。当前不宣称手机或真实联机兼容。源码仅本地提交，未推送 GitHub。
+
 ## 2026-12-20 · 1.24.6 阿努比斯技能特效与胜利手动退出
 
 - 战胜不再自动返回：`DuatSession` 增加 `Victory / VictoryAnnounced / ExitRequested / LootPointSet / LootAt`；首领死亡或移除且已捕获掉落时进入 `EnterDuatVictory`，保持 `InDuat` 阶段并解除输入锁，`UpdateDuatVictoryHold` 仅处理离场/死亡剔除与玩家手动 `ExitRequested`，不会在全员离开前触发返回；`StartReturning` 仅在手动退出或兼容旧存档返回时启动既有握手。
