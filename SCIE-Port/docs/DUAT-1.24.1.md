@@ -1,6 +1,16 @@
-# 阿努比斯 · 杜阿特（1.24.6 技能特效与胜利手动退出）
+# 阿努比斯 · 杜阿特（1.24.7 修复胜利提示与返回按钮）
 
-本版保留 1.24.5、1.24.4、1.24.3、1.24.2、1.24.1、1.24.0「法老墓室」全部内容：墓室守卫、创造开棺、火盆明灭、石像苏醒、终点陈列器、昏暗光照、红眼、自动清除修复与跨物种选敌不变。
+本版保留 1.24.6、1.24.5、1.24.4、1.24.3、1.24.2、1.24.1、1.24.0「法老墓室」全部内容：墓室守卫、创造开棺、火盆明灭、石像苏醒、终点陈列器、昏暗光照、红眼、自动清除修复、技能特效与跨物种选敌不变。
+
+## 1.24.7 修复胜利提示与返回按钮不显示
+
+- 1.24.6 实测战胜后看不到「恭喜战胜阿努比斯」与「返回现世」按钮。原因排查与加固：
+  1. `DuatOverlay` 之前挂到 `gui.m_componentPlayer.GuiWidget`；改为与 `AnubisHud`、`DeathRidingHud` 等已验证可点击 HUD 相同的 `gui.ControlsContainerWidget`，并在 `ActualSize` 无效时回退 1280×720，保证横幅与按钮在 Android 上进入正确渲染与命中层级。
+  2. `UpdateDuatOverlay` 在权威端胜利保持态（`duat.Victory && duat.Phase == InDuat` 且本地参与者在杜阿特内）或客户端 `duatClientVictory && duatClientPhase == InDuat` 时，每帧检查 `duatPresentations`，若缺失、被释放或模式不是 `PresentVictory` 立即重建，避免一次丢失展示记录导致界面永久消失。
+  3. `UpdateDuatCombat` 在 `InDuat` 阶段遇到 `BossRemoved` 或 `FindBoss(s.BossId) == null` 时不再走 `StartReturning(false)` 静默返回，而是一律进入 `EnterDuatVictory`（首领被移除/丢失即视为战斗结束）；正常死亡仍先捕获掉落并记录陨落点。
+  4. `EnterDuatVictory` 把掉落记录/捕获、祭坛 Done、掉落生成放进异常保护，即使准备步骤异常也继续向本地/远端发送胜利提示；新增 `[SCIEPort:Duat] Victory ... loot stack(s) dropped inside Duat at X,Z; localPrompt=N`、`Victory prompt visible; client=...`、跳过参与者与手动退出日志。
+  5. 顶部横幅与「返回现世」按钮沿用 1.24.6 文案、触屏禁用等待态和 `PresentReturn` 返回过渡；`DuatPackage.KindExit=8`、包号 221 与既有握手不变。
+- 实机核对提示：若仍无按钮，请查看设备日志中的 `[SCIEPort:Duat] Victory ... localPrompt=1` 与 `Victory prompt visible; client=False` 是否出现，以区分模组未加载/未进入胜利态与界面显示问题。
 
 ## 1.24.6 技能特效与胜利手动退出
 

@@ -23,10 +23,8 @@ namespace SCIEPort.Features.Creatures
 
         internal DuatOverlay(ComponentGui gui)
         {
-            // The root player GUI stays visible through sleep/wake and modal panels.
-            parent = gui.m_componentPlayer != null && gui.m_componentPlayer.GuiWidget != null
-                ? gui.m_componentPlayer.GuiWidget
-                : gui.ControlsContainerWidget;
+            // Use the same play-area canvas as AnubisHud/DeathRidingHud so children render and receive touches.
+            parent = gui.ControlsContainerWidget ?? gui.m_componentPlayer?.GuiWidget;
             root.Children.Add(backdrop = new RectangleWidget
             {
                 FillColor = new Color(12, 8, 20), OutlineThickness = 0, IsHitTestVisible = false
@@ -95,6 +93,7 @@ namespace SCIEPort.Features.Creatures
             subtitle.Text = subtitleText;
             verse.Text = verseText;
             Vector2 size = parent.ActualSize;
+            if (size.X < 2f || size.Y < 2f) size = new Vector2(1280f, 720f);
             root.Size = size;
             float scale = MathUtils.Clamp(size.Y / 720f, .55f, 2.1f);
             float centerX = size.X * .5f;
@@ -126,6 +125,7 @@ namespace SCIEPort.Features.Creatures
             EnsureAttached();
             if (!root.IsVisible) root.IsVisible = true;
             Vector2 size = parent.ActualSize;
+            if (size.X < 2f || size.Y < 2f) size = new Vector2(1280f, 720f);
             root.Size = size;
             float scale = MathUtils.Clamp(size.Y / 720f, .55f, 2.1f);
             float pad = 8f * scale;

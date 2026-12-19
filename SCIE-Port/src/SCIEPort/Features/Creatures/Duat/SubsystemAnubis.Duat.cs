@@ -135,6 +135,7 @@ namespace SCIEPort.Features.Creatures
         private readonly List<DuatRetiredLease> duatRetired = new List<DuatRetiredLease>();
         private readonly Dictionary<Entity, DuatPresentation> duatPresentations = new Dictionary<Entity, DuatPresentation>();
         private readonly Dictionary<Entity, DuatOverlay> duatOverlays = new Dictionary<Entity, DuatOverlay>();
+        private readonly HashSet<Entity> duatVictoryPromptLogged = new HashSet<Entity>();
         private float duatSkyBlend;
 
         // Client-side transfer state (WorkType.Client only; local authority players use presentations only).
@@ -498,12 +499,32 @@ namespace SCIEPort.Features.Creatures
         {
             if (gui == null || gui.m_componentPlayer == null || time == null) return;
             ComponentPlayer player = gui.m_componentPlayer;
+            double now = time.GameTime;
+            bool victoryHeld = CommonLib.WorkType == WorkType.Client
+                ? duatClientInDuat && duatClientVictory && duatClientPhase == DuatRules.PhaseInDuat
+                : duat != null && duat.Victory && duat.Phase == DuatPhase.InDuat &&
+                  FindParticipant(player) != null && PlayerAlive(player) && IsPlayerInDuat(player);
+            if (victoryHeld)
+            {
+                if (!duatPresentations.TryGetValue(player.Entity, out DuatPresentation current) ||
+                    current.Mode != DuatRules.PresentVictory || current.ReleasedAt >= 0)
+                    duatPresentations[player.Entity] = new DuatPresentation
+                    {
+                        Mode = DuatRules.PresentVictory, Start = now
+                    };
+                if (duatVictoryPromptLogged.Add(player.Entity))
+                    Log.Warning("[SCIEPort:Duat] Victory prompt visible; client=" +
+                        (CommonLib.WorkType == WorkType.Client));
+            }
+            else if (!duatClientVictory)
+            {
+                duatVictoryPromptLogged.Remove(player.Entity);
+            }
             if (!duatPresentations.TryGetValue(player.Entity, out DuatPresentation view))
             {
                 if (duatOverlays.TryGetValue(player.Entity, out DuatOverlay hidden)) hidden.Hide();
                 return;
             }
-            double now = time.GameTime;
             float alpha = DuatRules.OverlayAlpha(now, view.Start, view.ReleasedAt);
             if (view.ReleasedAt >= 0 && alpha <= .001f)
             {
@@ -569,6 +590,7 @@ namespace SCIEPort.Features.Creatures
         private void RemoveDuatOverlay(Entity entity)
         {
             duatPresentations.Remove(entity);
+            duatVictoryPromptLogged.Remove(entity);
             if (duatOverlays.TryGetValue(entity, out DuatOverlay overlay))
             {
                 overlay.Remove();
@@ -1245,21 +1267,18 @@ namespace SCIEPort.Features.Creatures
             }
             if (s.BossRemoved)
             {
-                if (!s.BossDeathSeen && s.Loot.Count > 0) s.BossDeathSeen = true;
-                if (s.BossDeathSeen) EnterDuatVictory(s, now, null);
-                else StartReturning(s, now, false);
+                // Boss removal during arena combat is handled as victory; never silently return
+                // before players see the congrats prompt and collect loot.
+                s.BossDeathSeen = true;
+                EnterDuatVictory(s, now, null);
                 return;
             }
             ComponentAnubisChase boss = FindBoss(s.BossId);
             if (boss == null)
             {
                 s.BossRemoved = true;
-                if (s.BossDeathSeen || s.Loot.Count > 0)
-                {
-                    s.BossDeathSeen = true;
-                    EnterDuatVictory(s, now, null);
-                }
-                else StartReturning(s, now, false);
+                s.BossDeathSeen = true;
+                EnterDuatVictory(s, now, null);
                 return;
             }
             if (!boss.Alive)
@@ -1354,20 +1373,37 @@ namespace SCIEPort.Features.Creatures
             s.VictoryStart = now;
             s.ExitRequested = false;
             s.BossDeathSeen = true;
-            RecordDuatLootPoint(s, boss);
-            if (!s.LootCaptured && boss != null) CaptureBossLoot(s, boss);
-            SetAltarState(s, DuatAltarBlock.Done);
-            SpawnDuatLoot(s);
+            try
+            {
+                RecordDuatLootPoint(s, boss);
+                if (!s.LootCaptured && boss != null) CaptureBossLoot(s, boss);
+                SetAltarState(s, DuatAltarBlock.Done);
+                SpawnDuatLoot(s);
+            }
+            catch (Exception error)
+            {
+                Log.Warning("[SCIEPort:Duat] Victory prep failed: " + error.GetType().Name);
+            }
+            int localShown = 0;
             foreach (DuatParticipant p in s.Participants)
             {
-                if (p.Player == null || !PlayerAlive(p.Player) || !IsPlayerInDuat(p.Player)) continue;
+                if (p.Player == null || !PlayerAlive(p.Player) || !IsPlayerInDuat(p.Player))
+                {
+                    Log.Warning("[SCIEPort:Duat] Victory prompt skipped for unavailable participant");
+                    continue;
+                }
                 p.Ready = true;
-                if (p.Local) ShowDuatPresentation(p.Player, DuatRules.PresentVictory, now);
+                if (p.Local)
+                {
+                    ShowDuatPresentation(p.Player, DuatRules.PresentVictory, now);
+                    localShown++;
+                }
                 else SendDuatPacket(p, DuatRules.KindVictory, DuatPhase.InDuat, p.Origin, p.OriginYaw, out _);
             }
             s.VictoryAnnounced = true;
             Log.Warning("[SCIEPort:Duat] Victory; " + s.Loot.Count +
-                " loot stack(s) dropped inside Duat; waiting for manual exit");
+                " loot stack(s) dropped inside Duat at " + s.LootAt.X.ToString("F1") + "," + s.LootAt.Z.ToString("F1") +
+                "; localPrompt=" + localShown + "; waiting for manual exit");
         }
 
         private void UpdateDuatVictoryHold(DuatSession s, double now)
@@ -1745,6 +1781,7 @@ namespace SCIEPort.Features.Creatures
             duatClientLeaseUntil = 0;
             foreach (DuatOverlay overlay in duatOverlays.Values) overlay.Remove();
             duatOverlays.Clear();
+            duatVictoryPromptLogged.Clear();
             duatPresentations.Clear();
             lock (duatInboxLock)
             {

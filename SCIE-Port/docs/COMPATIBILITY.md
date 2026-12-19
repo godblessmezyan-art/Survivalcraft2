@@ -1,5 +1,9 @@
 # SCIE-Port 兼容性记录
 
+## 1.24.7 · 修复胜利提示与返回按钮不显示
+
+Windows Net_x25.01.17，2.4.0.0，API 1.42，net472，目标程序集哈希不变。针对 1.24.6 实测缺失提示的加固：`DuatOverlay` 父画布由 `GuiWidget` 改为与 `AnubisHud`/`DeathRidingHud` 一致的 `ControlsContainerWidget`，尺寸为零时回退 1280×720；`UpdateDuatOverlay` 在权威端 `duat.Victory && PhaseInDuat` 或客户端 `duatClientVictory && PhaseInDuat` 时每帧确保 `PresentVictory` 展示存在并重建被释放的记录；`UpdateDuatCombat` 在 `InDuat` 阶段遇到 `BossRemoved` 或 `FindBoss==null` 一律调用 `EnterDuatVictory`，不再走 `StartReturning(false)` 静默返回；`EnterDuatVictory` 对掉落/祭坛准备加异常保护后再展示提示；新增本地提示显示与跳过参与者警告日志。不改变 `DuatPackage` 布局、包号 221、方块号或存档键。保留 1.24.6/1.24.5 及全部历史结论；Windows 完整构建、探针与包校验通过；Android 7723、真实联机与触屏观感待验证。[验证记录](TEST-RESULTS.md)
+
 ## 1.24.6 · 阿努比斯技能特效与胜利手动退出
 
 Windows Net_x25.01.17，2.4.0.0，API 1.42，net472，目标程序集哈希不变。战争胜利后不再自动返回：`DuatSession` 在 `InDuat` 阶段增加 Victory 保持态，战利品由 `ComponentLoot` 捕获后经 `SubsystemPickables` 生成在杜阿特内首领陨落位置（`RecordDuatLootPoint` 限制在竞技场内），仅当玩家点击胜利横幅上的「返回现世」按钮才触发既有 Returning 握手；`DuatPackage` 新增 `KindExit=8` 客户端退出请求（仍校验来源玩家、会话锚点、阶段与胜利态，序号非零），不改变包号 221、既有字段布局或存档键。`DuatOverlay` 新增非全屏顶部胜利横幅（恭喜文案+触屏按钮）与 `PresentReturn=2`「魂归现世」过渡，不锁输入以便拾取；`SubsystemAnubis.Visuals` 增强蓄力/审判印/魂弹/冲击/狂暴光环的加色特效并保持分档预算，仅表现层。保留 1.24.5 杜阿特自动退出修复、昏暗光照、红眼、联机握手重发与金字塔巡守/开棺全部结论。Windows 完整构建、规则/原生探针与包校验通过；Android 7723、真实联机、触屏按钮与视觉观感待验证。[验证记录](TEST-RESULTS.md)
