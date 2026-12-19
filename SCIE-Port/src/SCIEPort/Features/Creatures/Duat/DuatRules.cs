@@ -86,9 +86,11 @@ namespace SCIEPort.Features.Creatures
         internal const byte KindFinish = 5;
         internal const byte KindVictory = 6;
         internal const byte KindCancel = 7;
+        internal const byte KindExit = 8;
 
         internal const int PresentEntry = 0;
         internal const int PresentVictory = 1;
+        internal const int PresentReturn = 2;
 
         internal static int Mix(int a, int b, int c)
         {
@@ -218,7 +220,7 @@ namespace SCIEPort.Features.Creatures
 
         internal static bool ValidKind(byte kind)
         {
-            return kind <= KindCancel;
+            return kind <= KindExit;
         }
 
         internal static float OverlayAlpha(double now, double start, double releasedAt)

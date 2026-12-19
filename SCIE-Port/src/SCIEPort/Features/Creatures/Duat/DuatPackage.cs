@@ -69,7 +69,7 @@ namespace SCIEPort.Features.Creatures
             if (project == null || node == null) return;
             if (server)
             {
-                if (Kind != DuatRules.KindReady && Kind != DuatRules.KindAck) return;
+                if (Kind != DuatRules.KindReady && Kind != DuatRules.KindAck && Kind != DuatRules.KindExit) return;
                 if (From == null || From.State < ClientState.ProjectLoaded || !Valid()) return;
                 ComponentPlayer player = From.PlayerData?.ComponentPlayer;
                 if (player == null || player.Entity == null || player.Entity.EntityId != Caster) return;

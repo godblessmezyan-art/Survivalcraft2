@@ -132,8 +132,8 @@ internal static class Program
         Check(!DuatRules.ValidPoint(float.NaN, 80f, 0f) && !DuatRules.ValidPoint(0f, -1f, 0f), "invalid point rejected");
         Check(!DuatRules.ValidPoint(DuatRules.PacketCoordinateLimit + 1f, 80f, 0f), "far point rejected");
         Check(DuatRules.ValidYaw(0f) && DuatRules.ValidYaw(-3.14f) && !DuatRules.ValidYaw(float.PositiveInfinity), "yaw bounds");
-        for (byte kind = 0; kind <= DuatRules.KindCancel; kind++) Check(DuatRules.ValidKind(kind), "kind " + kind);
-        Check(!DuatRules.ValidKind(8), "unknown kind rejected");
+        for (byte kind = 0; kind <= DuatRules.KindExit; kind++) Check(DuatRules.ValidKind(kind), "kind " + kind);
+        Check(!DuatRules.ValidKind(9), "unknown kind rejected");
         for (byte phase = DuatRules.PhaseOpening; phase <= DuatRules.PhaseReturning; phase++) Check(DuatRules.ValidPhase(phase), "phase " + phase);
         Check(!DuatRules.ValidPhase(0) && !DuatRules.ValidPhase(5), "invalid phase rejected");
         Check(DuatRules.Authority(true, false) && DuatRules.Authority(false, true) && !DuatRules.Authority(false, false), "authority modes");
@@ -144,6 +144,8 @@ internal static class Program
 
     private static void Overlay()
     {
+        Check(DuatRules.PresentEntry == 0 && DuatRules.PresentVictory == 1 && DuatRules.PresentReturn == 2,
+            "entry, persistent victory and return presentations distinct");
         double start = 100.0;
         Check(DuatRules.OverlayAlpha(start, start, -1) == 0f, "overlay starts clear");
         Check(Math.Abs(DuatRules.OverlayAlpha(start + DuatRules.OverlayFadeIn * .5, start, -1) - .5f) < .001f, "fade in half");

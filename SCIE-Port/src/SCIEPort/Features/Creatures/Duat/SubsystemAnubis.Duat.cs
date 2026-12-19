@@ -72,8 +72,13 @@ namespace SCIEPort.Features.Creatures
             internal int RepairCell;
             internal bool LootCaptured;
             internal bool LootSpawned;
+            internal bool LootPointSet;
+            internal Vector3 LootAt;
             internal bool BossDeathSeen;
             internal bool BossRemoved;
+            internal bool Victory;
+            internal bool VictoryAnnounced;
+            internal bool ExitRequested;
             internal DuatChunkLease DuatLease;
             internal DuatChunkLease BossLease;
             internal readonly List<DuatParticipant> Participants = new List<DuatParticipant>();
@@ -147,6 +152,10 @@ namespace SCIEPort.Features.Creatures
         private bool duatClientCommitted;
         private int duatClientMode;
         private double duatClientNextReady;
+        private bool duatClientVictory;
+        private bool duatClientExitSent;
+        private double duatClientExitNext;
+        private uint duatClientExitSerial;
         private DuatChunkLease duatClientLease;
         private double duatClientLeaseUntil;
 
@@ -512,7 +521,49 @@ namespace SCIEPort.Features.Creatures
                     return;
                 }
             }
-            overlay.Show(view.Mode, alpha);
+            if (view.Mode == DuatRules.PresentVictory)
+            {
+                bool waiting = CommonLib.WorkType == WorkType.Client
+                    ? duatClientExitSent : duat != null && duat.Victory && duat.ExitRequested;
+                overlay.ShowVictory(alpha, waiting);
+                if (overlay.ConsumeExitClick()) RequestDuatExit(player);
+            }
+            else
+            {
+                overlay.Show(view.Mode, alpha);
+            }
+        }
+
+        internal void RequestDuatExit(ComponentPlayer player)
+        {
+            if (player == null) return;
+            if (CommonLib.WorkType == WorkType.Client)
+            {
+                if (!duatClientActive || !duatClientInDuat || duatClientPhase != DuatRules.PhaseInDuat ||
+                    !duatClientVictory || duatClientExitSent || player.ComponentBody == null) return;
+                duatClientExitSent = true;
+                duatClientExitNext = (time != null ? time.GameTime : 0) + 2.0;
+                if (++duatClientExitSerial == 0) duatClientExitSerial = 1;
+                var packet = new DuatPackage
+                {
+                    Sequence = duatClientExitSerial, Kind = DuatRules.KindExit, Phase = DuatRules.PhaseInDuat,
+                    Caster = player.Entity.EntityId, Boss = duatClientBoss,
+                    AnchorX = duatClientAnchorX, AnchorZ = duatClientAnchorZ,
+                    Point = player.ComponentBody.Position, Yaw = YawOf(player.ComponentBody.Rotation)
+                };
+                try { CommonLib.Net?.QueuePackage(packet); }
+                catch (Exception error)
+                {
+                    duatClientExitSent = false;
+                    Log.Warning("[SCIEPort:Duat] Exit request send failed: " + error.GetType().Name);
+                }
+                return;
+            }
+            if (duat == null || !duat.Victory || duat.ExitRequested) return;
+            DuatParticipant p = FindParticipant(player);
+            if (p == null || !PlayerAlive(player) || !IsPlayerInDuat(player)) return;
+            duat.ExitRequested = true;
+            Log.Warning("[SCIEPort:Duat] Manual exit requested");
         }
 
         private void RemoveDuatOverlay(Entity entity)
@@ -883,6 +934,14 @@ namespace SCIEPort.Features.Creatures
                     p.Committed = true;
                     p.CommitSerial = 0;
                 }
+                else if (packet.Kind == DuatRules.KindExit)
+                {
+                    if (duat.Phase != DuatPhase.InDuat || !duat.Victory) continue;
+                    if (packet.Phase != DuatRules.PhaseInDuat) continue;
+                    if (duat.ExitRequested) continue;
+                    duat.ExitRequested = true;
+                    Log.Warning("[SCIEPort:Duat] Manual exit requested by client");
+                }
             }
         }
 
@@ -1179,24 +1238,35 @@ namespace SCIEPort.Features.Creatures
 
         private void UpdateDuatCombat(DuatSession s, double now)
         {
+            if (s.Victory)
+            {
+                UpdateDuatVictoryHold(s, now);
+                return;
+            }
             if (s.BossRemoved)
             {
-                if (!s.BossDeathSeen) s.BossDeathSeen = s.Loot.Count > 0;
-                StartReturning(s, now, s.BossDeathSeen);
+                if (!s.BossDeathSeen && s.Loot.Count > 0) s.BossDeathSeen = true;
+                if (s.BossDeathSeen) EnterDuatVictory(s, now, null);
+                else StartReturning(s, now, false);
                 return;
             }
             ComponentAnubisChase boss = FindBoss(s.BossId);
             if (boss == null)
             {
                 s.BossRemoved = true;
-                StartReturning(s, now, s.BossDeathSeen || s.Loot.Count > 0);
+                if (s.BossDeathSeen || s.Loot.Count > 0)
+                {
+                    s.BossDeathSeen = true;
+                    EnterDuatVictory(s, now, null);
+                }
+                else StartReturning(s, now, false);
                 return;
             }
             if (!boss.Alive)
             {
                 if (!s.LootCaptured) CaptureBossLoot(s, boss);
                 s.BossDeathSeen = true;
-                StartReturning(s, now, true);
+                EnterDuatVictory(s, now, boss);
                 return;
             }
             for (int i = s.Participants.Count - 1; i >= 0; i--)
@@ -1275,6 +1345,84 @@ namespace SCIEPort.Features.Creatures
                 Point = point, Yaw = yaw, To = p.Client
             };
             try { CommonLib.Net?.QueuePackage(packet); } catch { }
+        }
+
+        private void EnterDuatVictory(DuatSession s, double now, ComponentAnubisChase boss)
+        {
+            if (s == null || s.Victory) return;
+            s.Victory = true;
+            s.VictoryStart = now;
+            s.ExitRequested = false;
+            s.BossDeathSeen = true;
+            RecordDuatLootPoint(s, boss);
+            if (!s.LootCaptured && boss != null) CaptureBossLoot(s, boss);
+            SetAltarState(s, DuatAltarBlock.Done);
+            SpawnDuatLoot(s);
+            foreach (DuatParticipant p in s.Participants)
+            {
+                if (p.Player == null || !PlayerAlive(p.Player) || !IsPlayerInDuat(p.Player)) continue;
+                p.Ready = true;
+                if (p.Local) ShowDuatPresentation(p.Player, DuatRules.PresentVictory, now);
+                else SendDuatPacket(p, DuatRules.KindVictory, DuatPhase.InDuat, p.Origin, p.OriginYaw, out _);
+            }
+            s.VictoryAnnounced = true;
+            Log.Warning("[SCIEPort:Duat] Victory; " + s.Loot.Count +
+                " loot stack(s) dropped inside Duat; waiting for manual exit");
+        }
+
+        private void UpdateDuatVictoryHold(DuatSession s, double now)
+        {
+            for (int i = s.Participants.Count - 1; i >= 0; i--)
+            {
+                DuatParticipant p = s.Participants[i];
+                bool alive = PlayerAlive(p.Player);
+                bool online = p.Local || (p.Client != null && p.Player != null && p.Player.PlayerData != null &&
+                    p.Player.PlayerData.IsReadyForPlaying && p.Client.State >= ClientState.ProjectLoaded &&
+                    p.Player.PlayerData.Client != null && p.Player.PlayerData.Client.GUID == p.ClientGuid);
+                bool inside = alive && IsPlayerInDuat(p.Player);
+                if (alive && online && inside)
+                {
+                    if (p.Player.ComponentSleep != null && p.Player.ComponentSleep.IsSleeping)
+                        WakeSleepingInDuat(p.Player);
+                    ClampDuatPlayer(p, s);
+                    continue;
+                }
+                s.Participants.RemoveAt(i);
+                if (p.Local) ClearDuatPresentation(p.Player);
+                else if (p.Client != null && p.Client.State >= ClientState.ProjectLoaded)
+                    SendDuatCancelPacket(p, s, p.Origin, p.OriginYaw);
+            }
+            if (s.Participants.Count == 0)
+            {
+                Log.Warning("[SCIEPort:Duat] Victory session closed without remaining players");
+                CleanupDuatSession(s, now);
+                return;
+            }
+            if (s.ExitRequested)
+            {
+                Log.Warning("[SCIEPort:Duat] Victory manual exit; returning " + s.Participants.Count + " player(s)");
+                StartReturning(s, now, true);
+            }
+        }
+
+        private void RecordDuatLootPoint(DuatSession s, ComponentAnubisChase boss)
+        {
+            if (s.LootPointSet) return;
+            float fallbackX = s.AnchorX + DuatRules.BossX + .5f;
+            float fallbackZ = s.AnchorZ + DuatRules.BossZ + .5f;
+            float fallbackY = DuatRules.BaseY + DuatRules.FeetY + .45f;
+            Vector3 at = new Vector3(fallbackX, fallbackY, fallbackZ);
+            ComponentBody body = boss?.m_componentCreature?.ComponentBody;
+            if (body != null)
+            {
+                Vector3 pos = body.Position;
+                DuatRules.ClampToArena(s.AnchorX, s.AnchorZ, pos.X, pos.Y, pos.Z, out float x, out float y, out float z);
+                pos = new Vector3(x, y, z);
+                if (DuatRules.InsideVolume(s.AnchorX, s.AnchorZ, pos.X, pos.Y, pos.Z))
+                    at = new Vector3(pos.X, MathUtils.Max(DuatRules.BaseY + DuatRules.FeetY + .3f, pos.Y + .55f), pos.Z);
+            }
+            s.LootAt = at;
+            s.LootPointSet = true;
         }
 
         private void CaptureBossLoot(DuatSession s, ComponentAnubisChase boss)
@@ -1361,9 +1509,10 @@ namespace SCIEPort.Features.Creatures
                 if (p.ReturnLease == null && !DuatChunkLease.TryCreate(terrain.TerrainUpdater,
                         new Vector2(p.Origin.X, p.Origin.Z), out p.ReturnLease))
                     Log.Warning("[SCIEPort:Duat] Return chunk lease unavailable for participant");
-                if (p.Local) ShowDuatPresentation(p.Player, DuatRules.PresentVictory, now);
-                else SendDuatPacket(p, DuatRules.KindVictory, DuatPhase.Returning, p.Origin, p.OriginYaw, out _);
+                if (p.Local) ShowDuatPresentation(p.Player, DuatRules.PresentReturn, now);
             }
+            s.VictoryAnnounced = true;
+            s.ExitRequested = false;
         }
 
         private void UpdateDuatReturning(DuatSession s, double now)
@@ -1499,7 +1648,7 @@ namespace SCIEPort.Features.Creatures
                     Log.Warning("[SCIEPort:Duat] Pickables subsystem unavailable for boss loot");
                     return;
                 }
-                Vector3 at = s.BossOrigin + new Vector3(0f, .6f, 0f);
+                Vector3 at = s.LootPointSet ? s.LootAt : s.BossOrigin + new Vector3(0f, .6f, 0f);
                 foreach (DuatLoot loot in s.Loot)
                     pickables.AddPickable(loot.Value, loot.Count, at, null, null);
             }
@@ -1565,6 +1714,7 @@ namespace SCIEPort.Features.Creatures
                 if (health != null && (health.Health <= 0f || health.DeathTime.HasValue))
                 {
                     duat.BossDeathSeen = true;
+                    RecordDuatLootPoint(duat, boss);
                     CaptureBossLoot(duat, boss);
                 }
             }
@@ -1603,6 +1753,9 @@ namespace SCIEPort.Features.Creatures
             }
             duatClientActive = false;
             duatClientInDuat = false;
+            duatClientVictory = false;
+            duatClientExitSent = false;
+            duatClientExitNext = 0;
             duatClientPhase = DuatRules.PhaseNone;
         }
 
@@ -1675,6 +1828,7 @@ namespace SCIEPort.Features.Creatures
                         mode = 1;
                     }
                     else return;
+                    bool wasReturning = duatClientPhase == DuatRules.PhaseReturning;
                     bool samePlan = duatClientLease != null && duatClientMode == mode &&
                         duatClientPhase == packet.Phase &&
                         Vector3.DistanceSquared(packet.Point, duatClientTarget) <= .04f &&
@@ -1687,6 +1841,13 @@ namespace SCIEPort.Features.Creatures
                     duatClientTargetYaw = packet.Yaw;
                     duatClientReadySent = false;
                     duatClientNextReady = now;
+                    if (mode == 1)
+                    {
+                        duatClientVictory = false;
+                        duatClientExitSent = false;
+                        duatClientExitNext = 0;
+                        if (!wasReturning) ShowDuatPresentation(player, DuatRules.PresentReturn, now);
+                    }
                     if (!samePlan)
                     {
                         DisposeClientLease();
@@ -1746,6 +1907,9 @@ namespace SCIEPort.Features.Creatures
                     duatClientActive = false;
                     duatClientCommitted = false;
                     duatClientReadySent = false;
+                    duatClientVictory = false;
+                    duatClientExitSent = false;
+                    duatClientExitNext = 0;
                     duatClientPrepareSerial = 0;
                     duatClientCommitSerial = 0;
                     duatClientMode = 0;
@@ -1756,7 +1920,10 @@ namespace SCIEPort.Features.Creatures
                 case DuatRules.KindVictory:
                     if (!duatClientInDuat) return;
                     duatClientActive = true;
-                    duatClientPhase = DuatRules.PhaseReturning;
+                    duatClientVictory = true;
+                    duatClientExitSent = false;
+                    duatClientExitNext = 0;
+                    duatClientPhase = DuatRules.PhaseInDuat;
                     ShowDuatPresentation(player, DuatRules.PresentVictory, now);
                     duatClientSerial = packet.Sequence;
                     break;
@@ -1821,6 +1988,8 @@ namespace SCIEPort.Features.Creatures
                 if (DuatRules.ClampToArena(duatClientAnchorX, duatClientAnchorZ, pos.X, pos.Y, pos.Z, out float x, out float y, out float z))
                     SetPlayerPosition(player, new Vector3(x, y, z), YawOf(player.ComponentBody.Rotation), false);
             }
+            if (duatClientVictory && duatClientExitSent && now >= duatClientExitNext)
+                duatClientExitSent = false;
             if (duatClientLease != null && duatClientLeaseUntil > 0 && now >= duatClientLeaseUntil)
             {
                 DisposeClientLease();
@@ -1864,6 +2033,9 @@ namespace SCIEPort.Features.Creatures
             duatClientPhase = DuatRules.PhaseNone;
             duatClientReadySent = false;
             duatClientCommitted = false;
+            duatClientVictory = false;
+            duatClientExitSent = false;
+            duatClientExitNext = 0;
             duatClientPrepareSerial = 0;
             duatClientCommitSerial = 0;
             duatClientMode = 0;

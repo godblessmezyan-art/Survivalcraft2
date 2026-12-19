@@ -1,5 +1,9 @@
 # SCIE-Port 兼容性记录
 
+## 1.24.6 · 阿努比斯技能特效与胜利手动退出
+
+Windows Net_x25.01.17，2.4.0.0，API 1.42，net472，目标程序集哈希不变。战争胜利后不再自动返回：`DuatSession` 在 `InDuat` 阶段增加 Victory 保持态，战利品由 `ComponentLoot` 捕获后经 `SubsystemPickables` 生成在杜阿特内首领陨落位置（`RecordDuatLootPoint` 限制在竞技场内），仅当玩家点击胜利横幅上的「返回现世」按钮才触发既有 Returning 握手；`DuatPackage` 新增 `KindExit=8` 客户端退出请求（仍校验来源玩家、会话锚点、阶段与胜利态，序号非零），不改变包号 221、既有字段布局或存档键。`DuatOverlay` 新增非全屏顶部胜利横幅（恭喜文案+触屏按钮）与 `PresentReturn=2`「魂归现世」过渡，不锁输入以便拾取；`SubsystemAnubis.Visuals` 增强蓄力/审判印/魂弹/冲击/狂暴光环的加色特效并保持分档预算，仅表现层。保留 1.24.5 杜阿特自动退出修复、昏暗光照、红眼、联机握手重发与金字塔巡守/开棺全部结论。Windows 完整构建、规则/原生探针与包校验通过；Android 7723、真实联机、触屏按钮与视觉观感待验证。[验证记录](TEST-RESULTS.md)
+
 ## 1.24.5 · 杜阿特自动退出修复、昏暗光照与金字塔巡守合并
 
 Windows Net_x25.01.17，2.4.0.0，API 1.42，net472，目标 Survivalcraft.exe SHA-256 不变。合并 1.24.4 金字塔巡守/开棺与杜阿特修复：`Anubis.xdb` 覆盖 `Spawn` 成员参数 `AutoDespawn=False`（使用独立 GUID），`ComponentAnubisChase.OnEntityAdded` 再次强制关闭原版按玩家距离自动清除，解决进入杜阿特约 3 秒后首领被清除而返回；`DuatLightBlock`（DATA 0–3 发光 9/6/7/8）、`DuatScaleBlock`（9 部件发光 1/3/4/2/3/3/12/10/13）与 `DuatLayout` 地面符纹嵌灯、四壁 y=18 柔光、祭坛前 3 灯均为低等级自发光，雾色调整为 `Color(32,24,48)` 84% 与既有天空混合，实现昏暗但可辨；`SubsystemAnubis.Visuals` 用头部骨骼世界矩阵与加色批次绘制双眼红色脉动光晕（仅表现层，未改模型、贴图、碰撞或网络）；`DuatPackage` 增加准备/提交定时重发、重复 Commit 重发 Ack、Returning 接受服务端锚点、Victory 锁输入，未改包号、方块号、存档键。保留 1.24.4 金字塔巡守/开棺、1.24.3 半血重试、1.24.2 低精度锚点与隔离带全部结论。Windows 完整构建、探针与包校验通过；Android 7723、真实联机与实机观感待验证。[验证记录](TEST-RESULTS.md)
