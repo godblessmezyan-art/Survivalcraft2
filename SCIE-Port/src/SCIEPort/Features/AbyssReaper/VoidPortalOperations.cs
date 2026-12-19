@@ -42,6 +42,11 @@ namespace SCIEPort.Features.AbyssReaper
         internal bool Link(ComponentPlayer player,Guid id,Guid destination)
         { VoidPortalRegistry.Portal portal;return OwnsNearby(player,id,out portal)&&runtime.Portals.Link(id,destination); }
         internal bool Delete(ComponentPlayer player,Guid id)
-        { VoidPortalRegistry.Portal portal;return OwnsNearby(player,id,out portal)&&runtime.Portals.Remove(id); }
+        {
+            VoidPortalRegistry.Portal portal;
+            if(!OwnsNearby(player,id,out portal)||!runtime.Portals.Remove(id))return false;
+            runtime.PortalRoutes.RemoveGate(id);
+            return true;
+        }
     }
 }

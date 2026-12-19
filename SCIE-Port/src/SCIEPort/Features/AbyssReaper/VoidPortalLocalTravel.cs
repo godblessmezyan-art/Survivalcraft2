@@ -21,17 +21,18 @@ namespace SCIEPort.Features.AbyssReaper
         private readonly HashSet<Guid> alreadyLoaded=new HashSet<Guid>();
         private readonly Dictionary<Guid,double> releaseAfter=new Dictionary<Guid,double>();
         private sealed class Selection
-        {internal Guid Source,Target,Token;internal uint Sequence;internal ComponentPlayer Player;internal double Until;}
+        {internal Guid Source,Target,Token;internal uint Sequence;internal ComponentPlayer Player;}
         private sealed class Transfer
         {
             internal Selection Choice;internal Vector3 Landing,Origin;internal double Until,NextSend;
-            internal bool Ready,Committed,Finalized,TimedOut;internal VoidChunkLease Lease;
+            internal bool LoadingArea,Ready,Committed,Finalized,TimedOut;internal VoidChunkLease Lease;
         }
         private readonly Dictionary<Guid,Selection> choices=new Dictionary<Guid,Selection>();
         private readonly Dictionary<Guid,Transfer> transfers=new Dictionary<Guid,Transfer>();
         private readonly Dictionary<Guid,Transfer> receipts=new Dictionary<Guid,Transfer>();
         private Transfer clientTransfer;
         private ComponentPlayer clientPlayer;
+        private uint nextAttempt,lastClientAttempt;
         internal VoidPortalNetwork Network{get;set;}
         internal VoidPortalLocalTravel(SubsystemTerrain terrain,SubsystemPlayers players,SubsystemTime clock,VoidPortalRegistry registry)
         { this.terrain=terrain;this.players=players;this.clock=clock;this.registry=registry;travel=new VoidPortalTravel(registry,this); }
@@ -42,25 +43,57 @@ namespace SCIEPort.Features.AbyssReaper
                 && p.ComponentSleep.SleepFactor<=0 && p.ComponentRider.Mount==null && p.ComponentBody.ParentBody==null && p.ComponentBody.ChildBodies.Count==0
                 && p.Project.FindSubsystem<SCIEPort.Features.FourSaints.SubsystemFourSaints>(false)?.IsActionLocked(p)!=true;
         }
-        internal void Choose(ComponentPlayer p,Guid source,Guid target,uint sequence)
+        internal bool Choose(ComponentPlayer p,Guid source,Guid target)
         {
-            travel.Cancel(p.PlayerGuid);Drop(p.PlayerGuid,"已重新选择目的地");
-            releaseAfter.Remove(p.PlayerGuid);EndLoading(p.PlayerGuid);receipts.Remove(p.PlayerGuid);
+            if(!IsAuthority||!Network.Routes.Set(registry,p.PlayerGuid,source,target))return false;
+            Drop(p.PlayerGuid,"已重新选择目的地");
             actors[p.PlayerGuid]=p;
-            choices[p.PlayerGuid]=new Selection{Player=p,Source=source,Target=target,Sequence=sequence,Token=p.PlayerData.Client?.TokenId??Guid.Empty,Until=clock.GameTime+60};
-            inside.Remove(p.PlayerGuid);travel.ObserveOutside(p.PlayerGuid);
+            choices[p.PlayerGuid]=SelectionFor(p,source,target);
+            VoidPortalRegistry.Portal gate;
+            if(registry.TryGet(source,out gate)&&InPortal(p.ComponentBody.Position,gate))
+            {
+                inside.Remove(p.PlayerGuid);
+                travel.ObserveOutside(p.PlayerGuid);
+            }
+            return true;
         }
+        private static Selection SelectionFor(ComponentPlayer p,Guid source,Guid target)
+            => new Selection{Player=p,Source=source,Target=target,Token=p.PlayerData.Client?.TokenId??Guid.Empty};
         private bool Valid(Selection c)
         {
             ComponentPlayer p;VoidPortalRegistry.Portal source,target;
-            return Player(c.Player.PlayerGuid,out p)&&p==c.Player&&c.Until>clock.GameTime&&(p.PlayerData.Client?.TokenId??Guid.Empty)==c.Token
+            return Player(c.Player.PlayerGuid,out p)&&p==c.Player&&(p.PlayerData.Client?.TokenId??Guid.Empty)==c.Token
+                &&Network.Routes.Destination(p.PlayerGuid,c.Source)==c.Target
                 &&registry.TryGet(c.Source,out source)&&source.Active&&registry.TryGet(c.Target,out target)&&target.Active;
         }
-        internal bool InputLocked(ComponentPlayer p)
-            => (clientTransfer!=null&&p==clientPlayer&&!clientTransfer.Finalized&&!clientTransfer.TimedOut)||transfers.ContainsKey(p.PlayerGuid);
-        private static bool InPortal(ComponentPlayer player,VoidPortalRegistry.Portal portal)
+        private void Enter(ComponentPlayer p,VoidPortalRegistry.Portal source)
         {
-            Vector3 at=player.ComponentBody.Position;
+            Guid id=p.PlayerGuid,target=Network.Routes.Destination(p.PlayerGuid,source.Id);
+            if(target==Guid.Empty||transfers.ContainsKey(id)||!Network.CanEnter(p))return;
+            Selection selection;
+            if(!choices.TryGetValue(id,out selection)||selection.Source!=source.Id||selection.Target!=target)
+                choices[id]=selection=SelectionFor(p,source.Id,target);
+            // A second trip may start during the previous camera's lease grace period.
+            releaseAfter.Remove(id);EndLoading(id);receipts.Remove(id);
+            if(unchecked(++nextAttempt)==0)++nextAttempt;
+            selection.Sequence=nextAttempt;
+            var result=travel.Begin(id,source.Id,target,clock.GameTime);
+            if(result!=PortalTravelResult.Preparing)
+            {
+                choices.Remove(id);
+                Network.Message(p,"星门暂时无法传送");
+            }
+            else if(p.PlayerData.IsMainPlayer&&!alreadyLoaded.Contains(id))
+            {
+                VoidHorizonRuntime.LockInput(p);
+                p.ComponentBody.Velocity=Vector3.Zero;
+            }
+        }
+        internal bool InputLocked(ComponentPlayer p)
+            => (clientTransfer!=null&&p==clientPlayer&&!clientTransfer.Finalized&&!clientTransfer.TimedOut)
+                ||travel.IsPending(p.PlayerGuid)||transfers.ContainsKey(p.PlayerGuid);
+        private static bool InPortal(Vector3 at,VoidPortalRegistry.Portal portal)
+        {
             float along=portal.Facing==0?at.X-portal.X:at.Z-portal.Z;
             float across=portal.Facing==0?at.Z-portal.Z:at.X-portal.X;
             return Math.Abs(along)<1.3f && Math.Abs(across)<.55f && at.Y>=portal.Y-.15f && at.Y<=portal.Y+2f;
@@ -68,7 +101,7 @@ namespace SCIEPort.Features.AbyssReaper
         public bool IsActorEligible(Guid id,VoidPortalRegistry.Portal source)
         {
             ComponentPlayer p;
-            return IsAuthority && Player(id,out p) && source.Active && InPortal(p,source)
+            return IsAuthority && Player(id,out p) && source.Active && InPortal(p.ComponentBody.Position,source)
                 && VoidPortalSafety.Ready(terrain,Terrain.ToCell(source.X),Terrain.ToCell(source.Z))
                 && VoidPortalSafety.Unprotected(Terrain.ToCell(source.X),Terrain.ToCell(source.Z));
         }
@@ -83,20 +116,29 @@ namespace SCIEPort.Features.AbyssReaper
         }
         public bool DestinationLoaded(Guid id,VoidPortalRegistry.Portal destination)
         {
-            if(!IsAuthority||!(leases.ContainsKey(id)||alreadyLoaded.Contains(id))||!ChunksReady(destination))return false;
+            if(!IsAuthority||!(leases.ContainsKey(id)||alreadyLoaded.Contains(id)))return false;
             ComponentPlayer p;if(!Player(id,out p))return false;
-            if(p.PlayerData.IsMainPlayer)return true;
+            bool loaded=ChunksReady(destination);
+            if(p.PlayerData.IsMainPlayer)return loaded;
             Selection selection;if(Network==null||!choices.TryGetValue(id,out selection)||!Valid(selection))return false;
             Transfer transfer;
             if(!transfers.TryGetValue(id,out transfer))
             {
-                float x,y,z;if(!TryFindLanding(id,destination,out x,out y,out z))return false;
                 VoidChunkLease sourceLease;if(!VoidChunkLease.TryCreate(terrain.TerrainUpdater,p.ComponentBody.Position.XZ,out sourceLease))return false;
-                transfer=new Transfer{Choice=selection,Landing=new Vector3(x,y,z),Origin=p.ComponentBody.Position,Until=clock.GameTime+8,Lease=sourceLease};transfers.Add(id,transfer);
+                // Hold the entrance while both sides load. The gate center is only a chunk hint.
+                transfer=new Transfer{Choice=selection,LoadingArea=true,Landing=new Vector3(destination.X,destination.Y,destination.Z),
+                    Origin=p.ComponentBody.Position,Until=clock.GameTime+VoidPortalTravel.LoadTimeout,Lease=sourceLease};
+                transfers.Add(id,transfer);
+            }
+            if(loaded&&transfer.LoadingArea)
+            {
+                float x,y,z;
+                if(!TryFindLanding(id,destination,out x,out y,out z))return true; // Travel rechecks and reports NoLanding.
+                transfer.Landing=new Vector3(x,y,z);transfer.LoadingArea=false;transfer.NextSend=0;
             }
             if(clock.GameTime>=transfer.NextSend)
             {transfer.NextSend=clock.GameTime+.5;SendTransfer(p,transfer,VoidPortalNetwork.Prepare);}
-            return transfer.Ready;
+            return loaded&&!transfer.LoadingArea&&transfer.Ready;
         }
         private bool ChunksReady(VoidPortalRegistry.Portal destination)
         {
@@ -108,24 +150,28 @@ namespace SCIEPort.Features.AbyssReaper
         public bool TryFindLanding(Guid id,VoidPortalRegistry.Portal destination,out float x,out float y,out float z)
         {
             x=y=z=0;ComponentPlayer p;if(!Player(id,out p))return false;
-            // Bounded cardinal and diagonal candidates, always outside the destination trigger.
-            int[] dx={2,-2,0,0,2,-2,2,-2,3,-3,0,0};
-            int[] dz={0,0,2,-2,2,2,-2,-2,0,0,3,-3};
-            for(int i=0;i<dx.Length;i++)
+            // Prefer the open faces of the gate, then the sides and diagonals.
+            for(int i=0;i<LandingSide.Length;i++)
             {
-                var candidate=new Vector3((float)Math.Floor(destination.X)+dx[i]+.5f,destination.Y,(float)Math.Floor(destination.Z)+dz[i]+.5f);
+                int dx=destination.Facing==0?LandingSide[i]:LandingNormal[i];
+                int dz=destination.Facing==0?LandingNormal[i]:LandingSide[i];
+                var candidate=new Vector3((float)Math.Floor(destination.X)+dx+.5f,destination.Y,(float)Math.Floor(destination.Z)+dz+.5f);
                 if(Reserved(id,p,candidate)||!VoidPortalSafety.SafeLanding(terrain,p,candidate))continue;
                 x=candidate.X;y=candidate.Y;z=candidate.Z;return true;
             }
             return false;
         }
+        private static readonly int[] LandingSide={0,0,2,-2,2,-2,2,-2,0,0,3,-3};
+        private static readonly int[] LandingNormal={2,-2,0,0,2,2,-2,-2,3,-3,0,0};
         private bool Reserved(Guid id,ComponentPlayer p,Vector3 at)
         {
+            foreach(var gate in registry.Records)
+                if(gate.Active&&InPortal(at,gate))return true;
             Vector3 size=p.ComponentBody.BoxSize;
             var box=new BoundingBox(at-new Vector3(size.X*.5f,0,size.Z*.5f),at+new Vector3(size.X*.5f,size.Y,size.Z*.5f));
             foreach(var pair in transfers)
             {
-                if(pair.Key==id)continue;
+                if(pair.Key==id||pair.Value.LoadingArea)continue;
                 Vector3 other=pair.Value.Landing,extent=pair.Value.Choice.Player.ComponentBody.BoxSize;
                 var reserved=new BoundingBox(other-new Vector3(extent.X*.5f,0,extent.Z*.5f),other+new Vector3(extent.X*.5f,extent.Y,extent.Z*.5f));
                 if(box.Intersection(reserved))return true;
@@ -153,7 +199,8 @@ namespace SCIEPort.Features.AbyssReaper
             p.ComponentBody.SendPosition=at;p.ComponentBody.SendVelocity=Vector3.Zero;
         }
         private void SendTransfer(ComponentPlayer p,Transfer transfer,byte kind)
-        {Network.Send(p,new VoidPortalPackage{Kind=kind,Sequence=transfer.Choice.Sequence,Portal=transfer.Choice.Source,Target=transfer.Choice.Target,Point=transfer.Landing});}
+        {Network.Send(p,new VoidPortalPackage{Kind=kind,Command=transfer.LoadingArea?VoidPortalNetwork.LoadArea:(byte)0,
+            Sequence=transfer.Choice.Sequence,Portal=transfer.Choice.Source,Target=transfer.Choice.Target,Point=transfer.Landing});}
         internal void Signal(ComponentPlayer p,VoidPortalPackage packet)
         {
             Transfer transfer;
@@ -165,7 +212,7 @@ namespace SCIEPort.Features.AbyssReaper
             }
             if(!Valid(transfer.Choice)||transfer.Choice.Player!=p
                 ||transfer.Choice.Sequence!=packet.Sequence||transfer.Choice.Source!=packet.Portal||transfer.Choice.Target!=packet.Target)return;
-            if(packet.Command==VoidPortalNetwork.Ready&&!transfer.Committed)transfer.Ready=true;
+            if(packet.Command==VoidPortalNetwork.Ready&&!transfer.LoadingArea&&!transfer.Committed)transfer.Ready=true;
             else if(packet.Command==VoidPortalNetwork.Ack&&transfer.Committed)
             {
                 // ReliableOrdered puts all pre-teleport BodyUpdates before this acknowledgement.
@@ -174,32 +221,44 @@ namespace SCIEPort.Features.AbyssReaper
                 transfer.Lease?.Dispose();
                 transfer.Until=clock.GameTime+10;receipts[p.PlayerGuid]=transfer;
                 transfers.Remove(p.PlayerGuid);choices.Remove(p.PlayerGuid);
+                Network.Arrived(p,transfer.Choice.Target,transfer.Choice.Sequence);
             }
             else if(packet.Command==VoidPortalNetwork.Cancel)Drop(p.PlayerGuid,"传送取消");
         }
+        internal void ResetClient()
+        {
+            clientTransfer?.Lease?.Dispose();clientTransfer=null;clientPlayer=null;lastClientAttempt=0;
+        }
         internal void Receive(ComponentPlayer p,VoidPortalPackage packet)
         {
-            if(IsAuthority||!Network.MatchesChoice(p,packet))return;
+            if(IsAuthority||packet.Sequence==0)return;
             if(packet.Kind==VoidPortalNetwork.Prepare)
             {
-                if(!WorldCutDamage.Finite(packet.Point)||!WorldCutRules.Coordinates(packet.Point.X,packet.Point.Y,packet.Point.Z)||packet.Sequence==0)return;
-                if(clientTransfer!=null&&(clientTransfer.Finalized||clientTransfer.TimedOut)&&packet.Sequence!=clientTransfer.Choice.Sequence)
-                {clientTransfer.Lease?.Dispose();clientTransfer=null;}
-                if(clientTransfer!=null)
+                if((packet.Command!=0&&packet.Command!=VoidPortalNetwork.LoadArea)
+                    ||!WorldCutDamage.Finite(packet.Point)||!WorldCutRules.Coordinates(packet.Point.X,packet.Point.Y,packet.Point.Z)
+                    ||!Network.Actor(p)||!Network.MatchesChoice(p,packet))return;
+                if(clientTransfer!=null&&!clientTransfer.Finalized&&!clientTransfer.TimedOut)
                 {
-                    if(packet.Sequence!=clientTransfer.Choice.Sequence||packet.Portal!=clientTransfer.Choice.Source||packet.Target!=clientTransfer.Choice.Target)return;
+                    if(clientPlayer==p&&clientTransfer.LoadingArea&&packet.Command==0&&packet.Sequence==clientTransfer.Choice.Sequence
+                        &&packet.Portal==clientTransfer.Choice.Source&&packet.Target==clientTransfer.Choice.Target
+                        &&Vector3.DistanceSquared(clientTransfer.Landing,packet.Point)<=16f)
+                    {
+                        clientTransfer.Landing=packet.Point;clientTransfer.LoadingArea=false;
+                    }
+                    return;
                 }
-                else
-                {
-                    if(!Network.Actor(p))return;
-                    VoidChunkLease lease;if(!VoidChunkLease.TryCreateClient(terrain.TerrainUpdater,packet.Point.XZ,out lease))
-                    {Network.Signal(p,VoidPortalNetwork.Cancel,packet.Sequence,packet.Portal,packet.Target);return;}
-                    clientPlayer=p;clientTransfer=new Transfer{Choice=new Selection{Player=p,Sequence=packet.Sequence,Source=packet.Portal,Target=packet.Target},Origin=p.ComponentBody.Position,Landing=packet.Point,Until=clock.GameTime+10,Lease=lease};
-                }
+                if(!WorldCutRules.Newer(packet.Sequence,lastClientAttempt))return;
+                clientTransfer?.Lease?.Dispose();clientTransfer=null;clientPlayer=null;
+                lastClientAttempt=packet.Sequence;
+                VoidChunkLease lease;if(!VoidChunkLease.TryCreateClient(terrain.TerrainUpdater,packet.Point.XZ,out lease))
+                {Network.Signal(p,VoidPortalNetwork.Cancel,packet.Sequence,packet.Portal,packet.Target);return;}
+                clientPlayer=p;clientTransfer=new Transfer{Choice=new Selection{Player=p,Sequence=packet.Sequence,Source=packet.Portal,Target=packet.Target},
+                    LoadingArea=packet.Command==VoidPortalNetwork.LoadArea,Origin=p.ComponentBody.Position,Landing=packet.Point,Until=clock.GameTime+10,Lease=lease};
+                p.ComponentBody.Velocity=Vector3.Zero;
             }
-            else if(clientTransfer!=null&&packet.Sequence==clientTransfer.Choice.Sequence&&packet.Portal==clientTransfer.Choice.Source&&packet.Target==clientTransfer.Choice.Target)
+            else if(clientTransfer!=null&&clientPlayer==p&&!clientTransfer.Finalized&&packet.Sequence==clientTransfer.Choice.Sequence&&packet.Portal==clientTransfer.Choice.Source&&packet.Target==clientTransfer.Choice.Target)
             {
-                if(packet.Kind==VoidPortalNetwork.Commit)
+                if(packet.Kind==VoidPortalNetwork.Commit&&!clientTransfer.TimedOut)
                 {
                     if(clientTransfer.Ready&&Vector3.DistanceSquared(packet.Point,clientTransfer.Landing)<.001f&&Network.Actor(p))
                     {
@@ -213,10 +272,20 @@ namespace SCIEPort.Features.AbyssReaper
                 }
                 else if(packet.Kind==VoidPortalNetwork.Finish)
                 {
-                    if(packet.Command==VoidPortalNetwork.Cancel&&WorldCutDamage.Finite(packet.Point))SetPosition(p,packet.Point);
-                    else SetPosition(p,clientTransfer.Landing);
+                    bool cancelled=packet.Command==VoidPortalNetwork.Cancel;
+                    if(cancelled)
+                    {
+                        if(!WorldCutDamage.Finite(packet.Point))return;
+                        SetPosition(p,packet.Point);
+                    }
+                    else
+                    {
+                        if(!clientTransfer.Committed)return;
+                        SetPosition(p,clientTransfer.Landing);
+                    }
                     // Keep client terrain through the native camera's next location update.
                     clientTransfer.Until=clock.GameTime+1;clientTransfer.Ready=false;clientTransfer.Committed=true;clientTransfer.Finalized=true;
+                    if(!cancelled)Network.Arrived(p,packet.Target,packet.Sequence);
                 }
             }
         }
@@ -250,7 +319,7 @@ namespace SCIEPort.Features.AbyssReaper
             if(!IsAuthority)
             {
                 if(clientTransfer==null)return;
-                if(!Network.Actor(clientPlayer)||(clientTransfer.Finalized&&clock.GameTime>=clientTransfer.Until))
+                if(!Network.Actor(clientPlayer)||((clientTransfer.Finalized||clientTransfer.TimedOut)&&clock.GameTime>=clientTransfer.Until))
                 {clientTransfer.Lease?.Dispose();clientTransfer=null;clientPlayer=null;return;}
                 if(clock.GameTime>=clientTransfer.Until)
                 {
@@ -259,9 +328,9 @@ namespace SCIEPort.Features.AbyssReaper
                     clientTransfer.TimedOut=true;
                     clientTransfer.Lease?.Dispose();clientTransfer.Lease=null;
                     Network.Signal(clientPlayer,VoidPortalNetwork.Cancel,clientTransfer.Choice.Sequence,clientTransfer.Choice.Source,clientTransfer.Choice.Target);
-                    clientTransfer.Until=clock.GameTime+2;
+                    clientTransfer.Until=clock.GameTime+10;
                 }
-                if(clientTransfer.TimedOut)return;
+                if(clientTransfer.TimedOut||clientTransfer.LoadingArea)return;
                 if(!clientTransfer.Committed&&VoidPortalSafety.SafeLanding(terrain,clientPlayer,clientTransfer.Landing))
                 {
                     clientTransfer.Ready=true;
@@ -284,7 +353,7 @@ namespace SCIEPort.Features.AbyssReaper
                     {transfer.NextSend=clock.GameTime+.5;SendTransfer(transfer.Choice.Player,transfer,VoidPortalNetwork.Commit);}
                 }
             }
-            foreach(var id in retired){travel.Cancel(id);Drop(id,"目的地失效或同步超时，传送已取消");}
+            foreach(var id in retired)Drop(id,"目的地失效或同步超时，传送已取消");
             retired.Clear();foreach(var pair in releaseAfter)if(clock.GameTime>=pair.Value)retired.Add(pair.Key);
             foreach(var id in retired)EndLoading(id);
             current.Clear();int scanned=0;
@@ -292,25 +361,32 @@ namespace SCIEPort.Features.AbyssReaper
             {
                 if(++scanned>64)break;
                 if(p==null || !p.IsAddedToProject || p.PlayerGuid==Guid.Empty)continue;
-                Guid id=p.PlayerGuid;actors[id]=p;bool inAny=false;
+                Guid id=p.PlayerGuid;ComponentPlayer previous;
+                bool known=actors.TryGetValue(id,out previous)&&previous==p;
+                actors[id]=p;bool inAny=false;
                 Selection selection;
-                if(choices.TryGetValue(id,out selection)&&!Valid(selection)){travel.Cancel(id);Drop(id,"目的地已删除或选择已过期");}
+                if(choices.TryGetValue(id,out selection)&&!Valid(selection))Drop(id,"传送已取消");
                 foreach(var portal in registry.Records)
                 {
-                    if(!portal.Active || !InPortal(p,portal))continue;
+                    if(!portal.Active || !InPortal(p.ComponentBody.Position,portal))continue;
                     inAny=true;current.Add(id);
-                    if(!inside.Contains(id)&&choices.TryGetValue(id,out selection)&&selection.Source==portal.Id&&!transfers.ContainsKey(id))
-                    {
-                        var result=travel.Begin(id,portal.Id,selection.Target,clock.GameTime);
-                        Network?.Message(p,result==PortalTravelResult.Preparing?"星门：正在准备目的地":"星门：无法安全准备传送");
-                    }
+                    // Loading a save while standing in a gate is not a fresh entry.
+                    if(known&&!inside.Contains(id))Enter(p,portal);
                     break;
                 }
                 if(!inAny)travel.ObserveOutside(id);
                 var outcome=travel.Update(id,clock.GameTime);
-                if(outcome==PortalTravelResult.Arrived){if(p.PlayerData.IsMainPlayer)choices.Remove(id);Network?.Message(p,"星门传送已就绪");}
+                if(outcome==PortalTravelResult.Arrived&&p.PlayerData.IsMainPlayer&&choices.TryGetValue(id,out selection))
+                {
+                    choices.Remove(id);
+                    Network.Arrived(p,selection.Target,selection.Sequence);
+                }
                 else if(outcome==PortalTravelResult.Timeout||outcome==PortalTravelResult.NoLanding||outcome==PortalTravelResult.Cancelled)
-                {Drop(id,"目的地未就绪或没有安全落点，传送取消");Network?.Message(p,"传送取消，请离开门口后重试");}
+                {
+                    const string reason="传送取消，请离开门口后重试";
+                    if(!transfers.ContainsKey(id))Network?.Message(p,reason);
+                    Drop(id,reason);
+                }
             }
             inside.Clear();foreach(var id in current)inside.Add(id);
             retired.Clear();foreach(var pair in actors)if(pair.Value==null || !pair.Value.IsAddedToProject)retired.Add(pair.Key);

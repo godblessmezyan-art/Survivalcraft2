@@ -30,6 +30,7 @@ namespace SCIEPort.Features.AbyssReaper
         bool allowPlayers,allowPassive,showRifts;
         internal WorldCutRuntime WorldCut { get; private set; }
         internal VoidPortalRegistry Portals { get; private set; }
+        internal VoidPortalRoutes PortalRoutes { get; private set; } = new VoidPortalRoutes();
         private string portalLoadFailure;
         /// <inheritdoc/>
         public override int[] HandledBlocks => new[]{AbyssReaperBlock.Index};
@@ -46,6 +47,11 @@ namespace SCIEPort.Features.AbyssReaper
             else { portalLoadFailure=savedPortals; Log.Error("[SCIEPort:Abyss] Portal records invalid or unsupported; retained unchanged and portal operations disabled."); }
             if(Portals!=null && !Portals.SetLimit(v.GetValue<int>("VoidPortalLimit",VoidPortalRegistry.DefaultLimit)))
                 Log.Warning("[SCIEPort:Abyss] Portal limit below existing count; previous limit retained.");
+            if(CommonLib.WorkType!=WorkType.Client)
+            {
+                PortalRoutes=VoidPortalRoutes.Load(Portals,v.GetValue<string>("VoidPortalRoutesV1",""));
+                if(PortalRoutes.ReadOnly)Log.Warning("[SCIEPort:Abyss] Invalid portal routes retained unchanged.");
+            }
             PortalOperations=new VoidPortalOperations(this,terrain);
             portalScene=new VoidPortalScene(v.GetValue<int>("PortalEffectQuality",1));
             blink=new VoidBlinkRuntime(terrain,bodies,clock,Project.FindSubsystem<SubsystemAudio>(false),allowPlayers,allowPassive,v.GetValue<int>("BlinkEffectQuality",1));
@@ -60,8 +66,11 @@ namespace SCIEPort.Features.AbyssReaper
         public override void Save(ValuesDictionary values)
         {
             base.Save(values);
-            if(CommonLib.WorkType!=WorkType.Client)values.SetValue("VoidPortalRecords", portalLoadFailure ?? Portals.Serialize());
-            if(CommonLib.WorkType!=WorkType.Client&&Death!=null)values.SetValue("DeathAuthorityV1",Death.Save());
+            if(CommonLib.WorkType==WorkType.Client)return;
+            values.SetValue("VoidPortalRecords",portalLoadFailure??Portals.Serialize());
+            if(PortalRoutes!=null&&(Portals!=null||PortalRoutes.ReadOnly))
+                values.SetValue("VoidPortalRoutesV1",PortalRoutes.Serialize(Portals?.WorldId??Guid.Empty));
+            if(Death!=null)values.SetValue("DeathAuthorityV1",Death.Save());
         }
         /// <inheritdoc/>
         public override void OnEntityAdded(GameEntitySystem.Entity entity){base.OnEntityAdded(entity);Death?.EntityAdded(entity);}
@@ -146,14 +155,29 @@ namespace SCIEPort.Features.AbyssReaper
         }
         internal bool OtherSkillBusy(ComponentPlayer p) => WorldCut?.Busy(p)==true || blink?.Busy(p)==true||Death?.Busy(p)==true;
         internal bool PortalTransferLocked(ComponentPlayer p) => portalTravel?.InputLocked(p)==true;
+        internal void PortalBound(Guid gate) => portalScene?.Pulse(gate,clock.GameTime);
+        internal void PortalArrival(ComponentPlayer player,Guid gate,uint sequence)
+        {
+            VoidPortalRegistry.Portal target;
+            if(portalScene==null||Portals==null||!Portals.TryGet(gate,out target))return;
+            portalScene.Pulse(gate,clock.GameTime,player.ComponentBody.Position);
+            try
+            {
+                var center=new Vector3(target.X,target.Y+2f,target.Z);
+                SCIEPort.Features.PixelFx.ArtifactSpriteFx.Portal(Project,player,sequence,center,clock.GameTime);
+                Project.FindSubsystem<SubsystemAudio>(false)?.PlaySound("Audio/Abyss/BlinkShift",.58f,-.15f,center,18,false);
+            }
+            catch(Exception e){Log.Warning("[SCIEPort:Abyss] Portal effect unavailable: "+e.GetType().Name);}
+        }
         internal bool PortalBusy(ComponentPlayer p)
         {
             State state;return portalTravel?.InputLocked(p)==true||OtherSkillBusy(p)||Horizon?.Busy(p)==true||(states.TryGetValue(p,out state)&&(state.NormalImpactPending||state.Combo.Phase(state.CombatTime)<1||state.Combo.Charge(state.CombatTime)>0));
         }
-        internal void AcceptPortalSnapshot(VoidPortalRegistry registry)
+        internal void AcceptPortalSnapshot(VoidPortalRegistry registry,VoidPortalRoutes routes)
         {
             if(CommonLib.WorkType!=WorkType.Client)return;
             Portals=registry;
+            PortalRoutes=routes;
             if(portalTravel==null)
             {
                 portalTravel=new VoidPortalLocalTravel(terrain,players,clock,registry);
@@ -304,7 +328,7 @@ namespace SCIEPort.Features.AbyssReaper
             if(order==VoidHorizonRules.DrawOrder){Horizon?.Draw(camera);return;}
             if(order==310){blink?.Draw(camera);Death?.Draw(camera);return;}
             WorldCut?.Draw(camera);
-            portalScene?.Draw(camera,Portals,clock.GameTime);
+            portalScene?.Draw(camera,Portals,PortalRoutes,clock.GameTime);
             if(!showRifts)return;
             foreach(var pair in states)
             {

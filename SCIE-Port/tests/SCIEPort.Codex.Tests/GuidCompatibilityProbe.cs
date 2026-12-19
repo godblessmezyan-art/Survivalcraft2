@@ -70,7 +70,7 @@ public static class GuidCompatibilityProbe
                 }
             }
         }
-        Check(methods>0&&calls>0,"entire compiled mod inspected");Check(shimCalls==5,"codex and all four portal identifier reads use the shim");Check(constructor,"shim binds to Guid(string), not the missing API");
+        Check(methods>0&&calls>0,"entire compiled mod inspected");Check(shimCalls==9,"codex and all saved portal identifiers (routes + registry) use the shim (actual "+shimCalls+")");Check(constructor,"shim binds to Guid(string), not the missing API");
         Console.WriteLine("Runtime parsing compatibility: "+checks+" GUID/audit checks passed; "+methods+" compiled methods / "+calls+" call sites scanned, no BCL TryParse, Guid/UInt32 Parse, blueprint HttpClientHandler, WebRequest or TaskFactory.FromAsync references. Android retest pending.");
     }
 }

@@ -29,9 +29,11 @@ namespace SCIEPort.Features.Creatures
         }
 
         public UpdateOrder UpdateOrder => UpdateOrder.Default;
-        internal bool Hostile => game.WorldSettings.GameMode > GameMode.Harmless;
+        // Creative precedes Harmless in SCNET. Player invulnerability belongs to ComponentHealth.
+        internal bool Hostile => game.WorldSettings.GameMode != GameMode.Harmless;
         internal bool PlayerAlive(ComponentCreature player) => player is ComponentPlayer &&
-            player.Project == Project && player.IsAddedToProject && player.ComponentHealth.Health > 0f;
+            player.Project == Project && player.IsAddedToProject && player.ComponentBody != null &&
+            player.ComponentHealth.Health > 0f;
 
         public override void Load(ValuesDictionary values)
         {
@@ -143,7 +145,7 @@ namespace SCIEPort.Features.Creatures
 
         internal ComponentAnubisChase Nearest(Vector3 position)
         {
-            float best = 36 * 36;
+            float best = ComponentAnubisChase.PursuitRange * ComponentAnubisChase.PursuitRange;
             ComponentAnubisChase nearest = null;
             foreach (var boss in Bosses)
             {
@@ -160,14 +162,17 @@ namespace SCIEPort.Features.Creatures
         {
             var player = gui.m_componentPlayer;
             displays.TryGetValue(player.Entity, out var hud);
-            var boss = Bosses.Count > 0 && Artifacts.ArtifactSkillHud.CanShow(gui) ? Nearest(player.ComponentBody.Position) : null;
+            var boss = Bosses.Count > 0 && Hostile && PlayerAlive(player) &&
+                (CommonLib.WorkType == WorkType.Local || player.PlayerData.IsMainPlayer) &&
+                gui.ControlsContainerWidget?.IsVisibleGlobal == true && gui.ModalPanelWidget == null &&
+                !DialogsManager.HasDialogs(player.GuiWidget) ? Nearest(player.ComponentBody.Position) : null;
             if (boss == null)
             {
                 hud?.Hide();
                 return;
             }
             if (hud == null) displays.Add(player.Entity, hud = new AnubisHud(gui));
-            hud.Show(gui, boss.Fraction);
+            hud.Show(gui, boss, time.GameTime);
         }
 
         public override void OnEntityRemoved(Entity entity)

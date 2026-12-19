@@ -12,6 +12,7 @@ namespace SCIEPort.Features.Creatures
     {
         internal const byte Pulse = 0, Charge = 1, Mark = 2, Fire = 3, Strike = 4, Stop = 5, Rage = 6, Cancel = 7;
         internal const float Radius = 3.35f;
+        internal const float PursuitRange = 36f;
         internal const double ChargeTime = .8, MarkTime = 1.35;
         private SubsystemAnubis world;
         private ComponentBehaviorSelector selector;
@@ -21,7 +22,9 @@ namespace SCIEPort.Features.Creatures
         internal byte Spell;
         internal Vector3 Point;
         internal double ReleaseAt, EngagedUntil, ImpactUntil;
-        internal float Fraction;
+        private float remoteHealth;
+        internal float Fraction => CommonLib.WorkType == WorkType.Client && accepted != 0
+            ? remoteHealth : MathUtils.Saturate(m_componentCreature.ComponentHealth.Health);
         internal bool Alive => IsAddedToProject && m_componentCreature.ComponentHealth.Health > 0f;
         internal Vector3 Position => m_componentCreature.ComponentBody.Position;
         internal Vector3 Origin => Position + Vector3.UnitY * 1.69f;
@@ -64,7 +67,7 @@ namespace SCIEPort.Features.Creatures
         {
             if (CommonLib.WorkType == WorkType.Client || !Alive || selector.IsDisableBehavior ||
                 !world.Hostile || !world.PlayerAlive(attacker) ||
-                Vector3.DistanceSquared(Position, attacker.ComponentBody.Position) > 36f * 36f ||
+                Vector3.DistanceSquared(Position, attacker.ComponentBody.Position) > PursuitRange * PursuitRange ||
                 !world.Clear(Origin, attacker.ComponentBody.BoundingBox.Center())) return;
             Engage(attacker, m_subsystemTime.GameTime);
         }
@@ -79,9 +82,8 @@ namespace SCIEPort.Features.Creatures
                     Disengage();
                 else
                 {
-                    Fraction = MathUtils.Saturate(m_componentCreature.ComponentHealth.Health);
                     if (Target != null && (!world.PlayerAlive(Target) ||
-                        Vector3.DistanceSquared(Position, Target.ComponentBody.Position) > 36f * 36f))
+                        Vector3.DistanceSquared(Position, Target.ComponentBody.Position) > PursuitRange * PursuitRange))
                         Disengage();
                     if (now >= nextSearch)
                     {
@@ -104,11 +106,13 @@ namespace SCIEPort.Features.Creatures
         private void Search(double now)
         {
             ComponentPlayer nearest = null;
-            float best = m_dayChaseRange * m_dayChaseRange;
+            float best = float.MaxValue;
             foreach (ComponentPlayer player in m_subsystemPlayers.ComponentPlayers)
             {
                 if (!world.PlayerAlive(player)) continue;
                 float distance = Vector3.DistanceSquared(Position, player.ComponentBody.Position);
+                float range = player == Target ? PursuitRange : m_dayChaseRange;
+                if (distance > range * range) continue;
                 float score = player == Target ? distance * .7f : distance;
                 if (score > best || !world.Clear(Origin, player.ComponentBody.BoundingBox.Center())) continue;
                 nearest = player;
@@ -125,10 +129,21 @@ namespace SCIEPort.Features.Creatures
         private void Engage(ComponentCreature player, double now)
         {
             lastSeen = now;
-            if (player == Target && m_importanceLevel > 0f) return;
-            if (EngagedUntil == 0) ready = now + .65;
+            // Open the bar on acquisition, including a hit between AI ticks. Repeated
+            // hits must not postpone a spell or restart the native pathfinder.
+            if (EngagedUntil == 0)
+            {
+                ready = now + .65;
+                nextPulse = 0;
+            }
+            EngagedUntil = now + 2;
+            if (player == Target && m_importanceLevel > 0f)
+            {
+                m_chaseTime = m_dayChaseTime;
+                return;
+            }
             m_targetUnsuitableTime = 0f;
-            Attack(player, m_dayChaseRange + 8f, m_dayChaseTime, true);
+            Attack(player, PursuitRange, m_dayChaseTime, true);
         }
 
         private void Disengage()
@@ -192,7 +207,7 @@ namespace SCIEPort.Features.Creatures
             if (serial <= accepted || !Alive) return;
             accepted = serial;
             double now = m_subsystemTime.GameTime;
-            Fraction = health;
+            remoteHealth = health;
             EngagedUntil = action == Stop ? 0 : now + 2;
             if (action == Pulse) return;
             if (action == Rage)

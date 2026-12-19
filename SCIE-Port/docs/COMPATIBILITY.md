@@ -1,5 +1,13 @@
 # SCIE-Port 兼容性记录
 
+## 1.23.2 · 阿努比斯战斗修复
+
+目标仍为 Net_x25.01.17、2.4.0.0、API 1.42、net472。将阿努比斯从 LandAnimal 改为 AICreature，移除 RunAwayBehavior 和 MoveAwayBehavior 的继承来源。创造模式仍保护玩家，但阿努比斯会主动锁定并反击。追击和受击范围统一为 36 格。HUD 不再扫描神器技能按钮，改为独立的顶部非交互式血条。Windows 完整构建、目标程序集编译与包校验已确认；Android 7723、实际战斗数值与真实联机待验证。[说明](ANUBIS.md)
+
+## 1.23.1 · 裂界星门
+
+目标 Net_x25.01.17、2.4.0.0、API 1.42、net472。保留 952、原 Hook、星门 v1 记录及 250 号包布局。新增可缺省的世界字段 `VoidPortalRoutesV1`。250 的 Row.Target 仅携带接收者的目的地，传送序号按次生成，Prepare 新增区域预加载语义。联机各端需同版。Windows 完整构建与包校验已确认；Android 7723、旧世界读写和真实联机待验证。[星门](SHARED-VOID-PORTALS.md)
+
 ## 1.23.0 · 阿努比斯
 
 目标 Net_x25.01.17、2.4.0.0、API 1.42、net472。新增 SCIEPortAnubis 实体与世界子系统，原生 LandAnimal、HumanModel 和自定义追击组件。当前工作区预留 820–826、861–899、903–1023，新增 861 心脏，891 追加 DATA3。目标 Windows 原生方块最大 ID 为 263。新增服务器表现包 222，基础载荷 11 字节，坐标事件 35 字节。复用 GuiUpdate 和 OnCreatureInjure。Windows 完整构建、目标程序集编译与包校验已确认；Android 7723、其他模组 ID 冲突、实战数值与真实联机待验证。[说明](ANUBIS.md)

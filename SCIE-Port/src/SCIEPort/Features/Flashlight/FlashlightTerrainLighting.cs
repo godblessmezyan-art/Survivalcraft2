@@ -19,14 +19,18 @@ varying vec3 v_scieFlashlightDelta;
         private const string LitTexture = @"
     vec4 scieTexel = texture2D(u_texture, v_texcoord);
     result *= scieTexel;
+    const float scieReach2 = 32.0 * 32.0;
     float scieDistance2 = dot(v_scieFlashlightDelta, v_scieFlashlightDelta);
-    // Discard the light contribution outside 15 blocks, without affecting native alpha or fog.
-    if (scieDistance2 < 225.0)
+    if (scieDistance2 < scieReach2)
     {
         float scieCosine = dot(v_scieFlashlightDelta, u_scieFlashlightDirection)
             * inversesqrt(max(scieDistance2, 0.0001));
-        float scieCone = smoothstep(0.88, 0.985, scieCosine);
-        float scieRange = 1.0 - smoothstep(9.0, 225.0, scieDistance2);
+        // Keep the focused spot while the spill widens from 34 to 46 degrees off-axis.
+        float scieCore = smoothstep(0.88, 0.985, scieCosine);
+        float scieSpread = smoothstep(6.0 * 6.0, 22.0 * 22.0, scieDistance2);
+        float scieSpill = smoothstep(mix(0.83, 0.70, scieSpread), 0.96, scieCosine);
+        float scieCone = mix(scieCore, scieSpill, 0.55);
+        float scieRange = 1.0 - smoothstep(6.0 * 6.0, scieReach2, scieDistance2);
         vec3 scieLight = vec3(0.94, 0.91, 0.82) * (scieCone * scieRange * v_color.a);
         result.rgb = max(result.rgb, scieTexel.rgb * scieLight);
     }

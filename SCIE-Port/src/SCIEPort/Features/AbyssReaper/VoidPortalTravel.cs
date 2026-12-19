@@ -26,6 +26,7 @@ namespace SCIEPort.Features.AbyssReaper
         internal VoidPortalTravel(VoidPortalRegistry registry, IVoidPortalTravelWorld world)
         { this.registry=registry ?? throw new ArgumentNullException(nameof(registry)); this.world=world ?? throw new ArgumentNullException(nameof(world)); }
         internal int PendingCount => pending.Count;
+        internal bool IsPending(Guid actor) => pending.ContainsKey(actor);
         internal void ObserveOutside(Guid actor) { if (!pending.ContainsKey(actor)) mustExit.Remove(actor); }
         internal PortalTravelResult Begin(Guid actor, Guid sourceId, double now)
         {

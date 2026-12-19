@@ -10,6 +10,7 @@ namespace SCIEPort.Features.AbyssReaper
     {
         internal const byte Sync=0,Create=1,Rename=2,Delete=3,Choose=4,Ready=5,Ack=6,Cancel=7;
         internal const byte BeginRows=1,Row=2,EndRows=3,Reply=4,Prepare=5,Commit=6,Finish=7;
+        internal const byte LoadArea=8; // Prepare only. No landing has been approved yet.
         private sealed class Peer
         {
             internal ComponentPlayer Player;internal Client Client;internal uint Processed,SentRevision;
@@ -25,16 +26,40 @@ namespace SCIEPort.Features.AbyssReaper
         private readonly Dictionary<ComponentPlayer,VoidPortalDialog> dialogs=new Dictionary<ComponentPlayer,VoidPortalDialog>();
         private readonly List<ComponentPlayer> closed=new List<ComponentPlayer>();
         private readonly List<Guid> retired=new List<Guid>();
-        private uint revision=1,sent,received;private double nextSync;private Guid replicaConnection;
+        private uint revision=1,sent,received;private double nextSync,nextRouteSync;private Guid replicaConnection;
         private VoidPortalRegistry staging;private uint stagingRevision;private int expected;private double stagingUntil;
+        private readonly Dictionary<Guid,Guid> stagingTargets=new Dictionary<Guid,Guid>();
         private bool disposed;
         internal string Feedback{get;private set;}="";
         internal Guid LastCreated{get;private set;}
         internal uint ChoiceSequence{get;private set;}
         private Guid choiceSource,choiceTarget;
         private ComponentPlayer choicePlayer;private Guid serverToken;
-        internal bool MatchesChoice(ComponentPlayer p,VoidPortalPackage packet) => choicePlayer==p&&serverToken==(SCIEPort.Compatibility.ServerConnection.Token(CommonLib.Net))
-            &&ChoiceSequence!=0&&packet.Sequence==ChoiceSequence&&packet.Portal==choiceSource&&packet.Target==choiceTarget;
+        internal VoidPortalRoutes Routes => owner.PortalRoutes;
+        internal bool MatchesChoice(ComponentPlayer p,VoidPortalPackage packet)
+        {
+            if(packet.Portal==Guid.Empty||packet.Target==Guid.Empty||packet.Portal==packet.Target)return false;
+            Guid token=SCIEPort.Compatibility.ServerConnection.Token(CommonLib.Net);
+            // A private snapshot authorizes later visits, even without a Choose request on this connection.
+            if(received!=0&&replicaConnection==token&&Routes.Destination(p.PlayerGuid,packet.Portal)==packet.Target)return true;
+            if(choicePlayer==p&&serverToken==token&&ChoiceSequence!=0&&packet.Sequence==ChoiceSequence
+                &&packet.Portal==choiceSource&&packet.Target==choiceTarget)return true;
+            // The first snapshot can arrive before the local player exists. A retrying Prepare
+            // must wait for a full private snapshot, without requiring the player to reopen the UI.
+            if(staging==null&&token!=Guid.Empty&&clock.GameTime>=nextRouteSync&&Actor(p))
+            {
+                nextRouteSync=clock.GameTime+1;
+                Request(p,Sync,Guid.Empty,Guid.Empty,"");
+            }
+            return false;
+        }
+        internal bool CanEnter(ComponentPlayer p)
+        {
+            if(!Actor(p)||owner.PortalBusy(p))return false;
+            if(p.PlayerData.IsMainPlayer)return true;
+            var connection=Connection(p);
+            return connection!=null&&connection.State>=ClientState.ProjectLoaded&&connection.PlayerData?.ComponentPlayer==p;
+        }
         internal VoidPortalLocalTravel Travel{get;set;}
         internal bool Authority => CommonLib.WorkType==WorkType.Local||CommonLib.WorkType==WorkType.Server;
         internal VoidPortalNetwork(SubsystemAbyssReaper owner,SubsystemPlayers players,SubsystemTerrain terrain,SubsystemTime clock)
@@ -93,6 +118,8 @@ namespace SCIEPort.Features.AbyssReaper
         }
         internal void Message(ComponentPlayer p,string text)
             => Send(p,new VoidPortalPackage{Kind=Reply,Text=text});
+        internal void Arrived(ComponentPlayer p,Guid target,uint sequence)
+            => owner.PortalArrival(p,target,sequence);
         private Peer Bind(ComponentPlayer p,Client client)
         {
             Peer peer;if(!peers.TryGetValue(p.PlayerGuid,out peer))
@@ -128,7 +155,7 @@ namespace SCIEPort.Features.AbyssReaper
                 if(!VoidPortalRegistry.ValidName(packet.Text)){Message(p,"星门名称无效：请输入1至32个有效字符");return;}
                 if(owner.Portals.Count>=owner.Portals.Limit){Message(p,"永久星门数量已满（"+owner.Portals.Count+"/"+owner.Portals.Limit+"），请先删除不需要的星门");return;}
                 Guid id;if(!CreateAimed(p,packet.Direction,packet.Text,out id)){Message(p,"建立失败：需3格宽实心地面、4格高净空；请避开领地、生物和已有星门后重试");return;}
-                Changed();Send(p,new VoidPortalPackage{Kind=Reply,Portal=id,Text="永久星门已建立并记录，关闭面板即可查看；可选择另一座门作为目的地"});
+                Changed();Send(p,new VoidPortalPackage{Kind=Reply,Portal=id,Text="永久星门已建立"});
             }
             else if(packet.Command==Rename||packet.Command==Delete)
             {
@@ -141,16 +168,23 @@ namespace SCIEPort.Features.AbyssReaper
                 VoidPortalRegistry.Portal target;
                 if(!owner.Portals.TryGet(packet.Target,out target)||!target.Active){Message(p,"目的地已删除，请重新选择");return;}
                 Guid source=packet.Portal;
+                if(Travel==null||Routes.ReadOnly){Message(p,"星门路线存档不可用");return;}
+                if(!Routes.CanSet(p.PlayerGuid,source)){Message(p,"星门路线已满");return;}
                 if(source==Guid.Empty)
                 {
                     if(owner.Portals.Count>=owner.Portals.Limit){Message(p,"星门数量已满，请使用已有星门或删除一座后再开门");return;}
                     if((Terrain.ExtractContents(p.ComponentMiner.ActiveBlockValue)!=AbyssReaperBlock.Index||!SCIEPort.Features.Codex.SubsystemArtifactCodex.Allowed(p,AbyssReaperBlock.Index))){Message(p,"随处开门需要持有终焉之镰");return;}
                     if(!CreateEntrance(p,out source)){Message(p,"附近没有可建立永久星门的空地，请换个位置");return;}
-                    Changed();
                 }
-                if(source==target.Id||!Near(p,source)){Message(p,"请选择另一座目的地，并靠近出发星门");return;}
-                Travel?.Choose(p,source,target.Id,packet.Sequence);
-                Send(p,new VoidPortalPackage{Kind=Reply,Command=Choose,Sequence=packet.Sequence,Portal=source,Target=target.Id,Text="目的地已选择，走入出发星门即可传送"});
+                if(source==target.Id||!Near(p,source)||!Travel.Choose(p,source,target.Id))
+                {
+                    if(packet.Portal==Guid.Empty)owner.Portals.Remove(source);
+                    Message(p,"请选择另一座目的地，并靠近出发星门");return;
+                }
+                if(packet.Portal==Guid.Empty)Changed();
+                Send(p,new VoidPortalPackage{Kind=Reply,Command=Choose,Sequence=packet.Sequence,Portal=source,Target=target.Id,Text="目的地已保存"});
+                // A new entrance needs a complete row before the first automatic preflight.
+                if(!p.PlayerData.IsMainPlayer&&peer.SentRevision!=revision)Snapshot(p,peer);
             }
         }
         private bool CreateAimed(ComponentPlayer p,Vector3 direction,string name,out Guid id)
@@ -187,7 +221,7 @@ namespace SCIEPort.Features.AbyssReaper
         {
             var registry=owner.Portals;if(registry==null){Message(p,"星门存档不可用，原记录已保留");return;}
             Send(p,new VoidPortalPackage{Kind=BeginRows,Revision=revision,Owner=registry.WorldId,Count=(byte)registry.Count,Limit=(byte)registry.Limit});
-            foreach(var gate in registry.Records)Send(p,new VoidPortalPackage{Kind=Row,Command=(byte)(gate.Active?1:0),Revision=revision,Portal=gate.Id,Owner=gate.Owner,Point=new Vector3(gate.X,gate.Y,gate.Z),Facing=gate.Facing,Text=gate.Name});
+            foreach(var gate in registry.Records)Send(p,new VoidPortalPackage{Kind=Row,Command=(byte)(gate.Active?1:0),Revision=revision,Portal=gate.Id,Owner=gate.Owner,Target=Routes.Destination(p.PlayerGuid,gate.Id),Point=new Vector3(gate.X,gate.Y,gate.Z),Facing=gate.Facing,Text=gate.Name});
             Send(p,new VoidPortalPackage{Kind=EndRows,Revision=revision});peer.SentRevision=revision;
         }
         private ComponentPlayer Local(ushort entity)
@@ -198,10 +232,13 @@ namespace SCIEPort.Features.AbyssReaper
             if(packet.Kind==Reply)
             {
                 Feedback=packet.Text;
-                if(packet.Portal!=Guid.Empty)LastCreated=packet.Portal;
+                if(packet.Command==Choose&&!Authority&&owner.Portals!=null)
+                    Routes.Set(owner.Portals,p.PlayerGuid,packet.Portal,packet.Target);
+                if(packet.Command!=Choose&&packet.Portal!=Guid.Empty)LastCreated=packet.Portal;
                 if(packet.Command==Choose&&choicePlayer==p&&packet.Sequence==ChoiceSequence&&packet.Target==choiceTarget)
                 {
-                    choiceSource=packet.Portal;
+                    ChoiceSequence=0;choicePlayer=null;
+                    owner.PortalBound(packet.Portal);
                     VoidPortalDialog d;if(dialogs.TryGetValue(p,out d))Close(p,d);
                 }
                 // A corrupt/unsupported world record is already preserved and logged at load.
@@ -216,6 +253,7 @@ namespace SCIEPort.Features.AbyssReaper
             if(packet.Kind==BeginRows)
             {
                 if(packet.Revision==0||(received!=0&&packet.Revision!=received&&!WorldCutRules.Newer(packet.Revision,received))||packet.Owner==Guid.Empty||packet.Count>64||packet.Limit<1||packet.Limit>64||packet.Count>packet.Limit)return;
+                stagingTargets.Clear();
                 staging=new VoidPortalRegistry(packet.Owner,packet.Limit);stagingRevision=packet.Revision;expected=packet.Count;stagingUntil=clock.GameTime+5;
             }
             else if(staging!=null&&packet.Revision==stagingRevision)
@@ -223,13 +261,20 @@ namespace SCIEPort.Features.AbyssReaper
                 if(packet.Kind==Row)
                 {
                     if(packet.Command>1||!staging.TryAdd(packet.Portal,packet.Owner,packet.Text,packet.Point.X,packet.Point.Y,packet.Point.Z,packet.Facing))staging=null;
-                    else{VoidPortalRegistry.Portal gate;staging.TryGet(packet.Portal,out gate);gate.Active=packet.Command==1;}
+                    else
+                    {
+                        VoidPortalRegistry.Portal gate;staging.TryGet(packet.Portal,out gate);gate.Active=packet.Command==1;
+                        if(packet.Target!=Guid.Empty)stagingTargets.Add(packet.Portal,packet.Target);
+                    }
                 }
                 else if(packet.Kind==EndRows)
                 {
                     if(staging.Count==expected)
                     {
-                        owner.AcceptPortalSnapshot(staging);received=stagingRevision;
+                        var routes=new VoidPortalRoutes();
+                        foreach(var route in stagingTargets)
+                            if(!routes.Set(staging,p.PlayerGuid,route.Key,route.Value)){staging=null;return;}
+                        owner.AcceptPortalSnapshot(staging,routes);received=stagingRevision;
                         if(string.IsNullOrEmpty(Feedback)||Feedback=="正在读取共享星门…")Feedback="共享星门已同步";
                     }
                     staging=null;
@@ -241,8 +286,9 @@ namespace SCIEPort.Features.AbyssReaper
             if(disposed)return;
             if(!Authority&&replicaConnection!=(SCIEPort.Compatibility.ServerConnection.Token(CommonLib.Net)))
             {
-                replicaConnection=SCIEPort.Compatibility.ServerConnection.Token(CommonLib.Net);received=0;staging=null;
-                if(serverToken!=replicaConnection)ChoiceSequence=0;
+                replicaConnection=SCIEPort.Compatibility.ServerConnection.Token(CommonLib.Net);received=0;staging=null;nextRouteSync=0;
+                Travel?.ResetClient();
+                if(serverToken!=replicaConnection){ChoiceSequence=0;choicePlayer=null;}
                 if(CommonLib.Net?.Server!=null)foreach(var p in players.ComponentPlayers)if(p.PlayerData.IsMainPlayer&&Actor(p)){Request(p,Sync,Guid.Empty,Guid.Empty,"");break;}
             }
             for(int i=0;i<32;i++)

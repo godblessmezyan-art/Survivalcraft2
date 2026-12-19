@@ -63,6 +63,14 @@ namespace SCIEPort.Features.PixelFx
                 SpriteFxEvents.Key(player.Entity.EntityId, cast, 3, skill), elapsed, 4);
         }
 
+        internal static void Portal(Project project, ComponentPlayer player, uint trip, Vector3 center, double now)
+        {
+            SpriteFxScene scene;
+            if (!Owner(project, player, out scene)) return;
+            scene.PlayUnique(ArtifactSpriteClips.DarkExplosion, center, 4.6f, now, Quality,
+                SpriteFxEvents.Key(player.Entity.EntityId, trip, 6, 0), 0, 2);
+        }
+
         internal static void Abyss(Project project, ComponentPlayer player, uint cast, Vector3 center, double now, float age)
         {
             float elapsed = age - (float)SCIEPort.Features.AbyssReaper.DeathAuthorityRules.WaveImpact;
