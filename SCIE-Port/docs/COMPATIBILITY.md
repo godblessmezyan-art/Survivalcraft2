@@ -1,5 +1,9 @@
 # SCIE-Port 兼容性记录
 
+## 1.24.1 · 杜阿特与法老墓室
+
+目标仍为 Net_x25.01.17、2.4.0.0、API 1.42、net472。完整保留 1.24.0 法老墓室的 CSV 绑定、234/222 号包、守卫存档位与原生回调结论。新增 827–834 八个场景专用方块（冥石、金纹冥砖、冥界光源、冥河、灵魂芦苇、称心台、时门符文、审判天平），均不可破坏、无掉落、不进创造栏；当前工作区预留范围扩为 820–834、861–899、903–1023，最高 1023。新增 221 号 `DuatPackage`（服务器权威、单向状态机与 Ready/Ack 校验；原生命名空间 `PackageManager` 数组仅 255 项且 222–254 已满、237 为天工绘卷预留，改用下方闲置 221）、`Duat` 子系统存档键、实体字段 `DuatOpened`、`OnPlayerDead` 与 `OnModalPanelWidgetSet` 钩子、远东保留带确定性锚点的 80×80×40 口袋世界与 46 格区块租约。复用地形生成 Pass4、`OnCreatureInjure`、天空/雾气钩子与裂界星门封锁；阿努比斯的跨物种选敌继续以同界过滤隔离杜阿特内外。Windows 完整构建、目标程序集编译、原生布局/方块探针与包校验已确认；Android 7723、旧存档地形重写耗时、真实联机与实战手感待验证。[杜阿特](DUAT-1.24.1.md)
+
 ## 1.24.0 · 法老墓室
 
 Windows Net_x25.01.17、2.4.0.0、API 1.42、net472。目标 Survivalcraft.exe SHA-256 为 `3D14B8D698546F13E66FBF49DBCFAC45A2CDDFC97709D738050DF2E1CC74A7AD`。已确认完整构建、包校验及目标的 SettingsManager.CreativeReach、地形射线、SubsystemBodies 查询及 SubsystemBlockBehavior.OnBlockGenerated 和 OnChunkDiscarding 回调签名。沿用 886 的 CSV 绑定、234 与 222 号包、原 XDB 和存档键。新增守卫使用 GuardiansSpawned 中空闲的 9–12 位。普通客户端不生成实体、切换环境火盆或写入奖品。Android 7723、触屏和真实联机待验证。[原生探针](TEST-RESULTS.md)

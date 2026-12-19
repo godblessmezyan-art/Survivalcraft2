@@ -5,6 +5,7 @@ using Game;
 using Game.NetWork;
 using SCIEPort.Features.Apple;
 using SCIEPort.Features.Bamboo;
+using SCIEPort.Features.Creatures;
 using SCIEPort.Features.Crops;
 using SCIEPort.Features.Flax;
 using SCIEPort.Features.Geology;
@@ -98,11 +99,18 @@ namespace SCIEPort.Features.Plants
                 }
             }
             original.GenerateChunkContentsPass4(chunk);
-            if (!authoritative) return;
+            if (!authoritative)
+            {
+                // Nihility worlds still get the deterministic Duat pocket on the authority side
+                // (clients never generate terrain locally; the server streams chunks to them).
+                if (CommonLib.WorkType != WorkType.Client) ApplyDuatOverride(chunk);
+                return;
+            }
             if (pyramidPlacement != null)
             {
                 pyramid.Finish(chunk, pyramidPlacement);
                 geologyDeposit?.Reject(miracles);
+                ApplyDuatOverride(chunk);
                 return;
             }
 
@@ -120,6 +128,7 @@ namespace SCIEPort.Features.Plants
                 if (tidePalace?.Generate(chunk, original, gameInfo.WorldSeed, gameInfo.WorldSettings.TerrainGenerationMode) == true)
                 {
                     geologyDeposit?.Reject(miracles);
+                    ApplyDuatOverride(chunk);
                     return;
                 }
             }
@@ -162,6 +171,19 @@ namespace SCIEPort.Features.Plants
             catch (Exception error)
             {
                 Log.Error("[SCIEPort] Fantasy scenery generation failed: " + error);
+            }
+            ApplyDuatOverride(chunk);
+        }
+
+        private void ApplyDuatOverride(TerrainChunk chunk)
+        {
+            try
+            {
+                DuatTerrain.Apply(chunk, gameInfo.WorldSeed);
+            }
+            catch (Exception error)
+            {
+                Log.Error("[SCIEPort] Duat reserved region generation failed: " + error);
             }
         }
 

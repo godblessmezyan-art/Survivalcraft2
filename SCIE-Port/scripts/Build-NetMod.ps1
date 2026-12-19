@@ -102,6 +102,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Abyss A3 geometry/runtime asset integrity fail
 & (Join-Path $PSScriptRoot 'Test-DeathAuthority.ps1') -GameDir $GameDir
 & dotnet run --project (Join-Path $projectRoot 'tests/SCIEPort.Abyss.Tests/SCIEPort.Abyss.Tests.csproj') -c Release
 if ($LASTEXITCODE -ne 0) { throw 'Abyss combat regression failed' }
+& dotnet run --project (Join-Path $projectRoot 'tests/SCIEPort.Duat.Tests/SCIEPort.Duat.Tests.csproj') -c Release
+if ($LASTEXITCODE -ne 0) { throw 'Duat rules regression failed' }
 & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Test-DevouringEye.ps1') -GameDir $GameDir
 if ($LASTEXITCODE -ne 0) { throw 'Devouring Eye native API/model checks failed.' }
 
@@ -373,6 +375,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Suspended item native storage/save/transfer/dr
 if ($LASTEXITCODE -ne 0) { throw 'Pyramid, Tide Palace or volcano target terrain checks failed.' }
 & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Test-PyramidDecor.ps1') -GameDir $GameDir -AssemblyPath (Join-Path $build 'SCIEPort.dll')
 if ($LASTEXITCODE -ne 0) { throw 'Pyramid decor assets or block registration failed.' }
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Test-Duat.ps1') -GameDir $GameDir -AssemblyPath (Join-Path $build 'SCIEPort.dll')
+if ($LASTEXITCODE -ne 0) { throw 'Duat blocks, atlas or pocket layout checks failed.' }
 & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Test-SaltCrafting.ps1') -GameDir $GameDir -AssemblyPath (Join-Path $build 'SCIEPort.dll')
 if ($LASTEXITCODE -ne 0) { throw 'Salt crafting target block checks failed.' }
 & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Test-Flashlight.ps1') -GameDir $GameDir -AssemblyPath (Join-Path $build 'SCIEPort.dll')
@@ -2306,6 +2310,8 @@ if ($LASTEXITCODE -ne 0) { throw 'PixelFX package resource/license validation fa
 if ($LASTEXITCODE -ne 0) { throw 'Suspended item final package validation failed.' }
 & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Test-TidePalace.ps1') -GameDir $GameDir -AssemblyPath (Join-Path $build 'SCIEPort.dll') -Package $package
 if ($LASTEXITCODE -ne 0) { throw 'Tide Palace or Pyramid package validation failed.' }
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Test-Duat.ps1') -GameDir $GameDir -AssemblyPath (Join-Path $build 'SCIEPort.dll') -Package $package
+if ($LASTEXITCODE -ne 0) { throw 'Duat package validation failed.' }
 & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Test-Codex.ps1') -GameDir $GameDir -AssemblyPath (Join-Path $build 'SCIEPort.dll') -Package $package -PackageOnly
 if ($LASTEXITCODE -ne 0) { throw 'Codex package validation failed.' }
 

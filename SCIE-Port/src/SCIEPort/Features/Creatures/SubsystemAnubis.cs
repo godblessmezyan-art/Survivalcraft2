@@ -44,6 +44,13 @@ namespace SCIEPort.Features.Creatures
             bodies = Project.FindSubsystem<SubsystemBodies>(true);
             time = Project.FindSubsystem<SubsystemTime>(true);
             game = Project.FindSubsystem<SubsystemGameInfo>(true);
+            LoadDuat(values);
+        }
+
+        public override void Save(ValuesDictionary values)
+        {
+            base.Save(values);
+            SaveDuat(values);
         }
 
         internal void Receive(AnubisPackage message)
@@ -54,6 +61,7 @@ namespace SCIEPort.Features.Creatures
 
         internal void Forget(ComponentAnubisChase boss)
         {
+            ForgetBossDuat(boss);
             Bosses.Remove(boss);
             for (int i = bolts.Count - 1; i >= 0; i--)
                 if (bolts[i].Owner == boss) bolts.RemoveAt(i);
@@ -98,6 +106,7 @@ namespace SCIEPort.Features.Creatures
 
         public void Update(float dt)
         {
+            UpdateDuat(dt);
             bool client = CommonLib.WorkType == WorkType.Client;
             if (client)
             {
@@ -165,6 +174,7 @@ namespace SCIEPort.Features.Creatures
 
         internal void UpdateHud(ComponentGui gui)
         {
+            UpdateDuatOverlay(gui);
             var player = gui.m_componentPlayer;
             displays.TryGetValue(player.Entity, out var hud);
             var boss = Bosses.Count > 0 && Hostile && Alive(player) &&
@@ -182,6 +192,7 @@ namespace SCIEPort.Features.Creatures
 
         public override void OnEntityRemoved(Entity entity)
         {
+            RemoveDuatOverlay(entity);
             if (displays.TryGetValue(entity, out var hud))
             {
                 hud.Remove();
@@ -192,6 +203,7 @@ namespace SCIEPort.Features.Creatures
 
         public override void Dispose()
         {
+            DisposeDuat();
             foreach (var hud in displays.Values) hud.Remove();
             displays.Clear();
             Bosses.Clear();

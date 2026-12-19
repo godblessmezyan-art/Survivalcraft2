@@ -134,6 +134,7 @@ namespace SCIEPort.Features.AbyssReaper
             var p=pending.Player;var packet=pending.Packet;
             if(!Actor(p)||packet.Caster!=p.Entity.EntityId||packet.Sequence==0)return;
             if(pending.Client!=null&&(pending.Client.State<ClientState.ProjectLoaded||pending.Client.SubsystemPlayers==null||pending.Token!=pending.Client.TokenId||!ReferenceEquals(Connection(p),pending.Client)||pending.Client.PlayerData?.ComponentPlayer!=p))return;
+            if(SCIEPort.Features.Creatures.SubsystemAnubis.PlayerInDuat(p)){Message(p,"杜阿特中无法使用星门");return;}
             if(packet.Command==Ready||packet.Command==Ack||packet.Command==Cancel)
             {Travel?.Signal(p,packet);return;}
             var peer=Bind(p,pending.Client);if(peer==null||!WorldCutRules.Newer(packet.Sequence,peer.Processed))return;

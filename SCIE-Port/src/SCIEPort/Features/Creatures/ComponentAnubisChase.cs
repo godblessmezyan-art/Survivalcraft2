@@ -18,6 +18,7 @@ namespace SCIEPort.Features.Creatures
         private ComponentBehaviorSelector selector;
         private double nextSearch, lastSeen, ready, nextPulse;
         private bool alternate, enraged;
+        internal bool DuatOpened;
         private uint sequence, accepted;
         internal byte Spell;
         internal Vector3 Point;
@@ -47,6 +48,15 @@ namespace SCIEPort.Features.Creatures
             base.Load(values, map);
             selector = Entity.FindComponent<ComponentBehaviorSelector>(true);
             world = Project.FindSubsystem<SubsystemAnubis>(true);
+            enraged = values.GetValue("Enraged", false);
+            DuatOpened = values.GetValue("DuatOpened", false);
+        }
+
+        public override void Save(ValuesDictionary values, EntityToIdMap map)
+        {
+            base.Save(values, map);
+            values.SetValue("Enraged", enraged);
+            values.SetValue("DuatOpened", DuatOpened);
         }
 
         public override void OnEntityAdded()
@@ -66,7 +76,8 @@ namespace SCIEPort.Features.Creatures
         private void Retaliate(ComponentCreature attacker)
         {
             if (CommonLib.WorkType == WorkType.Client || !Alive || selector.IsDisableBehavior ||
-                !world.Hostile || !world.IsLivingTarget(attacker, m_componentCreature) || attacker.ComponentCreatureModel == null ||
+                !world.Hostile || !world.IsLivingTarget(attacker, m_componentCreature) ||
+                !world.SameDuatRealm(this, attacker) || attacker.ComponentCreatureModel == null ||
                 Vector3.DistanceSquared(Position, attacker.ComponentBody.Position) > PursuitRange * PursuitRange ||
                 !world.Clear(Origin, attacker.ComponentBody.BoundingBox.Center())) return;
             Engage(attacker, m_subsystemTime.GameTime);
@@ -80,9 +91,15 @@ namespace SCIEPort.Features.Creatures
                 m_autoChaseSuppressionTime = dt + 1f;
                 if (!Alive || selector.IsDisableBehavior || !world.Hostile)
                     Disengage();
+                else if (world.IsBossTransit(this))
+                {
+                    EngagedUntil = now + 2;
+                    Spell = 0;
+                }
                 else
                 {
                     if (Target != null && (!world.IsLivingTarget(Target, m_componentCreature) ||
+                        !world.SameDuatRealm(this, Target) ||
                         Vector3.DistanceSquared(Position, Target.ComponentBody.Position) > PursuitRange * PursuitRange))
                         Disengage();
                     if (now >= nextSearch)
@@ -112,7 +129,8 @@ namespace SCIEPort.Features.Creatures
             foreach (ComponentBody body in m_componentBodies)
             {
                 var candidate = body.Entity.FindComponent<ComponentCreature>(false);
-                if (!world.IsLivingTarget(candidate, m_componentCreature) || candidate.ComponentBody != body ||
+                if (!world.IsLivingTarget(candidate, m_componentCreature) ||
+                    !world.SameDuatRealm(this, candidate) || candidate.ComponentBody != body ||
                     candidate.ComponentCreatureModel == null) continue;
                 float distance = Vector3.DistanceSquared(Position, body.Position);
                 float range = candidate == Target ? PursuitRange : m_dayChaseRange;
@@ -168,6 +186,7 @@ namespace SCIEPort.Features.Creatures
             if (Fraction <= .5f && !enraged)
             {
                 enraged = true;
+                if (CommonLib.WorkType != WorkType.Client && world.TryOpenDuat(this)) DuatOpened = true;
                 Emit(Rage, Origin);
             }
             if (CommonLib.WorkType == WorkType.Server && now >= nextPulse)
@@ -193,6 +212,46 @@ namespace SCIEPort.Features.Creatures
             if (!world.Clear(Origin, point)) return;
             alternate = !mark;
             Emit(mark ? Mark : Charge, point);
+        }
+
+        internal void ClearSpellsForDuat()
+        {
+            m_target = null;
+            m_importanceLevel = 0f;
+            IsAttack = false;
+            Spell = 0;
+            ReleaseAt = 0;
+            Point = Vector3.Zero;
+            if (m_subsystemTime != null) EngagedUntil = m_subsystemTime.GameTime + 2;
+        }
+
+        internal void EnterDuatArena(double now)
+        {
+            m_target = null;
+            m_importanceLevel = 0f;
+            IsAttack = false;
+            Spell = 0;
+            EngagedUntil = now + 2;
+            nextPulse = 0;
+            alternate = false;
+            lastSeen = 0;
+            ready = now + 1.2;
+            nextSearch = now + .3;
+        }
+
+        internal void ResetAfterDuatAbort()
+        {
+            m_target = null;
+            m_importanceLevel = 0f;
+            IsAttack = false;
+            Spell = 0;
+            EngagedUntil = 0;
+            nextPulse = 0;
+            alternate = false;
+            enraged = false;
+            DuatOpened = false;
+            ready = m_subsystemTime.GameTime + .6;
+            nextSearch = m_subsystemTime.GameTime;
         }
 
         private void Emit(byte action, Vector3 point)

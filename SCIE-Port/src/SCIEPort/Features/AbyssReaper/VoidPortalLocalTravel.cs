@@ -68,6 +68,7 @@ namespace SCIEPort.Features.AbyssReaper
         }
         private void Enter(ComponentPlayer p,VoidPortalRegistry.Portal source)
         {
+            if(SCIEPort.Features.Creatures.SubsystemAnubis.PlayerInDuat(p))return;
             Guid id=p.PlayerGuid,target=Network.Routes.Destination(p.PlayerGuid,source.Id);
             if(target==Guid.Empty||transfers.ContainsKey(id)||!Network.CanEnter(p))return;
             Selection selection;

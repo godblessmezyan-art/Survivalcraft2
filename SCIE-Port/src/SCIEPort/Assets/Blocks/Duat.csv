@@ -1,0 +1,9 @@
+Class Name;DefaultDisplayName;DefaultCategory;Behaviors;DisplayOrder;DefaultCreativeData;IsCollidable;IsPlaceable;IsDiggingTransparent;IsPlacementTransparent;DefaultIsInteractive;IsEditable;IsFluidBlocker;IsTransparent;DefaultShadowStrength;LightAttenuation;DefaultEmittedLightAmount;DefaultDropContent;DefaultDropCount;MaxStacking;DefaultTextureSlot;DigMethod;DigResilience;ExplosionResilience;DefaultSoundMaterialName
+DuatStoneBlock;冥石;SCIEPort.Structures;;381;-1;TRUE;FALSE;FALSE;FALSE;FALSE;FALSE;TRUE;FALSE;15;0;4;0;0;1;0;Quarry;22;180;Stone
+DuatBrickBlock;金纹冥砖;SCIEPort.Structures;;382;-1;TRUE;FALSE;FALSE;FALSE;FALSE;FALSE;TRUE;FALSE;15;0;0;0;0;1;0;Quarry;22;180;Stone
+DuatLightBlock;冥界光源;SCIEPort.Structures;;383;-1;TRUE;FALSE;FALSE;FALSE;FALSE;FALSE;TRUE;FALSE;15;0;15;0;0;1;0;Quarry;22;180;Stone
+DuatRiverBlock;冥河;SCIEPort.Structures;;384;-1;FALSE;FALSE;FALSE;TRUE;FALSE;FALSE;FALSE;TRUE;0;2;0;0;0;1;0;Quarry;22;180;Stone
+DuatReedBlock;灵魂芦苇;SCIEPort.Structures;;385;-1;FALSE;FALSE;TRUE;TRUE;FALSE;FALSE;FALSE;TRUE;0;0;5;0;0;1;0;Hack;1;20;Grass
+DuatAltarBlock;称心台;SCIEPort.Structures;;386;-1;TRUE;FALSE;FALSE;FALSE;FALSE;FALSE;TRUE;FALSE;15;0;14;0;0;1;0;Quarry;22;180;Stone
+DuatGateGlyphBlock;时门符文;SCIEPort.Structures;;387;-1;TRUE;FALSE;FALSE;FALSE;FALSE;FALSE;TRUE;FALSE;15;0;3;0;0;1;0;Quarry;22;180;Stone
+DuatScaleBlock;审判天平;SCIEPort.Structures;;388;-1;TRUE;FALSE;FALSE;FALSE;FALSE;FALSE;TRUE;FALSE;15;0;13;0;0;1;0;Quarry;22;180;Stone

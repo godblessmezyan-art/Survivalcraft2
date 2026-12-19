@@ -75,6 +75,7 @@ namespace SCIEPort.Mod
                 PackageManager.RegisterPackage(new LargeWildlifePosePackage());
                 PackageManager.RegisterPackage(new RoyalArcherShotPackage());
                 PackageManager.RegisterPackage(new AnubisPackage());
+                PackageManager.RegisterPackage(new DuatPackage());
                 PackageManager.RegisterPackage(new CastleGuardRoutePackage());
                 PackageManager.RegisterPackage(new ChefPackage());
                 PackageManager.RegisterPackage(new SantaVisitPackage());
@@ -90,6 +91,8 @@ namespace SCIEPort.Mod
             ModsManager.RegisterHook("AttackBody", this);
             ModsManager.RegisterHook("AttackPowerParameter", this);
             ModsManager.RegisterHook("OnCreatureInjure", this);
+            ModsManager.RegisterHook("OnPlayerDead", this);
+            ModsManager.RegisterHook("OnModalPanelWidgetSet", this);
             ModsManager.RegisterHook("UpdateInput", this);
             ModsManager.RegisterHook("SubsystemUpdate", this);
             ModsManager.RegisterHook("GuiUpdate", this);
@@ -203,6 +206,11 @@ namespace SCIEPort.Mod
         /// <inheritdoc />
         public override void OnCreatureInjure(ComponentHealth componentHealth, float amount, ComponentCreature attacker, bool ignoreInvulnerability, string cause, out bool Skip)
         {
+            if (componentHealth?.Project.FindSubsystem<SubsystemAnubis>(false)?.ProtectsBoss(componentHealth) == true)
+            {
+                Skip = true;
+                return;
+            }
             if (ComponentAnubisChase.LimitExecution(componentHealth, amount, attacker, ignoreInvulnerability, cause))
             {
                 Skip = true;
@@ -240,6 +248,17 @@ namespace SCIEPort.Mod
         public override void UpdateInput(ComponentInput componentInput, WidgetInput widgetInput)
         {
             ComponentPlayer player = componentInput?.m_componentPlayer;
+            if (player != null && player.Project.FindSubsystem<SubsystemAnubis>(false)?.LocksInput(player) == true)
+            {
+                componentInput.m_playerInput.Move = Vector3.Zero;
+                componentInput.m_playerInput.SneakMove = Vector3.Zero;
+                componentInput.m_playerInput.Jump = false;
+                componentInput.m_playerInput.Hit = null;
+                componentInput.m_playerInput.Dig = null;
+                componentInput.m_playerInput.Aim = null;
+                componentInput.m_playerInput.Interact = null;
+                return;
+            }
             player?.Project.FindSubsystem<SubsystemCastleGuardRoutes>(false)?.HandleInput(componentInput, player);
             player?.Project.FindSubsystem<SubsystemHomeFurniture>(false)?.HandleSeatInput(player);
             SubsystemFourSaints runtime = player?.Project.FindSubsystem<SubsystemFourSaints>(false);
@@ -304,10 +323,26 @@ namespace SCIEPort.Mod
             var previous = clickable.OnClick;
             clickable.OnClick = delegate
             {
+                ComponentPlayer sleeping = clothing.m_componentPlayer;
+                if (sleeping?.Project.FindSubsystem<SubsystemAnubis>(false)?.BlocksSleep(sleeping) == true)
+                {
+                    clickable.IsClicked = false;
+                    sleeping.ComponentGui?.DisplaySmallMessage("杜阿特中无法入睡", Color.White, false, false);
+                    return;
+                }
                 if (SubsystemMountainShelter.RequestGuiSleep(clothing.m_componentPlayer))
                     clickable.IsClicked = false;
                 previous?.Invoke();
             };
+        }
+
+        /// <inheritdoc />
+        public override void OnPlayerDead(PlayerData playerData)
+        {
+            if (playerData == null) return;
+            SubsystemAnubis duat = playerData.ComponentPlayer?.Project.FindSubsystem<SubsystemAnubis>(false)
+                ?? GameManager.Project?.FindSubsystem<SubsystemAnubis>(false);
+            duat?.HandlePlayerDead(playerData);
         }
 
         private static ClickableWidget FindClickable(Widget root)
@@ -362,6 +397,13 @@ namespace SCIEPort.Mod
         /// </remarks>
         public override Color ChangeSkyColor(Color oldColor, Vector3 direction, float timeOfDay, float precipitationIntensity, int temperature)
         {
+            float duatBlend = GameManager.Project?.FindSubsystem<SubsystemAnubis>(false)?.LocalSkyBlend ?? 0f;
+            if (duatBlend > 0f)
+            {
+                float duatGradient = MathUtils.Saturate(0.5f + direction.Y * 0.5f);
+                Color duatSky = Color.Lerp(new Color(58, 36, 34), new Color(14, 9, 30), duatGradient);
+                oldColor = Color.Lerp(oldColor, duatSky, 0.92f * duatBlend);
+            }
             float stormBlend = AwakenedStormhammerVisuals.GetStormBlend();
             float stormFlash = AwakenedStormhammerVisuals.GetFlash();
             float divineBlend = GungnirSkyVisuals.GetSkyBlend();
@@ -402,6 +444,9 @@ namespace SCIEPort.Mod
         public override void ViewFogColor(float viewUnderWaterDepth, float viewUnderMagmaDepth, ref Color viewFogColor)
         {
             if (viewUnderWaterDepth > 0f || viewUnderMagmaDepth > 0f) return;
+            float duatBlend = GameManager.Project?.FindSubsystem<SubsystemAnubis>(false)?.LocalSkyBlend ?? 0f;
+            if (duatBlend > 0f)
+                viewFogColor = Color.Lerp(viewFogColor, new Color(20, 14, 38), 0.88f * duatBlend);
             float stormBlend = AwakenedStormhammerVisuals.GetStormBlend();
             float stormFlash = AwakenedStormhammerVisuals.GetFlash();
             float divineBlend = GungnirSkyVisuals.GetSkyBlend();
