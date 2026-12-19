@@ -118,6 +118,9 @@ namespace SCIEPort.Features.Creatures
 
         private DuatSession duat;
         private DuatSaved duatSaved;
+        private double duatRetryAt;
+        private string lastDuatDeny = "";
+        private double lastDuatDenyAt;
         private uint duatSerial;
         private readonly object duatInboxLock = new object();
         private readonly Queue<DuatPackage> duatServerOutbox = new Queue<DuatPackage>();
@@ -158,13 +161,47 @@ namespace SCIEPort.Features.Creatures
             return player.Project.FindSubsystem<SubsystemAnubis>(false)?.IsPlayerInDuat(player) == true;
         }
 
+        private bool ActiveDuatAnchor(out int anchorX, out int anchorZ)
+        {
+            if (duat != null)
+            {
+                anchorX = duat.AnchorX;
+                anchorZ = duat.AnchorZ;
+                return true;
+            }
+            if (duatSaved != null)
+            {
+                anchorX = duatSaved.AnchorX;
+                anchorZ = duatSaved.AnchorZ;
+                return true;
+            }
+            if ((duatClientActive || duatClientInDuat) && duatClientAnchorX != 0 && duatClientAnchorZ != 0)
+            {
+                anchorX = duatClientAnchorX;
+                anchorZ = duatClientAnchorZ;
+                return true;
+            }
+            anchorX = 0;
+            anchorZ = 0;
+            return false;
+        }
+
+        internal bool InsideDuatRealm(float x, float y, float z)
+        {
+            if (game == null || !DuatRules.Finite(x) || !DuatRules.Finite(y) || !DuatRules.Finite(z)) return false;
+            if (ActiveDuatAnchor(out int ax, out int az) && DuatRules.InsideVolume(ax, az, x, y, z)) return true;
+            DuatRules.Anchor(game.WorldSeed, out ax, out az);
+            if (DuatRules.InsideVolume(ax, az, x, y, z)) return true;
+            DuatRules.LegacyAnchor(game.WorldSeed, out ax, out az);
+            return DuatRules.InsideVolume(ax, az, x, y, z);
+        }
+
         internal bool IsPlayerInDuat(ComponentPlayer player)
         {
             if (player == null || player.ComponentBody == null || game == null) return false;
             if (player.Project != Project) return false;
-            DuatRules.Anchor(game.WorldSeed, out int ax, out int az);
             Vector3 pos = player.ComponentBody.Position;
-            return DuatRules.InsideVolume(ax, az, pos.X, pos.Y, pos.Z);
+            return InsideDuatRealm(pos.X, pos.Y, pos.Z);
         }
 
         internal bool BlocksSleep(ComponentPlayer player)
@@ -202,10 +239,9 @@ namespace SCIEPort.Features.Creatures
         internal bool SameDuatRealm(ComponentAnubisChase boss, ComponentCreature target)
         {
             if (boss == null || target == null || target.ComponentBody == null || game == null) return true;
-            DuatRules.Anchor(game.WorldSeed, out int ax, out int az);
             Vector3 a = boss.Position, b = target.ComponentBody.Position;
-            bool bossIn = DuatRules.InsideVolume(ax, az, a.X, a.Y, a.Z);
-            bool targetIn = DuatRules.InsideVolume(ax, az, b.X, b.Y, b.Z);
+            bool bossIn = InsideDuatRealm(a.X, a.Y, a.Z);
+            bool targetIn = InsideDuatRealm(b.X, b.Y, b.Z);
             return bossIn == targetIn;
         }
 
@@ -295,10 +331,26 @@ namespace SCIEPort.Features.Creatures
             return null;
         }
 
+        private bool DenyDuat(string reason)
+        {
+            double now = time != null ? time.GameTime : 0;
+            if (reason != lastDuatDeny || now - lastDuatDenyAt >= 5.0)
+            {
+                lastDuatDeny = reason;
+                lastDuatDenyAt = now;
+                Log.Warning("[SCIEPort:Duat] Trigger unavailable: " + reason);
+            }
+            return false;
+        }
+
         internal bool TryOpenDuat(ComponentAnubisChase boss)
         {
-            if (!AuthorityWork() || !Hostile || duat != null || duatSaved != null || boss == null || !boss.Alive) return false;
-            if (!DuatBlocksPresent()) return false;
+            if (time != null && time.GameTime < duatRetryAt) return false;
+            if (!AuthorityWork()) return DenyDuat("work=" + CommonLib.WorkType);
+            if (!Hostile) return DenyDuat("game mode=" + game.WorldSettings.GameMode);
+            if (duat != null || duatSaved != null) return false;
+            if (boss == null || !boss.Alive) return DenyDuat("boss unavailable");
+            if (!DuatBlocksPresent()) return DenyDuat("Duat blocks missing");
             DuatRules.Anchor(game.WorldSeed, out int anchorX, out int anchorZ);
             var session = new DuatSession
             {
@@ -347,13 +399,14 @@ namespace SCIEPort.Features.Creatures
                     Ready = local
                 });
             }
-            if (participants.Count == 0) return false;
+            if (participants.Count == 0) return DenyDuat("no alive participants");
             if (!DuatChunkLease.TryCreate(terrain.TerrainUpdater, new Vector2(anchorX + 40f, anchorZ + 40f), out session.DuatLease))
-                return false;
+                return DenyDuat("chunk lease unavailable at " + anchorX + "," + anchorZ);
             if (!DuatChunkLease.TryCreate(terrain.TerrainUpdater, new Vector2(session.BossOrigin.X, session.BossOrigin.Z), out session.BossLease))
                 Log.Warning("[SCIEPort:Duat] Boss origin chunk lease unavailable");
             session.Participants.AddRange(participants);
             duat = session;
+            lastDuatDeny = "";
             boss.ClearSpellsForDuat();
             for (int i = bolts.Count - 1; i >= 0; i--)
                 if (bolts[i].Owner == boss) bolts.RemoveAt(i);
@@ -362,7 +415,8 @@ namespace SCIEPort.Features.Creatures
                 if (p.Local) ShowDuatPresentation(p.Player, DuatRules.PresentEntry, time.GameTime);
                 else SendDuatPacket(p, DuatRules.KindBegin, DuatPhase.Opening, p.Landing, p.LandingYaw, out _);
             }
-            Log.Warning("[SCIEPort:Duat] Opened by boss " + session.BossId + " for " + session.Participants.Count + " player(s)");
+            Log.Warning("[SCIEPort:Duat] Opened by boss " + session.BossId + " for " + session.Participants.Count +
+                " player(s) at " + anchorX + "," + anchorZ);
             return true;
         }
 
@@ -656,7 +710,15 @@ namespace SCIEPort.Features.Creatures
             if (!AuthorityWork()) return;
             ProcessDuatClientReplies(now);
             if (duatSaved != null) ResumeDuatFromSave(now);
+            NormalizeStaleDuatFlags();
             UpdateDuatAuthority(dt, now);
+        }
+
+        private void NormalizeStaleDuatFlags()
+        {
+            if (duat != null || duatSaved != null) return;
+            foreach (ComponentAnubisChase boss in Bosses)
+                if (boss != null && boss.DuatOpened) boss.DuatOpened = false;
         }
 
         private void UpdateDuatSky(float dt)
@@ -666,9 +728,8 @@ namespace SCIEPort.Features.Creatures
             if (main != null && main.IsAddedToProject && main.ComponentBody != null &&
                 main.ComponentHealth != null && main.ComponentHealth.Health > 0f && game != null)
             {
-                DuatRules.Anchor(game.WorldSeed, out int ax, out int az);
                 Vector3 pos = main.ComponentBody.Position;
-                if (DuatRules.InsideVolume(ax, az, pos.X, pos.Y, pos.Z)) target = 1f;
+                if (InsideDuatRealm(pos.X, pos.Y, pos.Z)) target = 1f;
             }
             float step = MathUtils.Clamp(dt, 0f, .1f) * 2.4f;
             if (duatSkyBlend < target) duatSkyBlend = MathUtils.Min(target, duatSkyBlend + step);
@@ -852,6 +913,8 @@ namespace SCIEPort.Features.Creatures
                 s.Deadline = now + DuatRules.LoadTimeout;
                 s.PreparedAll = false;
                 s.CommitStarted = false;
+                Log.Warning("[SCIEPort:Duat] Loading pocket at " + s.AnchorX + "," + s.AnchorZ +
+                    " for " + s.Participants.Count + " player(s)");
                 return;
             }
             if (s.Phase == DuatPhase.Loading)
@@ -879,7 +942,7 @@ namespace SCIEPort.Features.Creatures
             }
             if (now >= s.Deadline)
             {
-                CancelDuat("杜阿特准备超时");
+                CancelDuat("杜阿特准备超时 " + s.AnchorX + "," + s.AnchorZ);
                 return;
             }
             PruneInactiveParticipants(s);
@@ -1449,6 +1512,8 @@ namespace SCIEPort.Features.Creatures
             if (duat == null) return;
             DuatSession s = duat;
             Log.Warning("[SCIEPort:Duat] Cancelled: " + reason);
+            duatRetryAt = (time != null ? time.GameTime : 0) + 10.0;
+            lastDuatDeny = "";
             foreach (DuatParticipant p in s.Participants)
             {
                 if (p.Committed && p.Player != null && PlayerAlive(p.Player))

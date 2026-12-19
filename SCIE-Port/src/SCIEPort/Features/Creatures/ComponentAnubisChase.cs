@@ -16,7 +16,7 @@ namespace SCIEPort.Features.Creatures
         internal const double ChargeTime = .8, MarkTime = 1.35;
         private SubsystemAnubis world;
         private ComponentBehaviorSelector selector;
-        private double nextSearch, lastSeen, ready, nextPulse;
+        private double nextSearch, lastSeen, ready, nextPulse, nextDuatAttempt;
         private bool alternate, enraged;
         internal bool DuatOpened;
         private uint sequence, accepted;
@@ -98,6 +98,10 @@ namespace SCIEPort.Features.Creatures
                 }
                 else
                 {
+                    // Half-health opening must not depend on the current target or a one-shot
+                    // Fight() branch: ranged kills, command damage or a transient failure left
+                    // the boss below half with no way to trigger again.
+                    if (Fraction <= .5f) UpdateDuatThreshold(now);
                     if (Target != null && (!world.IsLivingTarget(Target, m_componentCreature) ||
                         !world.SameDuatRealm(this, Target) ||
                         Vector3.DistanceSquared(Position, Target.ComponentBody.Position) > PursuitRange * PursuitRange))
@@ -180,15 +184,21 @@ namespace SCIEPort.Features.Creatures
             alternate = false;
         }
 
+        private void UpdateDuatThreshold(double now)
+        {
+            if (!enraged)
+            {
+                enraged = true;
+                Emit(Rage, Origin);
+            }
+            if (DuatOpened || now < nextDuatAttempt) return;
+            nextDuatAttempt = now + 1.0;
+            if (world.TryOpenDuat(this)) DuatOpened = true;
+        }
+
         private void Fight(double now)
         {
             EngagedUntil = now + 2;
-            if (Fraction <= .5f && !enraged)
-            {
-                enraged = true;
-                if (CommonLib.WorkType != WorkType.Client && world.TryOpenDuat(this)) DuatOpened = true;
-                Emit(Rage, Origin);
-            }
             if (CommonLib.WorkType == WorkType.Server && now >= nextPulse)
             {
                 Emit(Pulse, Vector3.Zero);

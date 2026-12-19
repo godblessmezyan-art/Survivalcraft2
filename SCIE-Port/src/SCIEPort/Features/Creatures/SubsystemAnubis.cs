@@ -37,6 +37,8 @@ namespace SCIEPort.Features.Creatures
         internal bool IsLivingTarget(ComponentCreature creature, ComponentCreature owner) =>
             creature != owner && Alive(creature) && (!(creature is ComponentPlayer) || Hostile);
 
+        internal bool DuatInProgress => duat != null || duatSaved != null;
+
         public override void Load(ValuesDictionary values)
         {
             base.Load(values);
