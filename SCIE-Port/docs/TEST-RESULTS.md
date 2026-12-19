@@ -7,6 +7,7 @@
 - 使用 net472 1.0.3 参考程序集设置 `FrameworkPathOverride`、`DOTNET_ROLL_FORWARD=Major`，运行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release`，948 行日志无失败项，环境、ABI、XDB、模型、PixelFX、绘卷、家居、钓鱼与包校验全部通过。
 - 程序集 1.23.0.0，MVID `d887654d-c8fb-444b-933e-36893522b052`。统一包与版本副本逐字节相同，15,845,425 字节，302 个条目，SHA-256 `1ba202ee7788182201b3a32abde807d215b3ecd5cc2b4e03d90791d06250f251`；包含 `Anubis.xdb`、`Anubis.dae`、`AnubisHeart.dae`、`Anubis.png`，无源码、测试或游戏程序集。
 - PixelFX 1,195 项保留检查通过；仅放行 `DeathAuthorityCombat` 中显式新增的阿努比斯免灵魂转化分支，其余死亡权柄判定、三维表现、存档与协议保持冻结。
+- 构建源码提交 `ac84cd7`，包含 1.22.10/1.22.11 主线与另一工作副本接管过来的阿努比斯改动；并行的手电筒改动未纳入本版。
 - 2026-12-19 以管理员身份发布到云天幻境[模组更新](https://wxhappylife.top/digital-study/index.html#mod-updates)，本版为**正式版（非预发布）**。[公开目录](https://wxhappylife.top/digital-study/api/game-mods/v1/releases?packageName=SCIEPort)中 1.23.0 的 preview=false、文件名、大小和 SHA-256 均一致；[完整下载](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.23.0/netmod)回读 15,845,425 字节且哈希一致。
 - 用 1.22.11 包内 `ReleaseUpdates.FindCloudAssets` 读取公开目录，唯一更新目标为 1.23.0，旧版可发现本版。单机的自然刷新、技能命中、半血阶段、普通和着火掉落、主机权威、普通客户端接收、Android 7723 触屏与多分辨率血条均待验证。[首领规则](ANUBIS.md)
 
