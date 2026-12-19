@@ -73,6 +73,14 @@ public static class PyramidNativeProbe
         var block = BlocksManager.Blocks[MechanismId];
         Check(block.GetType() == TypeOf(mod, "PyramidMechanismBlock") && !block.GetCreativeValues().Any() &&
             block.GetCategory(Value(0)) == "SCIEPort.Structures", "registered world-only mechanism");
+        var decor = BlocksManager.Blocks[886];
+        Check(block.GetEmittedLightAmount(Value(11)) == 9 && block.GetEmittedLightAmount(Value(16)) == 7 &&
+            block.GetEmittedLightAmount(Value(15)) == 6 && block.GetEmittedLightAmount(Value(14)) == 3 &&
+            block.GetEmittedLightAmount(Value(13)) == 3 && block.GetEmittedLightAmount(Value(3)) == 7 &&
+            block.GetEmittedLightAmount(Value(6)) == 4, "dimmer stone lights and markings");
+        Check(decor.GetEmittedLightAmount(Terrain.MakeBlockValue(886, 0, 134)) == 8 &&
+            decor.GetEmittedLightAmount(Terrain.MakeBlockValue(886, 0, 139)) == 6 &&
+            decor.GetEmittedLightAmount(Terrain.MakeBlockValue(886, 0, 11)) == 0, "dimmer native brazier lights");
         var unique = mod.GetTypes().Concat(typeof(Block).Assembly.GetTypes()).Where(t => !t.IsAbstract && t.IsSubclassOf(typeof(Block)))
             .Select(t => t.GetField("Index", Static | BindingFlags.DeclaredOnly))
             .Count(f => f != null && f.IsLiteral && (int)f.GetRawConstantValue() == MechanismId);
@@ -583,8 +591,13 @@ public static class PyramidNativeProbe
         TidePalaceProbe.Put(terrain, "<TerrainUpdater>k__BackingField", updater);
         var chunk = terrain.Terrain.GetChunkAtCell(point.X, point.Z);
         chunk.State = TerrainChunkState.Valid;
+        object state = Field<IDictionary>(runtime, "sites").Values.Cast<object>().Single();
+        var site = Field<object>(state, "Site");
+        int bit = (int)Call(site, "ChunkBit", chunk.Origin);
+        TidePalaceProbe.Put(state, "Slices", bit);
         runtime.OnChunkInitialized(chunk);
         ((IUpdateable)runtime).Update(0f);
+        Check(Property<bool>(state, "Stocked"), "only the final chamber slice is needed for an artifact");
         var blockEntities = terrain.Project.FindSubsystem<SubsystemBlockEntities>(true);
         var chest = blockEntities.GetBlockEntity(point.X, point.Y, point.Z).Entity.FindComponent<ComponentChest>(true);
         Check(chest.GetSlotCount(0) == 1 && chest.GetSlotValue(0) == Terrain.MakeBlockValue(reward),
@@ -793,6 +806,14 @@ public static class PyramidNativeProbe
             Check(decor.OnInteract(result, miner), "the upper non-root piece accepts use");
             ((IUpdateable)runtime).Update(0f);
         };
+        var settings = project.FindSubsystem<SubsystemGameInfo>(true).WorldSettings;
+        var clock = project.FindSubsystem<SubsystemTime>(true);
+        settings.GameMode = GameMode.Survival;
+        SettingsManager.CreativeReach = 7.5f;
+        player.ComponentCreatureModel.m_eyePosition = new Vector3(hit.X + 7, hit.Y + .2f, hit.Z + .5f);
+        request();
+        Check(steps[0] == 0, "survival keeps five-block reach");
+        settings.GameMode = GameMode.Creative;
         Write(terrain.Terrain, obstruction, GraniteBlock.Index);
         request();
         Check(terrain.Terrain.GetCellValue(root.X, root.Y, root.Z) == closed, "coffin use is rejected through a wall");
@@ -800,7 +821,19 @@ public static class PyramidNativeProbe
         Write(terrain.Terrain, obstruction, 0);
         request();
         Check(terrain.Terrain.GetCellValue(root.X, root.Y, root.Z) == opened, "upper piece opens the root with native reach");
-        Check(steps[0] == 1, "the upper piece awakens the royal coffin");
+        Check(steps[0] == 1, "creative reaches beyond five blocks");
+        request();
+        Check(terrain.Terrain.GetCellValue(root.X, root.Y, root.Z) == opened, "one tap cannot immediately reclose");
+        clock.m_gameTime += .4;
+        SettingsManager.CreativeReach = 0f; // headless authority without local settings
+        hit = parts[8]; // centre ray crosses part 9
+        request();
+        Check(terrain.Terrain.GetCellValue(root.X, root.Y, root.Z) == closed, "adjacent panel of same coffin is valid");
+        SettingsManager.CreativeReach = 7.5f;
+        clock.m_gameTime += .4;
+        hit = parts[9];
+        request();
+        clock.m_gameTime += .4;
         CommonLib.WorkType = WorkType.Server;
         try
         {
@@ -820,6 +853,7 @@ public static class PyramidNativeProbe
             Check(terrain.Terrain.GetCellValue(root.X, root.Y, root.Z) == closed, "the existing remote request closes the same root");
             Check(steps[0] == 1, "closing does not reset a wave");
             steps[0] = 0;
+            clock.m_gameTime += .4;
             packet.Handle(networkProject, CommonLib.Net, true);
             ((IUpdateable)runtime).Update(0f);
             Check(steps[0] == 1, "a remote opening awakens the same root on the host");

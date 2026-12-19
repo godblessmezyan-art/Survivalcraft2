@@ -58,7 +58,8 @@ $compiler = New-Object Microsoft.CSharp.CSharpCodeProvider
     (Join-Path $root 'tests/SCIEPort.Geology.NativeTests/MiracleNativeProbe.cs'),
     (Join-Path $root 'tests/SCIEPort.Pyramid.NativeTests/PyramidNativeProbe.cs'),
     (Join-Path $root 'tests/SCIEPort.Pyramid.NativeTests/PyramidGuardianProbe.cs'),
-    (Join-Path $root 'tests/SCIEPort.Pyramid.NativeTests/PyramidAmbushProbe.cs')
+    (Join-Path $root 'tests/SCIEPort.Pyramid.NativeTests/PyramidAmbushProbe.cs'),
+    (Join-Path $root 'tests/SCIEPort.Pyramid.NativeTests/PyramidLivingProbe.cs')
 )
 $compiled = $compiler.CompileAssemblyFromFile($options, $sources)
 if ($compiled.Errors.HasErrors) { throw (($compiled.Errors | ForEach-Object ToString) -join "`n") }
@@ -80,7 +81,7 @@ try {
     if (!$nativeTable) { throw "Native block CSV not found. Candidate names: $($zip.Entries.Name -like '*Block*' -join ', ')." }
     $nativeBlocks = Read-Text $nativeTable
 } finally { $zip.Dispose() }
-foreach ($name in @('Geology', 'SuspendedItem', 'TidePalace', 'Pyramid', 'PyramidGuardians', 'Miracles')) {
+foreach ($name in @('Geology', 'SuspendedItem', 'TidePalace', 'Pyramid', 'PyramidGuardians', 'Anubis', 'Miracles')) {
     $xdb = [IO.File]::OpenRead((Join-Path $assets "Database/$name.xdb"))
     try { [ModsManager]::CombineDataBase($xml, $xdb) } finally { $xdb.Dispose() }
 }

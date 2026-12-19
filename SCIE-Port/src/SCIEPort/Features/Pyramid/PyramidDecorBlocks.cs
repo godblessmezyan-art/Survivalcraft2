@@ -22,7 +22,7 @@ namespace SCIEPort.Features.Pyramid
         public override void Initialize()
         {
             // TerrainUpdater skips per-DATA emission entirely when the CSV default is zero.
-            DefaultEmittedLightAmount = 13;
+            DefaultEmittedLightAmount = 8;
             texture = PyramidMaterials.Decor();
             for (int kind = 0; kind < PyramidDecorRules.KindCount; kind++)
             for (int variant = 0; variant < PyramidDecorRules.VariantCount(kind); variant++)
@@ -149,8 +149,8 @@ namespace SCIEPort.Features.Pyramid
         {
             int data = Terrain.ExtractData(value);
             if (!PyramidDecorRules.IsOpen(data)) return 0;
-            if (PyramidMonuments.IsMonument(data)) return PyramidDecorRules.Kind(data) == PyramidMonuments.Brazier ? 9 : 0;
-            return PyramidDecorRules.Kind(data) == PyramidDecorRules.Brazier ? 13 : 0;
+            if (PyramidMonuments.IsMonument(data)) return PyramidDecorRules.Kind(data) == PyramidMonuments.Brazier ? 6 : 0;
+            return PyramidDecorRules.Kind(data) == PyramidDecorRules.Brazier ? 8 : 0;
         }
         /// <inheritdoc/>
         public override void GenerateTerrainVertices(BlockGeometryGenerator generator, TerrainGeometry geometry, int value, int x, int y, int z)

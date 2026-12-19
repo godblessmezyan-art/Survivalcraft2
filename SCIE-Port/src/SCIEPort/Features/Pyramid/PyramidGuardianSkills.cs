@@ -63,7 +63,7 @@ namespace SCIEPort.Features.Pyramid
 
         internal static bool IsEnemy(ComponentCreature creature, Project project)
             => Alive(creature) && creature.Project == project && creature.ComponentBody != null && !Guardian(creature.Entity) &&
-               (!(creature is ComponentPlayer) || project.FindSubsystem<SubsystemGameInfo>(true).WorldSettings.GameMode > GameMode.Harmless);
+               (!(creature is ComponentPlayer) || project.FindSubsystem<SubsystemGameInfo>(true).WorldSettings.GameMode != GameMode.Harmless);
 
         internal static void OnAttackBody(ComponentBody target, ComponentCreature attacker, ref float attackPower, bool isMeleeAttack)
         {

@@ -20,6 +20,7 @@ namespace SCIEPort.Features.Pyramid
         private readonly HashSet<PyramidState> scheduled = new HashSet<PyramidState>();
         private SubsystemBlockEntities entities;
         private PyramidGuardians guardians;
+        internal PyramidGuardians Guardians => guardians;
         internal PyramidGuardianSkills Skills { get; private set; }
         private PyramidTraps traps;
         private bool withMiracles;
@@ -185,7 +186,15 @@ namespace SCIEPort.Features.Pyramid
             if (chunk.IsLoaded && state.Site.Maze != null && !state.Site.Pointed &&
                 (state.Slices & state.Site.ChunkBit(chunk.Origin)) != 0)
                 PyramidTerrain.RestoreDecor(SubsystemTerrain, chunk, state.Site);
-            if (state.Slices == PyramidSite.Complete) Schedule(state);
+            if (state.Site.Maze == null)
+            {
+                if (state.Slices == PyramidSite.Complete) Schedule(state);
+                return;
+            }
+            Point3 display = state.Site.World(PyramidMaze.Display);
+            if (!state.Stocked && state.Generated(display) &&
+                chunk.Origin.X == (display.X & ~15) && chunk.Origin.Y == (display.Z & ~15))
+                Schedule(state);
         }
 
         /// <inheritdoc/>
@@ -276,9 +285,6 @@ namespace SCIEPort.Features.Pyramid
             int value = Cell(point);
             if (state.Site.Monumental && Terrain.ExtractContents(value) == PyramidDecorRules.Index)
             {
-                // All twelve pieces of a royal coffin occupy one slice, even at a short view distance.
-                if (state.Slices != PyramidSite.Complete &&
-                    PyramidDecorRules.Kind(Terrain.ExtractData(value)) != PyramidMonuments.Coffin) return;
                 Project.FindSubsystem<SubsystemPyramidDecor>(false)?.UseMonument(player, point, value, state);
                 return;
             }
@@ -295,12 +301,16 @@ namespace SCIEPort.Features.Pyramid
 
         private void Synchronize(PyramidState state)
         {
-            if (state.Slices != PyramidSite.Complete) return;
             PyramidSite site = state.Site;
-            if (site.Maze == null) SynchronizeLegacySeals(state);
-            Point3 display = site.Maze == null ? PyramidSite.Display : PyramidMaze.Display;
-            if (state.Solved && !state.Stocked && PyramidLoot.IsRegistered(site.RewardId) &&
-                ShrineWorld.TryStock(SubsystemTerrain, entities, site.World(display),
+            if (site.Maze == null)
+            {
+                if (state.Slices != PyramidSite.Complete) return;
+                SynchronizeLegacySeals(state);
+            }
+            Point3 display = site.World(site.Maze == null ? PyramidSite.Display : PyramidMaze.Display);
+            if (state.Solved && !state.Stocked && state.Generated(display) && ShrineWorld.AllowsChange(display) &&
+                PyramidLoot.IsRegistered(site.RewardId) &&
+                ShrineWorld.TryStock(SubsystemTerrain, entities, display,
                     PyramidMechanismBlock.Value(PyramidMechanismBlock.Seal), Terrain.MakeBlockValue(site.RewardId)))
                 state.MarkStocked();
         }

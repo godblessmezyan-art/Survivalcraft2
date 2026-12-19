@@ -55,12 +55,12 @@ namespace SCIEPort.Features.Pyramid
         public override int GetEmittedLightAmount(int value)
         {
             int data = Terrain.ExtractData(value);
-            if (data == Lamp) return 13;
-            if (data == Soul) return 11;
-            if (data == Eye) return 9;
-            if (data == Fang || data == Cracked) return 5;
-            if (data >= Lit && data < Clue) return 11;
-            return data >= 0 && data < Gate ? 6 : 0;
+            if (data == Lamp) return 9;
+            if (data == Soul) return 7;
+            if (data == Eye) return 6;
+            if (data == Fang || data == Cracked) return 3;
+            if (data >= Lit && data < Clue) return 7;
+            return data >= 0 && data < Gate ? 4 : 0;
         }
 
         /// <inheritdoc/>

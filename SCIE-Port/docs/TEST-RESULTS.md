@@ -1,5 +1,11 @@
 # 测试结果
 
+## 2026-12-19 · 1.24.0 法老墓室
+
+- 在 Windows 使用 .NET SDK 9.0.300、net472 1.0.3 参考程序集与 `DOTNET_ROLL_FORWARD=Major`。依次运行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/Test-Environment.ps1 -GameDir $game` 和 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir $game -Configuration Release -OutputDir $out`。其中 `$game` 指向 Net_x25.01.17，`$out` 为 `SCIE-Port/artifacts/tomb1240`。根环境、移植工程环境和 ABI、完整编译、回归与包校验通过。金字塔 18,454 项，守卫 865 项，另验证 20 件装饰模型、书典、书柜、五分类、钓鱼、裂界星门和手电筒。
+- Windows Net_x25.01.17 原生探针覆盖创造模式超过 5 格开棺、同棺相邻部件、遮挡拒绝、短时重复交互和 234 号主机请求。单机与主机模拟各开启 5 具石棺，各生成 5 名法老和 40 只木乃伊。只加载终点区块时，悬浮陈列器可领取一件神器，取走不补发。
+- 检查 12 处常驻木乃伊、火盆熄灭和复燃、区块卸载、石像受阻及转化、阿努比斯对不同生物的选敌和两种技能，普通客户端不自行改写墓室。原生测试使用隔离世界与无界面模型，Android 7723 触屏、光照观感、完整游戏流程和真实联机待验证。
+
 ## 2026-12-19 · 1.23.2 阿努比斯战斗修复
 
 - 使用 net472 1.0.3 参考程序集设置 `FrameworkPathOverride`、`DOTNET_ROLL_FORWARD=Major`，运行 `Build-NetMod.ps1`，949 行日志、0 错误，环境、ABI、XDB、模型、PixelFX、绘卷、家居、钓鱼与包校验全部通过。构建前修正两处校验：`Test-Database.ps1` 补入原生 StareBehavior/LookAroundBehavior 模板 GUID；`GuidCompatibilityProbe` 的兼容 shim 调用数由 5 更新为 9（新增裂界星门个人路线读取）。

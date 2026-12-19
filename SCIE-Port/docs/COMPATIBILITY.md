@@ -1,5 +1,9 @@
 # SCIE-Port 兼容性记录
 
+## 1.24.0 · 法老墓室
+
+Windows Net_x25.01.17、2.4.0.0、API 1.42、net472。目标 Survivalcraft.exe SHA-256 为 `3D14B8D698546F13E66FBF49DBCFAC45A2CDDFC97709D738050DF2E1CC74A7AD`。已确认完整构建、包校验及目标的 SettingsManager.CreativeReach、地形射线、SubsystemBodies 查询及 SubsystemBlockBehavior.OnBlockGenerated 和 OnChunkDiscarding 回调签名。沿用 886 的 CSV 绑定、234 与 222 号包、原 XDB 和存档键。新增守卫使用 GuardiansSpawned 中空闲的 9–12 位。普通客户端不生成实体、切换环境火盆或写入奖品。Android 7723、触屏和真实联机待验证。[原生探针](TEST-RESULTS.md)
+
 ## 1.23.2 · 阿努比斯战斗修复
 
 目标仍为 Net_x25.01.17、2.4.0.0、API 1.42、net472。将阿努比斯从 LandAnimal 改为 AICreature，移除 RunAwayBehavior 和 MoveAwayBehavior 的继承来源。创造模式仍保护玩家，但阿努比斯会主动锁定并反击。追击和受击范围统一为 36 格。HUD 不再扫描神器技能按钮，改为独立的顶部非交互式血条。Windows 完整构建、目标程序集编译与包校验已确认；Android 7723、实际战斗数值与真实联机待验证。[说明](ANUBIS.md)

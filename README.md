@@ -1,6 +1,6 @@
 <div align="center">
 
-荒野探险家 [1.23.2 · 阿努比斯战斗修复](SCIE-Port/docs/ANUBIS.md) · [裂界星门](SCIE-Port/docs/SHARED-VOID-PORTALS.md) · 建筑助手 0.25.3 · 遗迹 1.0.3　[法老石棺与墓穴守卫](SCIE-Port/docs/PYRAMID-GUARDIANS-1.5.0.md) · [合成闪退修复](SCIE-Port/docs/CRAFTING-CRASH-FIX-1.22.10.md) · [厨师与夜间休息](SCIE-Port/docs/CHEF.md) · [联机钢琴与 MP3 旁听](SCIE-Port/docs/PIANO.md)
+荒野探险家 [1.24.0 · 法老墓室](SCIE-Port/docs/PYRAMID-GUARDIANS-1.5.0.md) · [阿努比斯](SCIE-Port/docs/ANUBIS.md) · [裂界星门](SCIE-Port/docs/SHARED-VOID-PORTALS.md) · 建筑助手 0.25.3 · 遗迹 1.0.3　[法老石棺与墓穴守卫](SCIE-Port/docs/PYRAMID-GUARDIANS-1.5.0.md) · [合成闪退修复](SCIE-Port/docs/CRAFTING-CRASH-FIX-1.22.10.md) · [厨师与夜间休息](SCIE-Port/docs/CHEF.md) · [联机钢琴与 MP3 旁听](SCIE-Port/docs/PIANO.md)
 
 **建筑助手和荒野探险家请分开安装。** 两者的 903、904 方块编号冲突。荒野探险家已内置天工绘卷和云天书典。Android 7723 和真实联机待验证。
 
@@ -35,8 +35,8 @@
 | 项目 | 简介 | 当前开发基线 | 入口 |
 |:--|:--|:--|:--|
 | 🏡 **Builder Assistant · 建筑助手** | 蓝图导入、自动建筑、区域编辑、家具与生成工作台 | **v0.25.3** | [详细文档](docs/BUILDER-ASSISTANT.md) · [源码](src/BuilderAssistant/) |
-| 📚 **云天书典 · Celestial Codex** | 云库与本地TXT/EPUB、触屏阅读、离线缓存与本机续读 | **荒野探险家 1.23.2 源码内置，Android 7723 待验证** | [整合与使用](SCIE-Port/docs/CELESTIAL-CODEX.md) · [阅读排版](SCIE-Port/README.md#0922--云天书典段落间距) |
-| ⚔️ **荒野探险家 · Wilderness Explorer** | 家居、载具、神话神器、天工绘卷与云天书典 | **v1.23.2** | [版本与安装](SCIE-Port/README.md) · [源码](SCIE-Port/src/SCIEPort/) |
+| 📚 **云天书典 · Celestial Codex** | 云库与本地TXT/EPUB、触屏阅读、离线缓存与本机续读 | **荒野探险家 1.24.0 源码内置，Android 7723 待验证** | [整合与使用](SCIE-Port/docs/CELESTIAL-CODEX.md) · [阅读排版](SCIE-Port/README.md#0922--云天书典段落间距) |
+| ⚔️ **荒野探险家 · Wilderness Explorer** | 家居、载具、神话神器、天工绘卷与云天书典 | **v1.24.0** | [版本与安装](SCIE-Port/README.md) · [源码](SCIE-Port/src/SCIEPort/) |
 | 🏛️ **Survivalcraft Ruins · 遗迹探索** | 在新生成的地形中加入神殿、废墟、险境、守卫与战利品 | **v1.0.3** | [移植说明](SurvivalcraftRuins-Port/README.md) · [独立仓库](https://github.com/godblessmezyan-art/SurvivalcraftRuins) |
 | 🌋 **World Expansion · 世界扩展** | 新地貌与生态、探索区域及模组共存策略 | **规划中，非已发布模组** | [开发规范](AGENTS.md) |
 

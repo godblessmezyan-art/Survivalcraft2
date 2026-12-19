@@ -115,7 +115,7 @@ public static class TidePalaceProbe
             var index = type.GetField("Index", Static | BindingFlags.DeclaredOnly);
             if (index == null || !index.IsLiteral || type.GetConstructor(Type.EmptyTypes) == null) continue;
             int id = (int)index.GetRawConstantValue();
-            if (assembly == mod && id != 954 && !geologyClasses.Contains(type.Name) && id != PalaceId && id != 1023 && id != 886 &&
+            if (assembly == mod && id != 861 && id != 954 && !geologyClasses.Contains(type.Name) && id != PalaceId && id != 1023 && id != 886 &&
                 !artifacts.Contains(type.Name)) continue;
             var block = (Block)Activator.CreateInstance(type);
             block.BlockIndex = id;

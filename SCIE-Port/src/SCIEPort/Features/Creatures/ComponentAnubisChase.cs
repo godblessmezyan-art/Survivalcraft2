@@ -66,7 +66,7 @@ namespace SCIEPort.Features.Creatures
         private void Retaliate(ComponentCreature attacker)
         {
             if (CommonLib.WorkType == WorkType.Client || !Alive || selector.IsDisableBehavior ||
-                !world.Hostile || !world.PlayerAlive(attacker) ||
+                !world.Hostile || !world.IsLivingTarget(attacker, m_componentCreature) || attacker.ComponentCreatureModel == null ||
                 Vector3.DistanceSquared(Position, attacker.ComponentBody.Position) > PursuitRange * PursuitRange ||
                 !world.Clear(Origin, attacker.ComponentBody.BoundingBox.Center())) return;
             Engage(attacker, m_subsystemTime.GameTime);
@@ -82,7 +82,7 @@ namespace SCIEPort.Features.Creatures
                     Disengage();
                 else
                 {
-                    if (Target != null && (!world.PlayerAlive(Target) ||
+                    if (Target != null && (!world.IsLivingTarget(Target, m_componentCreature) ||
                         Vector3.DistanceSquared(Position, Target.ComponentBody.Position) > PursuitRange * PursuitRange))
                         Disengage();
                     if (now >= nextSearch)
@@ -105,19 +105,23 @@ namespace SCIEPort.Features.Creatures
 
         private void Search(double now)
         {
-            ComponentPlayer nearest = null;
+            ComponentCreature nearest = null;
             float best = float.MaxValue;
-            foreach (ComponentPlayer player in m_subsystemPlayers.ComponentPlayers)
+            m_componentBodies.Clear();
+            m_subsystemBodies.FindBodiesAroundPoint(Position.XZ, PursuitRange, m_componentBodies);
+            foreach (ComponentBody body in m_componentBodies)
             {
-                if (!world.PlayerAlive(player)) continue;
-                float distance = Vector3.DistanceSquared(Position, player.ComponentBody.Position);
-                float range = player == Target ? PursuitRange : m_dayChaseRange;
-                if (distance > range * range) continue;
-                float score = player == Target ? distance * .7f : distance;
-                if (score > best || !world.Clear(Origin, player.ComponentBody.BoundingBox.Center())) continue;
-                nearest = player;
+                var candidate = body.Entity.FindComponent<ComponentCreature>(false);
+                if (!world.IsLivingTarget(candidate, m_componentCreature) || candidate.ComponentBody != body ||
+                    candidate.ComponentCreatureModel == null) continue;
+                float distance = Vector3.DistanceSquared(Position, body.Position);
+                float range = candidate == Target ? PursuitRange : m_dayChaseRange;
+                float score = candidate == Target ? distance * .7f : distance;
+                if (distance > range * range || score >= best || !world.Clear(Origin, body.BoundingBox.Center())) continue;
+                nearest = candidate;
                 best = score;
             }
+            m_componentBodies.Clear();
             if (nearest == null)
             {
                 if (now - lastSeen > 2) Disengage();
@@ -126,7 +130,7 @@ namespace SCIEPort.Features.Creatures
             Engage(nearest, now);
         }
 
-        private void Engage(ComponentCreature player, double now)
+        private void Engage(ComponentCreature target, double now)
         {
             lastSeen = now;
             // Open the bar on acquisition, including a hit between AI ticks. Repeated
@@ -137,13 +141,13 @@ namespace SCIEPort.Features.Creatures
                 nextPulse = 0;
             }
             EngagedUntil = now + 2;
-            if (player == Target && m_importanceLevel > 0f)
+            if (target == Target && m_importanceLevel > 0f)
             {
                 m_chaseTime = m_dayChaseTime;
                 return;
             }
             m_targetUnsuitableTime = 0f;
-            Attack(player, PursuitRange, m_dayChaseTime, true);
+            Attack(target, PursuitRange, m_dayChaseTime, true);
         }
 
         private void Disengage()
@@ -174,7 +178,7 @@ namespace SCIEPort.Features.Creatures
             if (Spell != 0)
             {
                 if (now < ReleaseAt) return;
-                // Keep the telegraphed point fixed even if the player moves.
+                // Keep the telegraphed point fixed even if the target moves.
                 byte action = Spell == Mark ? Strike : Fire;
                 Spell = 0;
                 if (world.Clear(Origin, Point) && (action == Strike || Vector3.DistanceSquared(Origin, Point) > .04f))

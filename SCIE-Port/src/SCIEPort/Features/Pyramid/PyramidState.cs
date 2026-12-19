@@ -56,7 +56,7 @@ namespace SCIEPort.Features.Pyramid
 
         internal void MarkStocked()
         {
-            if (Solved && Slices == PyramidSite.Complete) Stocked = true;
+            if (Solved) Stocked = true;
         }
 
         internal void MarkGuardianSpawned(int index) => GuardiansSpawned |= 1 << index;

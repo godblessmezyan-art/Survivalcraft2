@@ -13,13 +13,13 @@ namespace SCIEPort.Features.Creatures
     {
         internal readonly List<ComponentAnubisChase> Bosses = new List<ComponentAnubisChase>();
         private readonly Queue<AnubisPackage> incoming = new Queue<AnubisPackage>();
+        private readonly DynamicArray<ComponentBody> nearbyBodies = new DynamicArray<ComponentBody>();
         private const int BoltLimit = 24;
         private readonly List<Bolt> bolts = new List<Bolt>(BoltLimit);
         private readonly Dictionary<Entity, AnubisHud> displays = new Dictionary<Entity, AnubisHud>();
         private SubsystemTerrain terrain;
         private SubsystemBodies bodies;
         private SubsystemTime time;
-        private SubsystemPlayers players;
         private SubsystemGameInfo game;
         private struct Bolt
         {
@@ -31,9 +31,11 @@ namespace SCIEPort.Features.Creatures
         public UpdateOrder UpdateOrder => UpdateOrder.Default;
         // Creative precedes Harmless in SCNET. Player invulnerability belongs to ComponentHealth.
         internal bool Hostile => game.WorldSettings.GameMode != GameMode.Harmless;
-        internal bool PlayerAlive(ComponentCreature player) => player is ComponentPlayer &&
-            player.Project == Project && player.IsAddedToProject && player.ComponentBody != null &&
-            player.ComponentHealth.Health > 0f;
+        private bool Alive(ComponentCreature creature) => creature != null && creature.Project == Project &&
+            creature.IsAddedToProject && creature.ComponentBody != null && creature.ComponentHealth?.Health > 0f;
+
+        internal bool IsLivingTarget(ComponentCreature creature, ComponentCreature owner) =>
+            creature != owner && Alive(creature) && (!(creature is ComponentPlayer) || Hostile);
 
         public override void Load(ValuesDictionary values)
         {
@@ -41,7 +43,6 @@ namespace SCIEPort.Features.Creatures
             terrain = Project.FindSubsystem<SubsystemTerrain>(true);
             bodies = Project.FindSubsystem<SubsystemBodies>(true);
             time = Project.FindSubsystem<SubsystemTime>(true);
-            players = Project.FindSubsystem<SubsystemPlayers>(true);
             game = Project.FindSubsystem<SubsystemGameInfo>(true);
         }
 
@@ -81,15 +82,18 @@ namespace SCIEPort.Features.Creatures
         {
             ArtifactSpriteFx.Anubis(Project, boss.Entity.EntityId, serial, point, time.GameTime, rage);
             if (rage || CommonLib.WorkType == WorkType.Client || !Hostile) return;
-            foreach (ComponentPlayer player in players.ComponentPlayers)
+            nearbyBodies.Clear();
+            bodies.FindBodiesAroundPoint(point.XZ, ComponentAnubisChase.Radius, nearbyBodies);
+            foreach (ComponentBody body in nearbyBodies)
             {
-                if (!PlayerAlive(player)) continue;
-                ComponentBody body = player.ComponentBody;
+                ComponentCreature target = body.Entity.FindComponent<ComponentCreature>(false);
+                if (!IsLivingTarget(target, boss.m_componentCreature) || target.ComponentBody != body) continue;
                 Vector3 center = body.BoundingBox.Center();
                 if ((body.Position.XZ - point.XZ).LengthSquared() <= ComponentAnubisChase.Radius * ComponentAnubisChase.Radius &&
                     MathUtils.Abs(body.Position.Y - point.Y) <= 1.8f && Clear(point, center))
                     ComponentMiner.AttackBody(body, boss.m_componentCreature, center, Vector3.UnitY, 22f, false);
             }
+            nearbyBodies.Clear();
         }
 
         public void Update(float dt)
@@ -134,7 +138,8 @@ namespace SCIEPort.Features.Creatures
             if (!client && hit.HasValue && (!wall.HasValue || hit.Value.Distance < wall.Value.Distance))
             {
                 ComponentBody body = hit.Value.ComponentBody;
-                if (PlayerAlive(body.Entity.FindComponent<ComponentPlayer>(false)))
+                ComponentCreature target = body.Entity.FindComponent<ComponentCreature>(false);
+                if (IsLivingTarget(target, owner))
                     ComponentMiner.AttackBody(body, owner, bolt.Position + bolt.Direction * hit.Value.Distance, bolt.Direction, 14f, false);
             }
             if (wall.HasValue || hit.HasValue) return false;
@@ -162,7 +167,7 @@ namespace SCIEPort.Features.Creatures
         {
             var player = gui.m_componentPlayer;
             displays.TryGetValue(player.Entity, out var hud);
-            var boss = Bosses.Count > 0 && Hostile && PlayerAlive(player) &&
+            var boss = Bosses.Count > 0 && Hostile && Alive(player) &&
                 (CommonLib.WorkType == WorkType.Local || player.PlayerData.IsMainPlayer) &&
                 gui.ControlsContainerWidget?.IsVisibleGlobal == true && gui.ModalPanelWidget == null &&
                 !DialogsManager.HasDialogs(player.GuiWidget) ? Nearest(player.ComponentBody.Position) : null;

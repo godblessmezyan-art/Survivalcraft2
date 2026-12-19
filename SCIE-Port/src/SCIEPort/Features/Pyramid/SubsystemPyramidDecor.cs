@@ -9,6 +9,21 @@ namespace SCIEPort.Features.Pyramid
     public sealed class SubsystemPyramidDecor : SubsystemBlockBehavior
     {
         private bool removingMonument;
+        private Point3 lastRoot;
+        private double nextUse;
+
+        /// <inheritdoc/>
+        public override void OnBlockGenerated(int value, int x, int y, int z, bool isLoaded)
+        {
+            if (CommonLib.WorkType != WorkType.Client)
+                Project.FindSubsystem<SubsystemPyramid>(false)?.Guardians?.RegisterDecor(new Point3(x, y, z), value);
+        }
+
+        /// <inheritdoc/>
+        public override void OnChunkDiscarding(TerrainChunk chunk)
+        {
+            Project.FindSubsystem<SubsystemPyramid>(false)?.Guardians?.ForgetDecor(chunk.Origin);
+        }
 
         /// <inheritdoc/> PyramidDecor.csv supplies the native named binding.
         public override int[] HandledBlocks => new int[0];
@@ -45,19 +60,44 @@ namespace SCIEPort.Features.Pyramid
             if (!PyramidMonuments.IsMonument(data)) return;
             int kind = PyramidDecorRules.Kind(data), part = PyramidMonuments.Part(data);
             if (!PyramidMonuments.Switchable(kind)) return;
-            var bounds = PyramidMonuments.CollisionBoxes(kind, part)[0];
-            if (!ShrineWorld.CanReach(SubsystemTerrain, player, point, (bounds.Min + bounds.Max) * .5f)) return;
             Point3 root = point - PyramidMonuments.Offset(kind, part);
-            if (!ShrineWorld.AllowsChange(root)) return;
+            double now = Project.FindSubsystem<SubsystemTime>(true).GameTime;
+            // The host can receive both the native interact event and packet 234 for one tap.
+            if ((root == lastRoot && now < nextUse) || !ShrineWorld.AllowsChange(root) ||
+                !CanReach(player, point, root, kind, part)) return;
             for (int index = 0; index < PyramidMonuments.Size(kind); index++)
                 if (!Matches(root + PyramidMonuments.Offset(kind, index), kind, index)) return;
             int rootValue = SubsystemTerrain.Terrain.GetCellValue(root.X, root.Y, root.Z);
             int toggled = Terrain.ExtractData(rootValue) ^ PyramidDecorRules.StateBit;
             SubsystemTerrain.ChangeCell(root.X, root.Y, root.Z, Terrain.ReplaceData(rootValue, toggled));
-            if (kind == PyramidMonuments.Coffin && PyramidDecorRules.IsOpen(toggled) &&
-                Terrain.ReplaceLight(SubsystemTerrain.Terrain.GetCellValue(root.X, root.Y, root.Z), 0) ==
-                PyramidMonuments.Value(kind, 0, true))
-                state.Awaken(root);
+            if (Terrain.ReplaceLight(SubsystemTerrain.Terrain.GetCellValue(root.X, root.Y, root.Z), 0) !=
+                Terrain.ReplaceData(rootValue, toggled)) return;
+            lastRoot = root;
+            nextUse = now + .25;
+            if (kind == PyramidMonuments.Coffin && PyramidDecorRules.IsOpen(toggled)) state.Awaken(root);
+        }
+
+        private bool CanReach(ComponentPlayer player, Point3 point, Point3 root, int kind, int part)
+        {
+            var bounds = PyramidMonuments.CollisionBoxes(kind, part)[0];
+            Vector3 eye = player.ComponentCreatureModel.EyePosition;
+            Vector3 target = new Vector3(point) + (bounds.Min + bounds.Max) * .5f;
+            float reach = 5f;
+            if (Project.FindSubsystem<SubsystemGameInfo>(true).WorldSettings.GameMode == GameMode.Creative)
+            {
+                float configured = SettingsManager.CreativeReach;
+                reach = configured > 0f ? MathUtils.Min(configured, 15f) : 7.5f;
+            }
+            // Match the native reach at the first surface. A line to a lid centre can
+            // enter the adjacent panel of that same monument first.
+            if (!(Vector3.DistanceSquared(eye, target) <= (reach + 1) * (reach + 1))) return false;
+            var hit = SubsystemTerrain.Raycast(eye, target, true, true,
+                (value, _) => !BlocksManager.Blocks[Terrain.ExtractContents(value)].IsPlacementTransparent);
+            if (!hit.HasValue || hit.Value.Distance > reach ||
+                Terrain.ExtractContents(hit.Value.Value) != PyramidDecorRules.Index) return false;
+            int data = Terrain.ExtractData(hit.Value.Value);
+            return PyramidMonuments.IsMonument(data) && PyramidDecorRules.Kind(data) == kind &&
+                hit.Value.CellFace.Point - PyramidMonuments.Offset(kind, PyramidMonuments.Part(data)) == root;
         }
 
         /// <inheritdoc/>

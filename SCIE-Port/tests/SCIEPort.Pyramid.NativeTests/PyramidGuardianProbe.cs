@@ -48,6 +48,17 @@ public static partial class PyramidGuardianProbe
                 new[] { "CottonWadBlock;1;2", "CopperIngotBlock;1;1;0.3" });
             Template(database, assets, caches, "Pharaoh", "法老", 480f, 24f, 3.8f, 24f, 35f,
                 new[] { "DiamondChunkBlock;1;2", "IronIngotBlock;2;4" });
+            var anubis = new ValuesDictionary();
+            anubis.PopulateFromDatabaseObject(database.Database.FindDatabaseObject("SCIEPortAnubis", database.EntityTemplateType, true));
+            DatabaseManager.m_valueDictionaries.Add("SCIEPortAnubis", anubis);
+            caches.Add("Textures/Anubis", new List<object> { texture });
+            using (var dae = File.OpenRead(Path.Combine(assets, "Models/Anubis.dae")))
+            {
+                var model = new Model();
+                foreach (var bone in ModelData.Load(dae).Bones)
+                    model.NewBone(bone.Name, bone.Transform, bone.ParentBoneIndex < 0 ? null : model.Bones[bone.ParentBoneIndex]);
+                caches.Add("Models/Anubis", new List<object> { model });
+            }
             Lifecycle(database, fixture, WorkType.Local);
             Lifecycle(database, fixture, WorkType.Server);
             Lifecycle(database, fixture, WorkType.Local, true);
@@ -64,6 +75,9 @@ public static partial class PyramidGuardianProbe
                 DatabaseManager.m_valueDictionaries.Remove("SCIEPort" + name);
             }
             caches.Remove("Textures/PyramidGuardians");
+            caches.Remove("Models/Anubis");
+            caches.Remove("Textures/Anubis");
+            DatabaseManager.m_valueDictionaries.Remove("SCIEPortAnubis");
             CommonLib.WorkType = WorkType.Local;
             Log.RemoveLogSink(log);
         }
@@ -134,6 +148,7 @@ public static partial class PyramidGuardianProbe
             new SubsystemTimeOfDay(), new SubsystemWaterBlockBehavior(), new SubsystemModelsRenderer { m_subsystemSky = sky }
         })
             TidePalaceProbe.Add(project, subsystem);
+        project.FindSubsystem<SubsystemNoise>(true).Load(new ValuesDictionary());
     }
 
     private static void Lifecycle(GameDatabase db, PyramidNativeProbe.Fixture fixture, WorkType role, bool maze = false)

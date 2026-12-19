@@ -18,6 +18,8 @@ public static partial class PyramidGuardianProbe
         SubsystemBlockBehavior palace;
         var terrain = fixture(db, TerrainGenerationMode.Continent, out project, out palace, seed);
         AddSystems(project);
+        project.FindSubsystem<SubsystemGameInfo>(true).WorldSettings.GameMode = GameMode.Creative;
+        SettingsManager.CreativeReach = 7.5f;
         var runtime = (SubsystemBlockBehavior)Create(runtimeType);
         TidePalaceProbe.Add(project, runtime);
         runtime.Load(new ValuesDictionary());
@@ -133,6 +135,7 @@ public static partial class PyramidGuardianProbe
             Check(project.Entities.Count == 0, "opening a cleared coffin after reload never farms more guardians");
         }
         Console.WriteLine(role + " five royal coffins: 5 pharaohs + 40 mummies, no duplicates.");
+        LivingTomb(project, terrain, runtime, decor, player, site, role, tick);
     }
 
     private static void Combat(Project project, SubsystemBlockBehavior runtime, ComponentPlayer player, WorkType role)
@@ -171,6 +174,9 @@ public static partial class PyramidGuardianProbe
         mummy.Entity.FindComponent<ComponentBehaviorSelector>(true).Update(.05f);
         Check(chase.IsActive, "native selector chooses the chase even at low health");
         Check(Math.Abs(chase.m_componentMiner.AttackPower - 14.4f) < .001f, "aura works before the first strike");
+        settings.GameMode = GameMode.Creative;
+        scan();
+        Check(chase.Target == player && boss.Target == player, "creative players still trigger pursuit");
         settings.GameMode = GameMode.Harmless;
         chase.IsActive = false;
         scan();
