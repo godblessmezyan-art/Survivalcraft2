@@ -6,6 +6,8 @@
 - 在 Windows Net_x25.01.17 的单机和主机隔离工程加载实际 GameProject、XDB 与墓室 CSV，由 SubsystemBlockBehaviors 解析编号 886 与 1023，通过 ComponentMiner.Raycast 和 Interact 触发真实交互。覆盖创造触屏事件、原生与补查去重、隔墙拒绝、区块未就绪、旧切片位缺失和 234 主机请求。五具石棺各生成 1 名法老和 8 只木乃伊。
 - 回归专门保留 25 个生成区块并清空遗址行和火盆索引，不重发 OnBlockGenerated。对照同一场景，1.24.3 发布 DLL 在 Local 和 Server 均为入口 0 只、棺盖 DATA9、伏兵 0、火盆变化 0 次。1.24.4 在两种角色均为入口 5 只、棺盖 DATA137、伏兵 9。首次对照中随后 27 秒火盆分别变化 4 次和 6 次，时间随机。另检查 60 秒补充预算、开棺中途保存重载、再次开启不重复、普通客户端不改状态。此故障条件可复现三种现象，无法据此确定用户存档中的具体原因。
 - 原生探针运行于无界面隔离工程。Android 7723 手机、玩家原存档、实际光效和真实联机待验证。
+- 构建源码提交 `97f2a9258b09e8d1fd1b6514d22714745174f4df`，继承同仓主线 `04f572d` 的杜阿特修复和 GitHub main `af6fb86`。程序集 1.24.4.0，MVID `a499a399-8d1c-47e2-bfa5-230484405cf5`。统一包与版本副本逐字节相同，15,927,742 字节，304 个条目，SHA-256 `87d0732c0b4150de4c994ed1fdbc58662d5ffcf2abb6fa44b1500632993d5e9b`。与 1.24.3 在忽略文本换行差异后仅 SCIEPort.dll 和 modinfo.json 有内容变化。
+- 以管理员身份通过 `scripts/Publish-WildernessExplorerRelease.ps1 -Direct` 发布到[云天幻境模组更新](https://wxhappylife.top/digital-study/index.html#mod-updates)。公开清单 SCIEPort 1.24.4、preview=true，大小和摘要一致。[完整下载](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.24.4/netmod)与本地安装包逐字节相同，全部 ZIP 条目校验通过。载入 1.24.3 发布包中的 DLL 调用 `ReleaseUpdates.FindCloudAssets`，传入公开清单、1.24.3.0、API 1.42、SC 2.4.10.6，首项为 1.24.4 预发布，地址、大小、SHA-256 匹配。
 
 ## 2026-12-20 · 1.24.3 杜阿特引魂触发修复
 

@@ -4,7 +4,7 @@
 
 修复创造模式点按法老石棺无反应、旧墓室没有木乃伊和火盆常亮的问题。木乃伊会沿着同层通道聚集，清空后有一段喘息时间。旧墓室只剩地形时，完整石棺仍能开启并记住伏兵进度。保留杜阿特与半血引魂修复。
 
-Android 7723 与真实联机待验证。[墓室机制](docs/PYRAMID-GUARDIANS-1.5.0.md) · [测试记录](docs/TEST-RESULTS.md)
+[下载 1.24.4 预发布版](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.24.4/netmod) · Windows 完整构建、公开下载与旧版更新发现校验通过。Android 7723 与真实联机待验证。[墓室机制](docs/PYRAMID-GUARDIANS-1.5.0.md) · [测试记录](docs/TEST-RESULTS.md)
 
 ## 1.24.3 · 杜阿特引魂触发修复
 
