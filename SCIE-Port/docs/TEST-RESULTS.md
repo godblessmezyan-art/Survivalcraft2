@@ -4,7 +4,11 @@
 
 - Windows `Net_x25.01.17`、2.4.0.0、API 1.42、net472。[目标指纹](../../docs/PROJECT-REPAIR-2026-12-12.md)一致。根目录与 SCIE-Port 的 `scripts/Test-Environment.ps1 -GameDir D:/Games/SCNET-x25.01.17` 通过。SDK 9.0.300 编译 Release 为 0 警告、0 错误。
 - 对照包为下文已核验的 1.22.9。原生合成组件放入一根木棍即在 `TransformRecipe` 越界。替换为修复后的 DLL 后，背包和工作台各测五种物品，每种连续取出两次，扣料与清空均正确，随后可正常合成竹材。模组提供的 20 张配方均通过原生匹配检查。[复现及配方布局](CRAFTING-CRASH-FIX-1.22.10.md)
-- 单机为原生组件离线测试。Android 7723 触屏、主机和普通客户端实际合成及同步待验证。
+- 构建提交 `609509f2283f87a8249a1ec4e97cf9d33e9cd653`，包含远端 main 当时的 `b4155ec` 和另一工作副本 main 的 `2287275`。使用 NuGet net472 1.0.3 参考程序集设置 `FrameworkPathOverride`，设置 `DOTNET_ROLL_FORWARD=Major` 和外部测试曲 `SCIE_PIANO_MP3`。执行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17`，Release 全量构建及包校验通过。绘卷 4,060,055 项，物品栏 807 项，家居 911 项，钢琴 542 项，钓鱼规则 2,526 项，书典离线 627 项、目标测试 36,079 项。
+- 另用原生 `CraftingRecipesManager.Initialize` 加载目标游戏合成表和程序化配方，共 601 张。1.22.9 同样复现越界。最终 1.22.10 包在 Local、Server、Client 离线模式下分别验证两种网格及镜像、五种修复配方、竹材、原版工作台、木棍，以及多放一份材料后移除恢复结果。只有 Server 将结果槽加入同步队列。没有启动多人房间或读写玩家存档。
+- 公开 Android 静态快照 `Survivalcraft.dll` SHA-256 为 `3520162afb8dccc51dd32a2fe22114d0325dd55d270b4b922aabf16a4aa4429b`。核对 `ComponentCraftingTable`、`CraftingRecipesManager` 的行宽、空槽和匹配逻辑，与 Windows 目标一致。7723 实机触屏合成、游戏内下载重启及真实联机同步待验证。
+- 程序集 1.22.10.0。两份统一包逐字节一致，15,697,342 字节，SHA-256 `8e59023b69f8cbebca43df117af7dc6f5d98de3ade33e6c393d056e7de5b0191`。与 1.22.9 比较，298 个条目中仅 `SCIEPort.dll` 和 `modinfo.json` 变化。书柜、五分类、钓鱼、内置书典及 DEX 均保留。
+- 使用 `scripts/Publish-WildernessExplorerRelease.ps1 -Direct` 以管理员身份发布至云天幻境[模组更新](https://wxhappylife.top/digital-study/index.html#mod-updates)。核对公开目录的版本、预发布标记、文件名、大小与 SHA-256，[完整下载 1.22.10](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.22.10/netmod) 与本地包逐字节一致。用 1.22.9 包内的 `ReleaseUpdates.FindCloudAssets` 读取公开目录，唯一更新目标为 1.22.10，预发布标记、下载地址、大小与摘要均正确。未推送源码。
 
 ## 2026-12-19 · 1.22.9 生物待机动作与近期优化整合
 
