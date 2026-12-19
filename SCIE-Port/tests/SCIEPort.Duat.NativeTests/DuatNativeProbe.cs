@@ -99,12 +99,12 @@ public static class DuatNativeProbe
 
         Emits(stone, new[] { 0, 0, 0, 4 });
         Emits(brick, new[] { 0, 0, 0 });
-        Emits(light, new[] { 11, 15, 8, 10 });
+        Emits(light, new[] { 9, 6, 7, 8 });
         Emits(river, new[] { 0, 0, 0 });
         Emits(reed, new[] { 3, 5 });
         Emits(altar, new[] { 5, 8, 14 });
         Emits(glyph, Enumerable.Repeat(3, 12).ToArray());
-        Emits(scale, new[] { 0, 0, 0, 0, 0, 0, 12, 10, 13 });
+        Emits(scale, new[] { 1, 3, 4, 2, 3, 3, 12, 10, 13 });
         Check(stone.DefaultEmittedLightAmount == 4 && light.DefaultEmittedLightAmount == 15 &&
             reed.DefaultEmittedLightAmount == 5 && altar.DefaultEmittedLightAmount == 14 &&
             glyph.DefaultEmittedLightAmount == 3 && scale.DefaultEmittedLightAmount == 13, "csv default emission");

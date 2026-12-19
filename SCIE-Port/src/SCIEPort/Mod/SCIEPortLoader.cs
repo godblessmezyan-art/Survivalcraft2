@@ -447,7 +447,7 @@ namespace SCIEPort.Mod
             if (viewUnderWaterDepth > 0f || viewUnderMagmaDepth > 0f) return;
             float duatBlend = GameManager.Project?.FindSubsystem<SubsystemAnubis>(false)?.LocalSkyBlend ?? 0f;
             if (duatBlend > 0f)
-                viewFogColor = Color.Lerp(viewFogColor, new Color(20, 14, 38), 0.88f * duatBlend);
+                viewFogColor = Color.Lerp(viewFogColor, new Color(32, 24, 48), 0.84f * duatBlend);
             float stormBlend = AwakenedStormhammerVisuals.GetStormBlend();
             float stormFlash = AwakenedStormhammerVisuals.GetFlash();
             float divineBlend = GungnirSkyVisuals.GetSkyBlend();

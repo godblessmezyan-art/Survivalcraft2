@@ -38,6 +38,8 @@ namespace SCIEPort.Features.Creatures
             internal bool Committed;
             internal uint PrepareSerial;
             internal uint CommitSerial;
+            internal double NextPrepare;
+            internal double NextCommit;
             internal DuatChunkLease ReturnLease;
         }
 
@@ -974,11 +976,13 @@ namespace SCIEPort.Features.Creatures
                         p.Ready = true;
                         continue;
                     }
-                    if (p.PrepareSent) continue;
+                    if (p.Ready) continue;
+                    if (p.PrepareSent && now < p.NextPrepare) continue;
                     p.PrepareSent = true;
                     p.Prepared = true;
                     p.Ready = false;
                     SendDuatPacket(p, DuatRules.KindPrepare, DuatPhase.Loading, p.Landing, p.LandingYaw, out p.PrepareSerial);
+                    p.NextPrepare = now + 2.0;
                 }
                 bool allReady = true;
                 foreach (DuatParticipant p in s.Participants)
@@ -999,6 +1003,7 @@ namespace SCIEPort.Features.Creatures
                     if (p.CommitSent) continue;
                     p.CommitSent = true;
                     SendDuatPacket(p, DuatRules.KindCommit, DuatPhase.Loading, p.Landing, p.LandingYaw, out p.CommitSerial);
+                    p.NextCommit = now + 1.5;
                 }
             }
             else
@@ -1009,6 +1014,11 @@ namespace SCIEPort.Features.Creatures
                     {
                         if (p.Player != null && PlayerAlive(p.Player)) SetPlayerPosition(p.Player, p.Landing, p.LandingYaw, true);
                         p.Committed = true;
+                    }
+                    else if (!p.Local && !p.Committed && p.CommitSent && now >= p.NextCommit)
+                    {
+                        SendDuatPacket(p, DuatRules.KindCommit, DuatPhase.Loading, p.Landing, p.LandingYaw, out p.CommitSerial);
+                        p.NextCommit = now + 1.5;
                     }
                 }
                 bool allCommitted = true;
@@ -1346,6 +1356,8 @@ namespace SCIEPort.Features.Creatures
                 p.CommitSent = false;
                 p.PrepareSerial = 0;
                 p.CommitSerial = 0;
+                p.NextPrepare = 0;
+                p.NextCommit = 0;
                 if (p.ReturnLease == null && !DuatChunkLease.TryCreate(terrain.TerrainUpdater,
                         new Vector2(p.Origin.X, p.Origin.Z), out p.ReturnLease))
                     Log.Warning("[SCIEPort:Duat] Return chunk lease unavailable for participant");
@@ -1388,11 +1400,13 @@ namespace SCIEPort.Features.Creatures
                         p.Ready = true;
                         continue;
                     }
-                    if (p.PrepareSent) continue;
+                    if (p.Ready) continue;
+                    if (p.PrepareSent && now < p.NextPrepare) continue;
                     p.PrepareSent = true;
                     p.Prepared = true;
                     p.Ready = false;
                     SendDuatPacket(p, DuatRules.KindPrepare, DuatPhase.Returning, p.Origin, p.OriginYaw, out p.PrepareSerial);
+                    p.NextPrepare = now + 2.0;
                 }
                 bool allReady = true;
                 foreach (DuatParticipant p in s.Participants)
@@ -1417,18 +1431,26 @@ namespace SCIEPort.Features.Creatures
                     if (p.CommitSent) continue;
                     p.CommitSent = true;
                     SendDuatPacket(p, DuatRules.KindCommit, DuatPhase.Returning, p.Origin, p.OriginYaw, out p.CommitSerial);
+                    p.NextCommit = now + 1.5;
                 }
             }
             if (!s.ReturnCommitStarted) return;
             foreach (DuatParticipant p in s.Participants)
             {
-                if (!p.Local || p.Committed) continue;
-                if (p.Player != null && PlayerAlive(p.Player))
+                if (p.Local && !p.Committed)
                 {
-                    SetPlayerPosition(p.Player, p.Origin, p.OriginYaw, false);
-                    ReleaseDuatPresentation(p.Player, now);
+                    if (p.Player != null && PlayerAlive(p.Player))
+                    {
+                        SetPlayerPosition(p.Player, p.Origin, p.OriginYaw, false);
+                        ReleaseDuatPresentation(p.Player, now);
+                    }
+                    p.Committed = true;
                 }
-                p.Committed = true;
+                else if (!p.Local && !p.Committed && p.CommitSent && now >= p.NextCommit)
+                {
+                    SendDuatPacket(p, DuatRules.KindCommit, DuatPhase.Returning, p.Origin, p.OriginYaw, out p.CommitSerial);
+                    p.NextCommit = now + 1.5;
+                }
             }
             bool allCommitted = true;
             foreach (DuatParticipant p in s.Participants)
@@ -1633,22 +1655,31 @@ namespace SCIEPort.Features.Creatures
                     ShowDuatPresentation(player, DuatRules.PresentEntry, now);
                     break;
                 case DuatRules.KindPrepare:
+                {
                     if (duatClientPhase != DuatRules.PhaseOpening && duatClientPhase != DuatRules.PhaseLoading &&
                         duatClientPhase != DuatRules.PhaseInDuat && duatClientPhase != DuatRules.PhaseReturning) return;
                     if (duatClientCommitted) return;
+                    int mode;
                     if (packet.Phase == DuatRules.PhaseLoading)
                     {
                         if (duatClientPhase != DuatRules.PhaseOpening && duatClientPhase != DuatRules.PhaseLoading) return;
                         if (!DuatRules.InsideVolume(duatClientAnchorX, duatClientAnchorZ, packet.Point.X, packet.Point.Y, packet.Point.Z)) return;
-                        duatClientMode = 0;
+                        mode = 0;
                     }
                     else if (packet.Phase == DuatRules.PhaseReturning)
                     {
                         if (duatClientPhase != DuatRules.PhaseInDuat && duatClientPhase != DuatRules.PhaseReturning) return;
-                        if (Vector3.DistanceSquared(packet.Point, duatClientOrigin) > 16f * 16f) return;
-                        duatClientMode = 1;
+                        // The server owns the saved overworld origin; accept its restored position.
+                        duatClientOrigin = packet.Point;
+                        duatClientOriginYaw = packet.Yaw;
+                        mode = 1;
                     }
                     else return;
+                    bool samePlan = duatClientLease != null && duatClientMode == mode &&
+                        duatClientPhase == packet.Phase &&
+                        Vector3.DistanceSquared(packet.Point, duatClientTarget) <= .04f &&
+                        MathUtils.Abs(packet.Yaw - duatClientTargetYaw) <= .01f;
+                    duatClientMode = mode;
                     duatClientPhase = packet.Phase;
                     duatClientPrepareSerial = packet.Sequence;
                     duatClientCommitSerial = 0;
@@ -1656,32 +1687,41 @@ namespace SCIEPort.Features.Creatures
                     duatClientTargetYaw = packet.Yaw;
                     duatClientReadySent = false;
                     duatClientNextReady = now;
-                    DisposeClientLease();
-                    Vector2 leaseCenter = duatClientMode == 0
-                        ? new Vector2(duatClientAnchorX + 40f, duatClientAnchorZ + 40f)
-                        : new Vector2(packet.Point.X, packet.Point.Z);
-                    if (!DuatChunkLease.TryCreateClient(terrain.TerrainUpdater, leaseCenter, out duatClientLease))
-                        Log.Warning("[SCIEPort:Duat] Client chunk lease unavailable");
+                    if (!samePlan)
+                    {
+                        DisposeClientLease();
+                        Vector2 leaseCenter = mode == 0
+                            ? new Vector2(duatClientAnchorX + 40f, duatClientAnchorZ + 40f)
+                            : new Vector2(packet.Point.X, packet.Point.Z);
+                        if (!DuatChunkLease.TryCreateClient(terrain.TerrainUpdater, leaseCenter, out duatClientLease))
+                            Log.Warning("[SCIEPort:Duat] Client chunk lease unavailable");
+                    }
                     duatClientSerial = packet.Sequence;
                     break;
+                }
                 case DuatRules.KindCommit:
                 {
-                    if (duatClientCommitted || !duatClientReadySent || duatClientLease == null) return;
-                    if (packet.Phase != duatClientPhase) return;
+                    if (!duatClientReadySent && !duatClientCommitted) return;
+                    if (!duatClientCommitted && duatClientLease == null) return;
+                    byte preparePhase = duatClientMode == 0 ? DuatRules.PhaseLoading : DuatRules.PhaseReturning;
+                    if (packet.Phase != preparePhase) return;
                     if (Vector3.DistanceSquared(packet.Point, duatClientTarget) > .04f) return;
                     if (MathUtils.Abs(packet.Yaw - duatClientTargetYaw) > .01f) return;
-                    SetPlayerPosition(player, duatClientTarget, duatClientTargetYaw, duatClientMode == 0);
-                    duatClientCommitted = true;
+                    if (!duatClientCommitted)
+                    {
+                        SetPlayerPosition(player, duatClientTarget, duatClientTargetYaw, duatClientMode == 0);
+                        duatClientCommitted = true;
+                        if (duatClientMode == 0)
+                        {
+                            duatClientInDuat = true;
+                            duatClientPhase = DuatRules.PhaseInDuat;
+                        }
+                        else
+                        {
+                            duatClientPhase = DuatRules.PhaseReturning;
+                        }
+                    }
                     duatClientCommitSerial = packet.Sequence;
-                    if (duatClientMode == 0)
-                    {
-                        duatClientInDuat = true;
-                        duatClientPhase = DuatRules.PhaseInDuat;
-                    }
-                    else
-                    {
-                        duatClientPhase = DuatRules.PhaseReturning;
-                    }
                     duatClientSerial = packet.Sequence;
                     SendClientReply(player, DuatRules.KindAck);
                     break;
@@ -1715,6 +1755,7 @@ namespace SCIEPort.Features.Creatures
                 }
                 case DuatRules.KindVictory:
                     if (!duatClientInDuat) return;
+                    duatClientActive = true;
                     duatClientPhase = DuatRules.PhaseReturning;
                     ShowDuatPresentation(player, DuatRules.PresentVictory, now);
                     duatClientSerial = packet.Sequence;

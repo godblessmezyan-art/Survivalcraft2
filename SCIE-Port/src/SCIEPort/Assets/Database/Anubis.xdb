@@ -75,6 +75,9 @@
         <Parameter Name="EggTypeIndex" Guid="6faa5a0f-097e-4ec6-b94d-b4bd9441bc07" Value="-1" Type="int" />
         <Parameter Name="ShowEgg" Guid="42407f2c-8d2c-4db4-89e5-f48e64d4703c" Value="False" Type="bool" />
       </ParameterSet>
+      <MemberComponentTemplate Name="Spawn" Guid="ece32bdb-1833-4906-9f94-662492a60276">
+        <Parameter Name="AutoDespawn" Guid="76cc44b0-38ae-47f1-b4e0-35942a79b46c" Value="False" Type="bool" />
+      </MemberComponentTemplate>
     </EntityTemplate>
   </Folder>
   <Folder Name="Subsystems" Guid="75acb50b-fb75-4c85-af38-a0fb51a9eb90">

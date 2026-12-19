@@ -1,6 +1,6 @@
 <div align="center">
 
-荒野探险家 [1.24.4 · 金字塔巡守与开棺](SCIE-Port/docs/PYRAMID-GUARDIANS-1.5.0.md) · [杜阿特](SCIE-Port/docs/DUAT-1.24.1.md) · [阿努比斯](SCIE-Port/docs/ANUBIS.md) · [裂界星门](SCIE-Port/docs/SHARED-VOID-PORTALS.md) · 建筑助手 0.25.3 · 遗迹 1.0.3 · [合成闪退修复](SCIE-Port/docs/CRAFTING-CRASH-FIX-1.22.10.md) · [厨师与夜间休息](SCIE-Port/docs/CHEF.md) · [联机钢琴与 MP3 旁听](SCIE-Port/docs/PIANO.md)
+荒野探险家 [1.24.5 · 杜阿特修复与金字塔巡守](SCIE-Port/docs/PYRAMID-GUARDIANS-1.5.0.md) · [杜阿特](SCIE-Port/docs/DUAT-1.24.1.md) · [阿努比斯](SCIE-Port/docs/ANUBIS.md) · [裂界星门](SCIE-Port/docs/SHARED-VOID-PORTALS.md) · 建筑助手 0.25.3 · 遗迹 1.0.3 · [合成闪退修复](SCIE-Port/docs/CRAFTING-CRASH-FIX-1.22.10.md) · [厨师与夜间休息](SCIE-Port/docs/CHEF.md) · [联机钢琴与 MP3 旁听](SCIE-Port/docs/PIANO.md)
 
 **建筑助手和荒野探险家请分开安装。** 两者的 903、904 方块编号冲突。荒野探险家已内置天工绘卷和云天书典。Android 7723 和真实联机待验证。
 

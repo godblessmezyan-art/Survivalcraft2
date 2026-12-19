@@ -46,6 +46,40 @@ namespace SCIEPort.Features.Creatures
             }
         }
 
+        private static void GlowDisc(FlatBatch3D batch, Vector3 center, Vector3 right, Vector3 up,
+            float radius, Color core, Color edge, int segments = 12)
+        {
+            Vector3 previous = center + right * radius;
+            for (int i = 1; i <= segments; i++)
+            {
+                float a = i * (6.283185f / segments);
+                Vector3 next = center + (right * MathUtils.Cos(a) + up * MathUtils.Sin(a)) * radius;
+                batch.QueueTriangle(center, previous, next, core, edge, edge);
+                previous = next;
+            }
+        }
+
+        private static void QueueEyeGlow(FlatBatch3D batch, ComponentAnubisChase boss, Camera camera, double now, bool rage)
+        {
+            ComponentAnubisModel model = boss.Entity?.FindComponent<ComponentAnubisModel>(false);
+            if (model == null || !model.IsVisibleForCamera || model.Model == null ||
+                model.AbsoluteBoneTransformsForCamera == null) return;
+            ModelBone head = model.Model.FindBone("Head", false);
+            if (head == null || head.Index >= model.AbsoluteBoneTransformsForCamera.Length) return;
+            Matrix world = model.AbsoluteBoneTransformsForCamera[head.Index] * camera.InvertedViewMatrix;
+            Vector3 right = Vector3.Normalize(camera.InvertedViewMatrix.Right);
+            Vector3 up = Vector3.Normalize(camera.InvertedViewMatrix.Up);
+            float pulse = .8f + .2f * MathUtils.Sin((float)(now * (rage ? 7.2 : 3.4)) + boss.Entity.EntityId * .61f);
+            float scale = pulse * (rage ? 1.32f : 1f);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Vector3 eye = Vector3.Transform(new Vector3(side * .196f, .242f, .248f), world);
+                GlowDisc(batch, eye, right, up, .24f * scale, new Color(255, 18, 6, 80), new Color(255, 18, 6, 0));
+                GlowDisc(batch, eye, right, up, .115f * scale, new Color(255, 62, 28, 205), new Color(255, 24, 8, 0));
+                GlowDisc(batch, eye, right, up, .05f * scale, new Color(255, 205, 150, 255), new Color(255, 48, 16, 40), 10);
+            }
+        }
+
         public void Draw(Camera camera, int drawOrder)
         {
             if (Bosses.Count == 0) return;
@@ -54,14 +88,16 @@ namespace SCIEPort.Features.Creatures
             double now = time.GameTime;
             float angle = (float)(now % 628.31853) * 2f;
             var batch = renderer.FlatBatch(0, DepthStencilState.DepthRead, RasterizerState.CullNone, BlendState.NonPremultiplied);
+            var glowBatch = renderer.FlatBatch(1, DepthStencilState.DepthRead, RasterizerState.CullNone, BlendState.Additive);
             int visible = 0;
             foreach (var boss in Bosses)
             {
                 if (!boss.Alive || Vector3.DistanceSquared(boss.Position, camera.ViewPosition) > 52 * 52) continue;
+                bool rage = boss.Fraction > 0 && boss.Fraction <= .5f;
+                QueueEyeGlow(glowBatch, boss, camera, now, rage);
                 // Preserve cast warnings even if a crowd of idle summons fills the cosmetic budget.
                 bool ornament = ++visible <= 4 + tier * 2;
                 if (!ornament && boss.Spell == 0 && boss.ImpactUntil <= now) continue;
-                bool rage = boss.Fraction > 0 && boss.Fraction <= .5f;
                 Color color = rage ? Ember : Spirit;
                 for (int i = 0; ornament && i < 3 + tier; i++)
                 {

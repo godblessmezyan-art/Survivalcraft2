@@ -119,6 +119,13 @@ namespace SCIEPort.Features.Creatures
             int dx = x - DuatRules.BossX, dz = z - 40;
             int r2 = dx * dx + dz * dz;
             if (r2 <= 10) return Block(DuatBrickBlock.Index, 2);
+            if (z == 12 && (x == 34 || x == 40 || x == 46))
+                return Block(DuatLightBlock.Index, 3);
+            bool borderCell = ((x == 16 || x == 63) && z >= 14 && z <= 61) ||
+                ((z == 14 || z == 61) && x >= 16 && x <= 63);
+            if (!borderCell && x >= 24 && x <= 64 && z >= 16 && z <= 56 &&
+                (x - 40) % 8 == 0 && (z - 40) % 8 == 0)
+                return Block(DuatLightBlock.Index, 2);
             if (r2 >= 169 && r2 <= 210) return Block(DuatBrickBlock.Index, 0);
             if (r2 >= 36 && r2 <= 49) return Block(DuatBrickBlock.Index, 2);
             bool border = ((x == 16 || x == 63) && z >= 14 && z <= 61) ||
@@ -181,6 +188,7 @@ namespace SCIEPort.Features.Creatures
                 }
                 for (int i = 0; i < FlameZ.Length; i++)
                     if (y == 13 && z == FlameZ[i]) return Block(DuatLightBlock.Index, 0);
+                if (y == 18 && (z == 18 || z == 34 || z == 50)) return Block(DuatLightBlock.Index, 3);
                 if (y >= DuatRules.FeetY && y <= 12) return Block(DuatStoneBlock.Index, 2);
                 if (y >= 14 && y <= 30 && DuatRules.Mix(x, y, z) % 29 == 0)
                     return Block(DuatStoneBlock.Index, 3);
@@ -191,6 +199,7 @@ namespace SCIEPort.Features.Creatures
             {
                 if ((x == 32 || x == 48) && y == 10) return Block(DuatLightBlock.Index, 2);
                 if ((x == 32 || x == 48) && y == 13) return Block(DuatLightBlock.Index, 3);
+                if (y == 18 && (x == 24 || x == 40 || x == 56)) return Block(DuatLightBlock.Index, 3);
                 if (y == DuatRules.ScaleBeamY && x >= DuatRules.ScaleMinX && x <= DuatRules.ScaleMaxX)
                     return Block(DuatBrickBlock.Index, 0);
                 if (y >= DuatRules.FeetY && y <= 12) return Block(DuatStoneBlock.Index, 2);
@@ -202,6 +211,7 @@ namespace SCIEPort.Features.Creatures
             {
                 if (y >= DuatRules.FeetY && y <= 12) return Block(DuatStoneBlock.Index, 2);
                 if (y == 13 && (x % 8 == 0)) return Block(DuatLightBlock.Index, 0);
+                if (y == 18 && (x == 24 || x == 40 || x == 56)) return Block(DuatLightBlock.Index, 3);
                 return Unchanged;
             }
             return Unchanged;

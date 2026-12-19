@@ -1,5 +1,9 @@
 # SCIE-Port 兼容性记录
 
+## 1.24.5 · 杜阿特自动退出修复、昏暗光照与金字塔巡守合并
+
+Windows Net_x25.01.17，2.4.0.0，API 1.42，net472，目标 Survivalcraft.exe SHA-256 不变。合并 1.24.4 金字塔巡守/开棺与杜阿特修复：`Anubis.xdb` 覆盖 `Spawn` 成员参数 `AutoDespawn=False`（使用独立 GUID），`ComponentAnubisChase.OnEntityAdded` 再次强制关闭原版按玩家距离自动清除，解决进入杜阿特约 3 秒后首领被清除而返回；`DuatLightBlock`（DATA 0–3 发光 9/6/7/8）、`DuatScaleBlock`（9 部件发光 1/3/4/2/3/3/12/10/13）与 `DuatLayout` 地面符纹嵌灯、四壁 y=18 柔光、祭坛前 3 灯均为低等级自发光，雾色调整为 `Color(32,24,48)` 84% 与既有天空混合，实现昏暗但可辨；`SubsystemAnubis.Visuals` 用头部骨骼世界矩阵与加色批次绘制双眼红色脉动光晕（仅表现层，未改模型、贴图、碰撞或网络）；`DuatPackage` 增加准备/提交定时重发、重复 Commit 重发 Ack、Returning 接受服务端锚点、Victory 锁输入，未改包号、方块号、存档键。保留 1.24.4 金字塔巡守/开棺、1.24.3 半血重试、1.24.2 低精度锚点与隔离带全部结论。Windows 完整构建、探针与包校验通过；Android 7723、真实联机与实机观感待验证。[验证记录](TEST-RESULTS.md)
+
 ## 1.24.4 · 金字塔巡守与开棺
 
 Windows Net_x25.01.17，2.4.0.0，API 1.42，net472。Survivalcraft.exe 的 SHA-256 为 `3D14B8D698546F13E66FBF49DBCFAC45A2CDDFC97709D738050DF2E1CC74A7AD`。原生 GameProject、CSV、ComponentMiner.Raycast 和 Interact 的调用链已确认。复用已有 SubsystemUpdate 钩子，读取 ComponentInput.PlayerInput.Interact 并在权威端补查墓室。普通客户端沿用原生同步和 234 号请求。原有 Pyramids 数据格式及点位保留。仅缺少匹配槽位的王棺会增加可选 PyramidWaves 行，按 Point3 根坐标与 Step 记录。未增加物品、模型、网络包或 XDB。Android 7723、触控手感和真实房间待验证。[验证记录](TEST-RESULTS.md)

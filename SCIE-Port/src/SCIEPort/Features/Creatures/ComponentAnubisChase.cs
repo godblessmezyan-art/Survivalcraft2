@@ -62,6 +62,8 @@ namespace SCIEPort.Features.Creatures
         public override void OnEntityAdded()
         {
             base.OnEntityAdded();
+            ComponentSpawn spawn = Entity.FindComponent<ComponentSpawn>(false);
+            if (spawn != null) spawn.AutoDespawn = false;
             world.Bosses.Add(this);
             m_componentCreature.ComponentHealth.Attacked += Retaliate;
         }
