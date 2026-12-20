@@ -44,6 +44,7 @@ foreach($name in $arthropods.Keys){
 $large=@{
     MossbackTurtle=@('Body','Head','Tail','LegL1','LegR1','LegL2','LegR2')
     Anubis=@('Body','Head','Leg1','Leg2','Hand1','Hand2')
+    Ammit=@('Body','Head','Jaw','Leg1','Leg2','Leg3','Leg4')
     Yeti=@('Body','Head','Leg1','Leg2','Hand1','Hand2')
     CloudwingRay=@('Body','WingL','WingR','WingTipL','WingTipR','Tail1','Tail2')
     RoyalGuard=@('Body','Torso','Head','ArmL','ArmR','ForearmR','Cape','LegL','LegR')

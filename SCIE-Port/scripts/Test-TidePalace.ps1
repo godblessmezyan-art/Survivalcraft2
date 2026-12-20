@@ -22,6 +22,7 @@ if ($Package) {
         foreach ($name in @('Blocks/TidePalace.csv', 'Database/TidePalace.xdb', 'Textures/TidePalace.png',
                 'Blocks/Pyramid.csv', 'Database/Pyramid.xdb', 'Textures/PyramidMechanism.png',
                 'Database/PyramidGuardians.xdb', 'Models/PyramidMummy.dae', 'Models/PyramidPharaoh.dae',
+                'Database/Ammit.xdb', 'Models/Ammit.dae', 'Textures/Ammit.png',
                 'Textures/PyramidGuardians.png', 'Database/Miracles.xdb') + $decorAssets) {
             $entry = $archive.GetEntry("Assets/$name")
             if (!$entry) { throw "Missing palace asset $name" }
@@ -46,11 +47,12 @@ $options.GenerateInMemory = $true
 foreach ($file in @('Engine.dll', 'EntitySystem.dll', 'Survivalcraft.exe', 'LiteNetLib.dll')) {
     [void]$options.ReferencedAssemblies.Add((Join-Path $GameDir $file))
 }
-foreach ($file in @('System.dll', 'System.Core.dll', 'System.Xml.dll', 'System.Xml.Linq.dll')) {
+foreach ($file in @('System.dll', 'System.Core.dll', 'System.Xml.dll', 'System.Xml.Linq.dll', 'System.IO.Compression.dll')) {
     [void]$options.ReferencedAssemblies.Add($file)
 }
 $compiler = New-Object Microsoft.CSharp.CSharpCodeProvider
 [string[]]$sources = @(
+    (Join-Path $root 'tests/SCIEPort.Home.NativeTests/PianoNativeProbe.cs'),
     (Join-Path $root 'tests/SCIEPort.TidePalace.NativeTests/TidePalaceProbe.cs'),
     (Join-Path $root 'tests/SCIEPort.Geology.NativeTests/VolcanoNativeProbe.cs'),
     (Join-Path $root 'tests/SCIEPort.Geology.NativeTests/SpecialTerrainNativeProbe.cs'),
@@ -58,6 +60,7 @@ $compiler = New-Object Microsoft.CSharp.CSharpCodeProvider
     (Join-Path $root 'tests/SCIEPort.Geology.NativeTests/MiracleNativeProbe.cs'),
     (Join-Path $root 'tests/SCIEPort.Pyramid.NativeTests/PyramidNativeProbe.cs'),
     (Join-Path $root 'tests/SCIEPort.Pyramid.NativeTests/PyramidGuardianProbe.cs'),
+    (Join-Path $root 'tests/SCIEPort.Pyramid.NativeTests/AmmitProbe.cs'),
     (Join-Path $root 'tests/SCIEPort.Pyramid.NativeTests/PyramidAmbushProbe.cs'),
     (Join-Path $root 'tests/SCIEPort.Pyramid.NativeTests/PyramidLivingProbe.cs')
 )
@@ -80,8 +83,9 @@ try {
     $nativeTable = $zip.Entries | Where-Object { $_.Name -match '^Blocks(Data)?\.(csv|txt)$' } | Select-Object -First 1
     if (!$nativeTable) { throw "Native block CSV not found. Candidate names: $($zip.Entries.Name -like '*Block*' -join ', ')." }
     $nativeBlocks = Read-Text $nativeTable
+    $compiled.CompiledAssembly.GetType('PyramidGuardianProbe').GetMethod('LoadHudFont').Invoke($null, @($zip))
 } finally { $zip.Dispose() }
-foreach ($name in @('Geology', 'SuspendedItem', 'TidePalace', 'Pyramid', 'PyramidGuardians', 'Anubis', 'Miracles')) {
+foreach ($name in @('Geology', 'SuspendedItem', 'TidePalace', 'Pyramid', 'PyramidGuardians', 'Anubis', 'Ammit', 'Miracles')) {
     $xdb = [IO.File]::OpenRead((Join-Path $assets "Database/$name.xdb"))
     try { [ModsManager]::CombineDataBase($xml, $xdb) } finally { $xdb.Dispose() }
 }

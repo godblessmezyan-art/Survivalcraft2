@@ -56,8 +56,9 @@ namespace SCIEPort.Features.AbyssReaper
                 swingHits.Add(body.Entity);
                 if(Empowered(p))
                 {
-                    // Retain the empowered strike against Anubis without reducing him to one HP or binding him.
-                    if (c.Entity.FindComponent<SCIEPort.Features.Creatures.ComponentAnubisChase>(false) != null)
+                    // The Duat pair can take the empowered strike but cannot become permanent guards.
+                    if (c.Entity.FindComponent<SCIEPort.Features.Creatures.ComponentAnubisChase>(false) != null ||
+                        c.Entity.FindComponent<SCIEPort.Features.Creatures.ComponentAmmitChase>(false) != null)
                     {
                         ComponentMiner.AttackBody(body, p, body.BoundingBox.Center(), direction, stage == 2 ? 110f : 75f, true);
                         continue;

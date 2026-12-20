@@ -97,6 +97,7 @@ public static partial class PyramidGuardianProbe
         tick();
         Check(project.Entities.Count == 1, "no duplicate statue spawn");
         AnubisCombat(project, anubis, boss, player, role);
+        AmmitCombat(project, anubis, boss, player, role);
         foreach (Entity e in project.Entities.ToArray()) project.RemoveEntity(e, true);
         // Supply headless interaction boxes for the small figurines (normally baked on the GPU).
         var block = BlocksManager.Blocks[886];

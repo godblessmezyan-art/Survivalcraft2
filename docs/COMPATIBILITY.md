@@ -1,5 +1,9 @@
 # 兼容性矩阵
 
+## 2026-12-20 · 荒野探险家 1.25.0 · 神话级阿米特
+
+Windows Net_x25.01.17 已确认杜阿特半血进场、原生撕咬和神话双血条的隔离测试。新增实体 SCIEPortAmmit 和可选的 Duat.Meta.AmmitId。沿用原生网络同步及 221、222 号包。Android 7723、原存档和真实多人房间待验证。[兼容性](../SCIE-Port/docs/COMPATIBILITY.md) · [验证记录](../SCIE-Port/docs/TEST-RESULTS.md)
+
 ## 2026-12-20 · 荒野探险家 1.24.7 · 修复胜利提示与返回按钮
 
 Windows Net_x25.01.17 完整构建与包校验通过。修复 1.24.6 实机看不到恭喜提示与「返回现世」按钮：胜利覆盖层改用原生 HUD 使用的 `ControlsContainerWidget` 画布，胜利保持态每帧自建并维护提示，杜阿特内首领消失一律进入手动退出态不再静默返回，并增加 `[SCIEPort:Duat]` 胜利提示日志。Android 7723 实机、真实联机与触屏按钮待验证。[测试记录](../SCIE-Port/docs/TEST-RESULTS.md) · [杜阿特](../SCIE-Port/docs/DUAT-1.24.1.md)

@@ -86,21 +86,31 @@ namespace SCIEPort.Features.Creatures
             batch.QueueTriangle(from - side, to + side, from + side, start, end, start);
         }
 
-        private static void QueueEyeGlow(FlatBatch3D batch, ComponentAnubisChase boss, Camera camera, double now, bool rage)
+        private static void QueueEyeGlow(FlatBatch3D batch, ComponentCreatureModel model, double now, bool rage)
         {
-            ComponentAnubisModel model = boss.Entity?.FindComponent<ComponentAnubisModel>(false);
-            if (model == null || !model.IsVisibleForCamera || model.Model == null ||
+            if (model == null || !model.IsVisibleForCamera || model.Model == null || model.DeathPhase > 0 ||
+                model.m_componentCreature.ComponentHealth.Health <= 0f ||
                 model.AbsoluteBoneTransformsForCamera == null) return;
             ModelBone head = model.Model.FindBone("Head", false);
             if (head == null || head.Index >= model.AbsoluteBoneTransformsForCamera.Length) return;
-            Matrix world = model.AbsoluteBoneTransformsForCamera[head.Index] * camera.InvertedViewMatrix;
-            Vector3 right = Vector3.Normalize(camera.InvertedViewMatrix.Right);
-            Vector3 up = Vector3.Normalize(camera.InvertedViewMatrix.Up);
-            float pulse = .8f + .2f * MathUtils.Sin((float)(now * (rage ? 7.2 : 3.4)) + boss.Entity.EntityId * .61f);
+            // Remain in view space like the native model shader. A world-space round trip
+            // can collapse the pupil and halo to the same float at a legacy Duat anchor.
+            Matrix view = model.AbsoluteBoneTransformsForCamera[head.Index];
+            bool ammit = model is ComponentAmmitModel;
+            Vector3 right = Vector3.UnitX, up = Vector3.UnitY;
+            float pulse = StormhammerOptions.ReducedFlashes ? .8f :
+                .8f + .2f * MathUtils.Sin((float)(now * (rage ? 7.2 : 3.4)) + model.Entity.EntityId * .61f);
             float scale = pulse * (rage ? 1.32f : 1f);
             for (int side = -1; side <= 1; side += 2)
             {
-                Vector3 eye = Vector3.Transform(new Vector3(side * .196f, .242f, .248f), world);
+                // Ammit faces -Z in a Y-up rig. The focal point sits just outside
+                // the black slit, relative to the head pivot (0, 1.22, -.62).
+                Vector3 local = ammit ? new Vector3(side * .367f, .232f, -.565f)
+                                      : new Vector3(side * .196f, .242f, .248f);
+                Vector3 eye = Vector3.Transform(local, view);
+                if (eye.Z >= 0f) continue;
+                if (ammit && Vector3.Dot(eye, Vector3.TransformNormal(new Vector3(side * .65f, 0, -.76f), view)) >= 0f)
+                    continue;
                 GlowDisc(batch, eye, right, up, .24f * scale, new Color(255, 18, 6, 80), new Color(255, 18, 6, 0));
                 GlowDisc(batch, eye, right, up, .115f * scale, new Color(255, 62, 28, 205), new Color(255, 24, 8, 0));
                 GlowDisc(batch, eye, right, up, .05f * scale, new Color(255, 205, 150, 255), new Color(255, 48, 16, 40), 10);
@@ -109,13 +119,21 @@ namespace SCIEPort.Features.Creatures
 
         public void Draw(Camera camera, int drawOrder)
         {
-            if (Bosses.Count == 0) return;
+            if (Bosses.Count == 0 && ammits.Count == 0) return;
             int tier = MathUtils.Clamp((int)StormhammerOptions.Quality, 0, 2);
             int sides = 18 + 6 * tier;
             double now = time.GameTime;
             float angle = (float)(now % 628.31853) * 2f;
             Vector3 camRight = Vector3.Normalize(camera.InvertedViewMatrix.Right);
             Vector3 camUp = Vector3.Normalize(camera.InvertedViewMatrix.Up);
+            var eyes = renderer.FlatBatch(1, DepthStencilState.DepthRead, RasterizerState.CullNone, BlendState.Additive);
+            foreach (var boss in Bosses)
+                if (boss.Alive && Vector3.DistanceSquared(boss.Position, camera.ViewPosition) <= 52 * 52)
+                    QueueEyeGlow(eyes, boss.m_componentCreature.ComponentCreatureModel, now, boss.Fraction <= .5f);
+            foreach (var beast in ammits)
+                if (beast.Alive && Vector3.DistanceSquared(beast.Position, camera.ViewPosition) <= 52 * 52)
+                    QueueEyeGlow(eyes, beast.m_componentCreature.ComponentCreatureModel, now, beast.Fraction <= .5f);
+            renderer.Flush(camera.ProjectionMatrix);
             var batch = renderer.FlatBatch(0, DepthStencilState.DepthRead, RasterizerState.CullNone, BlendState.NonPremultiplied);
             var glowBatch = renderer.FlatBatch(1, DepthStencilState.DepthRead, RasterizerState.CullNone, BlendState.Additive);
             int visible = 0;
@@ -123,7 +141,6 @@ namespace SCIEPort.Features.Creatures
             {
                 if (!boss.Alive || Vector3.DistanceSquared(boss.Position, camera.ViewPosition) > 52 * 52) continue;
                 bool rage = boss.Fraction > 0 && boss.Fraction <= .5f;
-                QueueEyeGlow(glowBatch, boss, camera, now, rage);
                 // Preserve cast warnings even if a crowd of idle summons fills the cosmetic budget.
                 bool ornament = ++visible <= 4 + tier * 2;
                 if (!ornament && boss.Spell == 0 && boss.ImpactUntil <= now) continue;

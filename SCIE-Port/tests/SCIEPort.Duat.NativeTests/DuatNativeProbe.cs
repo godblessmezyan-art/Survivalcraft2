@@ -237,6 +237,11 @@ public static class DuatNativeProbe
             Check(at(x, y, 7) != 0 && at(x, y, 72) != 0, "front walls sealed");
         Check(Terrain.ExtractContents(at(40, FloorY, 40)) == Brick && Terrain.ExtractData(at(40, FloorY, 40)) == 2, "center sun disc inlay");
         Check(Terrain.ExtractContents(at(12, FeetY, 16)) == Brick, "corner pillar base");
+        foreach (int landing in new[] { 48, 32 })
+        for (int x = landing - 1; x <= landing + 1; x++)
+        for (int z = 25; z <= 27; z++)
+            Check(SolidFloor(at, x, z) && at(x, FeetY, z) == 0 && at(x, FeetY + 1, z) == 0,
+                "Ammit flank has a clear 3x3 footprint");
         Check(Terrain.ExtractContents(at(12, FeetY + 5, 16)) == Light, "corner brazier");
         Check(Terrain.ExtractContents(at(40, FloorY, RiverMinZ - 1)) == Brick, "south bank inlay");
         Check(Terrain.ExtractContents(at(40, FloorY - 1, RiverMinZ)) == Stone, "river bed carved stone");

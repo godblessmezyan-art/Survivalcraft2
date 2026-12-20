@@ -37,7 +37,8 @@ namespace SCIEPort.Features.Creatures
         {
             const float limit = .1f;
             if (!(amount > limit) || (cause != "死亡领域" && cause != "阿比斯·虚夜湮灭") ||
-                health?.Entity?.FindComponent<ComponentAnubisChase>(false) == null) return false;
+                (health?.Entity?.FindComponent<ComponentAnubisChase>(false) == null &&
+                 health?.Entity?.FindComponent<ComponentAmmitChase>(false) == null)) return false;
             if (CommonLib.WorkType != WorkType.Client)
                 health.Injure(limit, attacker, ignoreInvulnerability, cause);
             return true;
@@ -79,6 +80,7 @@ namespace SCIEPort.Features.Creatures
         {
             if (CommonLib.WorkType == WorkType.Client || !Alive || selector.IsDisableBehavior ||
                 !world.Hostile || !world.IsLivingTarget(attacker, m_componentCreature) ||
+                (world.InArena(this) && !world.ArenaParticipant(attacker as ComponentPlayer)) ||
                 !world.SameDuatRealm(this, attacker) || attacker.ComponentCreatureModel == null ||
                 Vector3.DistanceSquared(Position, attacker.ComponentBody.Position) > PursuitRange * PursuitRange ||
                 !world.Clear(Origin, attacker.ComponentBody.BoundingBox.Center())) return;
@@ -91,6 +93,9 @@ namespace SCIEPort.Features.Creatures
             if (CommonLib.WorkType != WorkType.Client)
             {
                 m_autoChaseSuppressionTime = dt + 1f;
+                // Resolve a new transfer before any search can reacquire an overworld target.
+                if (Alive && !selector.IsDisableBehavior && world.Hostile && !world.IsBossTransit(this) &&
+                    Fraction <= .5f) UpdateDuatThreshold(now);
                 if (!Alive || selector.IsDisableBehavior || !world.Hostile)
                     Disengage();
                 else if (world.IsBossTransit(this))
@@ -100,13 +105,7 @@ namespace SCIEPort.Features.Creatures
                 }
                 else
                 {
-                    // Half-health opening must not depend on the current target or a one-shot
-                    // Fight() branch: ranged kills, command damage or a transient failure left
-                    // the boss below half with no way to trigger again.
-                    if (Fraction <= .5f) UpdateDuatThreshold(now);
-                    if (Target != null && (!world.IsLivingTarget(Target, m_componentCreature) ||
-                        !world.SameDuatRealm(this, Target) ||
-                        Vector3.DistanceSquared(Position, Target.ComponentBody.Position) > PursuitRange * PursuitRange))
+                    if (Target != null && !CanPursue(Target))
                         Disengage();
                     if (now >= nextSearch)
                     {
@@ -126,8 +125,22 @@ namespace SCIEPort.Features.Creatures
         internal float Progress(double now) =>
             MathUtils.Saturate(1f - (float)((ReleaseAt - now) / (Spell == Mark ? MarkTime : ChargeTime)));
 
+        private bool CanPursue(ComponentCreature target)
+        {
+            if (!world.IsLivingTarget(target, m_componentCreature) || !world.SameDuatRealm(this, target)) return false;
+            if (world.InArena(this)) return world.ArenaParticipant(target as ComponentPlayer);
+            return Vector3.DistanceSquared(Position, target.ComponentBody.Position) <= PursuitRange * PursuitRange;
+        }
+
         private void Search(double now)
         {
+            if (world.InArena(this))
+            {
+                ComponentPlayer player = world.ArenaTarget(this);
+                if (player != null) Engage(player, now);
+                else Disengage();
+                return;
+            }
             ComponentCreature nearest = null;
             float best = float.MaxValue;
             m_componentBodies.Clear();
@@ -171,7 +184,7 @@ namespace SCIEPort.Features.Creatures
                 return;
             }
             m_targetUnsuitableTime = 0f;
-            Attack(target, PursuitRange, m_dayChaseTime, true);
+            Attack(target, world.InArena(this) ? SubsystemAnubis.ArenaRange : PursuitRange, m_dayChaseTime, true);
         }
 
         private void Disengage()
@@ -219,6 +232,7 @@ namespace SCIEPort.Features.Creatures
                 return;
             }
             if (now < ready || now - lastSeen > .3) return;
+            if (world.InArena(this) && Vector3.DistanceSquared(Position, Target.ComponentBody.Position) > 32f * 32f) return;
             bool mark = alternate || Vector3.DistanceSquared(Position, Target.ComponentBody.Position) < 4f * 4f;
             Vector3 point = mark ? Target.ComponentBody.Position + Vector3.UnitY * .12f : Target.ComponentBody.BoundingBox.Center();
             if (!world.Clear(Origin, point)) return;

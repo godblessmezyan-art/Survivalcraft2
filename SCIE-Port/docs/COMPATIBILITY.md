@@ -1,5 +1,9 @@
 # SCIE-Port 兼容性记录
 
+## 1.25.0 · 神话级阿米特
+
+Windows Net_x25.01.17，2.4.0.0，API 1.42，net472，Survivalcraft.exe SHA-256 为 `3D14B8D698546F13E66FBF49DBCFAC45A2CDDFC97709D738050DF2E1CC74A7AD`。已确认原生 AICreature + FourLeggedModel（父模板 `76d24f74-5f25-4d30-92ef-658c1a4d66c8`）、七骨骼模型导入、追击、近战和 HUD 排版。新增实体 `SCIEPortAmmit` 和 `Duat.Meta.AmmitId` 可选记录。复用原生命值与动作同步、原有伤害钩子、221 / 222 号包。联机各端需安装同版。方块号、物品与蓝图范围不变。Android 7723、旧世界与真实联机待验证。[机制](DUAT-1.24.1.md) · [测试](TEST-RESULTS.md)
+
 ## 1.24.7 · 修复胜利提示与返回按钮不显示
 
 Windows Net_x25.01.17，2.4.0.0，API 1.42，net472，目标程序集哈希不变。针对 1.24.6 实测缺失提示的加固：`DuatOverlay` 父画布由 `GuiWidget` 改为与 `AnubisHud`/`DeathRidingHud` 一致的 `ControlsContainerWidget`，尺寸为零时回退 1280×720；`UpdateDuatOverlay` 在权威端 `duat.Victory && PhaseInDuat` 或客户端 `duatClientVictory && PhaseInDuat` 时每帧确保 `PresentVictory` 展示存在并重建被释放的记录；`UpdateDuatCombat` 在 `InDuat` 阶段遇到 `BossRemoved` 或 `FindBoss==null` 一律调用 `EnterDuatVictory`，不再走 `StartReturning(false)` 静默返回；`EnterDuatVictory` 对掉落/祭坛准备加异常保护后再展示提示；新增本地提示显示与跳过参与者警告日志。不改变 `DuatPackage` 布局、包号 221、方块号或存档键。保留 1.24.6/1.24.5 及全部历史结论；Windows 完整构建、探针与包校验通过；Android 7723、真实联机与触屏观感待验证。[验证记录](TEST-RESULTS.md)

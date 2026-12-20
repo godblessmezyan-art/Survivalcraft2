@@ -206,7 +206,8 @@ namespace SCIEPort.Mod
         /// <inheritdoc />
         public override void OnCreatureInjure(ComponentHealth componentHealth, float amount, ComponentCreature attacker, bool ignoreInvulnerability, string cause, out bool Skip)
         {
-            if (componentHealth?.Project.FindSubsystem<SubsystemAnubis>(false)?.ProtectsBoss(componentHealth) == true)
+            if (SubsystemAnubis.FriendlyFire(componentHealth, attacker) ||
+                componentHealth?.Project.FindSubsystem<SubsystemAnubis>(false)?.ProtectsBoss(componentHealth) == true)
             {
                 Skip = true;
                 return;

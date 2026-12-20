@@ -1,0 +1,77 @@
+<?xml version='1.0' encoding='utf-8'?>
+<DatabaseObjects>
+  <Folder Name="Entities" Guid="5fcdf35f-7001-442c-883e-e0502b15d291">
+    <EntityTemplate Name="SCIEPortAmmit" Guid="c9819e57-6497-4451-b34f-06d6e91bf4bf" InheritanceParent="3f077159-f492-419b-859a-bb051de6339f">
+      <MemberComponentTemplate Name="Creature" Guid="b8f73935-41d7-4052-82b0-fa782227c97f">
+        <Parameter Name="DisplayName" Guid="2cb5b49c-9836-43cd-9b1d-0f7db2907b1e" Value="阿米特" Type="string" />
+        <Parameter Name="Description" Guid="fbd1612c-fb57-4fdd-bb7c-b3cefe7e2cf2" Value="神话级生物，杜阿特的噬心兽。" Type="string" />
+        <Parameter Name="Category" Guid="d46415d8-32aa-4afc-aa89-f38dc58d0511" Value="LandPredator" Type="Game.CreatureCategory" />
+        <Parameter Name="ConstantSpawn" Guid="f64dfc2b-7e7d-4eff-92bd-bfa177ae79ec" Value="True" Type="bool" />
+        <Parameter Name="KillVerbs" Guid="c622664d-1f74-438b-8d3c-04acd14e4f37" Value="mauled" Type="string" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="FourLeggedModel" Guid="e092a643-89e4-4b2f-ab70-adef77dd24c3" InheritanceParent="76d24f74-5f25-4d30-92ef-658c1a4d66c8">
+        <Parameter Name="Class" Guid="13b1d5d4-6f8a-4548-b4e3-64602fa4b19a" Value="SCIEPort.Features.Creatures.ComponentAmmitModel" Type="string" />
+        <Parameter Name="ModelName" Guid="d46204dd-d9d7-45d6-97fb-2ffe92a2776b" Value="Models/Ammit" Type="string" />
+        <Parameter Name="TextureOverride" Guid="ddc87f1d-1923-45d6-a24a-546f4b3ed41f" Value="Textures/Ammit" Type="string" />
+        <Parameter Name="BoundingSphereRadius" Guid="2bd4f7ef-1d1d-45d1-bfcb-8b6ae1bb07c7" Value="2.9" Type="float" />
+        <Parameter Name="WalkAnimationSpeed" Guid="5386f2d9-c5c0-4df5-bcf1-b421b00e6dd3" Value=".55" Type="float" />
+        <Parameter Name="WalkFrontLegsAngle" Guid="41cd902a-6801-4957-8ea0-0b72743b7a68" Value=".45" Type="float" />
+        <Parameter Name="WalkHindLegsAngle" Guid="7431f0ab-c7e9-42a0-89c1-eb68d94badad" Value=".41" Type="float" />
+        <Parameter Name="WalkBobHeight" Guid="88ed8867-ae33-47b2-ab4f-2f2998d6cfd6" Value=".048" Type="float" />
+        <Parameter Name="CanCanter" Guid="4815eb19-dd06-45ee-968a-6f60001246a8" Value="False" Type="bool" />
+        <Parameter Name="CanTrot" Guid="79d337ec-03e0-4bc5-95cb-0558df91aa05" Value="True" Type="bool" />
+        <Parameter Name="UseCanterSound" Guid="340ee5dd-7783-45a9-b875-57fbe55b1aad" Value="False" Type="bool" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="Body" Guid="c74b1200-18f3-4200-999c-727baf8eb6eb">
+        <Parameter Name="BoxSize" Guid="3f736da1-589d-4b14-9206-1389052e5c3b" Value="1.4,1.56,1.4" Type="Vector3" />
+        <Parameter Name="Mass" Guid="a70b0868-7278-4851-a3a5-152dfa905b20" Value="520" Type="float" />
+        <Parameter Name="MaxSmoothRiseHeight" Guid="6ea5dfc2-f289-48b1-aba3-5d833917a55a" Value="1.04" Type="float" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="Locomotion" Guid="fcedca2e-c7c7-4c8b-879b-fdf83c46c874">
+        <Parameter Name="WalkSpeed" Guid="94293f4f-a4c3-463e-b2fd-cf7dea8b5d99" Value="5.8" Type="float" />
+        <Parameter Name="SwimSpeed" Guid="0c00b672-5b41-4ba7-988c-bbf1309f89d2" Value="0" Type="float" />
+        <Parameter Name="FlySpeed" Guid="0b9bd6a1-2ee3-4455-b7a5-5b95c0b6c6d6" Value="0.0" Type="float" />
+        <Parameter Name="LadderSpeed" Guid="824120da-a7fc-4550-b239-a97b983cb830" Value="0.0" Type="float" />
+        <Parameter Name="TurnSpeed" Guid="e2cf7245-6eb2-4166-bed8-57b7a9c939d1" Value="6.0" Type="float" />
+        <Parameter Name="JumpSpeed" Guid="39169824-0b54-4a34-b032-290826879caa" Value="5.6" Type="float" />
+        <Parameter Name="AccelerationFactor" Guid="e83dadfb-f1d4-43a0-8c59-4f06815ce10b" Value="1.05" Type="float" />
+        <Parameter Name="MinFrictionFactor" Guid="4d2d237a-d2c1-405c-9b20-8c1eb258cee4" Value="0.75" Type="float" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="Health" Guid="19c51516-b0e4-4eb7-8857-2f75e7c61fb0">
+        <Parameter Name="AttackResilience" Guid="37a56f62-9f51-4126-a679-99184c75f01e" Value="2400" Type="float" />
+        <Parameter Name="FallResilience" Guid="be080a82-77d5-4796-b1d8-c77b6360b87a" Value="22" Type="float" />
+        <Parameter Name="FireResilience" Guid="773869a0-5875-47ee-9997-61b4b8ca94f8" Value="26" Type="float" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="OnFire" Guid="e9df8200-d8ed-4dbc-8cd1-b7e180c88ae1" InheritanceParent="93590d78-63b9-4cd6-bc41-e66864cbb050" />
+      <MemberComponentTemplate Name="AutoJump" Guid="c659905a-6b4d-4c95-ada8-8a2a536d37f6" InheritanceParent="ef94c9db-75b0-4e0f-9971-f575ac88661b" />
+      <MemberComponentTemplate Name="StareBehavior" Guid="b189d872-fbd5-4635-99e1-df476bdfcb3e" InheritanceParent="e4fdbb74-183f-4075-9d92-c67f58d700b9" />
+      <MemberComponentTemplate Name="LookAroundBehavior" Guid="fb250a4e-7c28-45f8-b5b0-09fbdd6b15da" InheritanceParent="faf5cd07-6752-4720-8761-a666831281e0" />
+      <MemberComponentTemplate Name="Miner" Guid="3f40b232-df53-4ead-86d8-8e8dca62837c" InheritanceParent="8acca888-ba39-464f-bcf5-6ae15e448c62">
+        <Parameter Name="AttackPower" Guid="988aae6c-9837-4756-bb64-806d7fe1bc13" Value="14" Type="float" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="ChaseBehavior" Guid="1f8cc687-02bb-4532-8e3e-319eb9e2100d" InheritanceParent="31894441-d90a-4549-9264-db9dbe20e234">
+        <Parameter Name="AutoChaseMask" Guid="7dc167a7-eabb-451a-9714-b24969d8ec1f" Value="0" Type="Game.CreatureCategory" />
+        <Parameter Name="ChaseNonPlayerProbability" Guid="9859422b-9019-445a-9107-e7c6ab74fb49" Value="0.0" Type="float" />
+        <Parameter Name="DayChaseRange" Guid="edf0fd52-1226-472e-aeb4-86d730e6e071" Value="96" Type="float" />
+        <Parameter Name="NightChaseRange" Guid="3559a8af-54ac-40d0-9df3-d5ab2b0ce30f" Value="96" Type="float" />
+        <Parameter Name="DayChaseTime" Guid="19e0ed5b-36d0-4d38-bb2f-343fa3eeec5d" Value="30" Type="float" />
+        <Parameter Name="NightChaseTime" Guid="8a63bf40-e519-4a76-893e-c59262603ab8" Value="30" Type="float" />
+        <Parameter Name="ChaseWhenAttackedProbability" Guid="de67834a-76de-4765-a940-5ede4b505ea5" Value="0" Type="float" />
+        <Parameter Name="ChaseOnTouchProbability" Guid="ba8a1ff5-698b-4b7e-b690-88b5f25292d9" Value="0" Type="float" />
+        <Parameter Name="Class" Guid="cc7b87b6-5776-42a9-a20d-d8a484fecc5f" Value="SCIEPort.Features.Creatures.ComponentAmmitChase" Type="string" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="CreatureSounds" Guid="d8a7cb35-eaf9-4083-b774-157ae5c540f1">
+        <Parameter Name="IdleSound" Guid="3e2dcad5-a738-4f61-9fac-fb9eff24f53b" Value="Audio/Creatures/LionIdle" Type="string" />
+        <Parameter Name="PainSound" Guid="e5e4a1cd-4955-4b0f-b67f-c764963271c4" Value="Audio/Creatures/TigerIdle" Type="string" />
+        <Parameter Name="AttackSound" Guid="a61a8d41-c469-49ba-965c-90db01bc6fe7" Value="Audio/Creatures/LionRoar" Type="string" />
+      </MemberComponentTemplate>
+      <ParameterSet Name="CreatureEggData" Guid="0c7af462-42da-4c85-9128-4a8f9d3986a8">
+        <Parameter Name="EggTypeIndex" Guid="6c67ba29-5dbb-4c61-98b4-80cc5a253b4e" Value="-1" Type="int" />
+        <Parameter Name="ShowEgg" Guid="b79c793d-f6df-4600-9db2-89cafe09b944" Value="False" Type="bool" />
+      </ParameterSet>
+      <MemberComponentTemplate Name="Spawn" Guid="c7c49a88-5a22-46ef-b6e0-0c80ad722543">
+        <Parameter Name="AutoDespawn" Guid="848c6dea-0182-4a8d-8e87-4b51b682c473" Value="False" Type="bool" />
+      </MemberComponentTemplate>
+    </EntityTemplate>
+  </Folder>
+</DatabaseObjects>

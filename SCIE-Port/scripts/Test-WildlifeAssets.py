@@ -4,7 +4,7 @@ import math, xml.etree.ElementTree as E
 ROOT=Path(__file__).resolve().parents[1]/'src/SCIEPort/Assets/Models'
 ns={'c':'http://www.collada.org/2005/11/COLLADASchema'}
 checks=0
-for name in ['Fox','Rabbit','Chicken','Cat','SandScorpion','FiddlerCrab','MossbackTurtle','CloudwingRay','RoyalGuard','CastleGuard','RoyalArcher','Yeti','Anubis','AnubisHeart']:
+for name in ['Fox','Rabbit','Chicken','Cat','SandScorpion','FiddlerCrab','MossbackTurtle','CloudwingRay','RoyalGuard','CastleGuard','RoyalArcher','Yeti','Anubis','AnubisHeart','Ammit']:
     r=E.parse(ROOT/(name+'.dae')).getroot()
     assert r.find('c:asset/c:up_axis',ns).text=='Y_UP'
     for mesh in r.findall('.//c:geometry/c:mesh',ns):
@@ -78,6 +78,8 @@ yx, yy, yz = dimensions('Yeti')
 assert 2.20 < yx < 2.38 and 2.7 < yy < 2.9 and 1.35 < yz < 1.55, 'yeti silhouette after native root rotation'
 ax, ay, az = dimensions('Anubis')
 assert 1.19 < ax < 1.26 and 2.96 < ay < 3.01 and .90 < az < .98
+mx, my, mz = dimensions('Ammit')
+assert 1.3 < mx <= 1.4 and 1.7 < my < 1.8 and 3 < mz < 3.1, 'Ammit jaw and shoulder envelope'
 tx, ty, tz = dimensions('MossbackTurtle')
 rx, ry, rz = dimensions('CloudwingRay')
 assert 2.4 <= tx <= 2.7 and 1.68 <= ty <= 1.86 and 3.82 <= tz <= 4.12, 'turtle envelope'

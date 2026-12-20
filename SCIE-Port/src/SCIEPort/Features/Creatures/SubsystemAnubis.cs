@@ -35,7 +35,8 @@ namespace SCIEPort.Features.Creatures
             creature.IsAddedToProject && creature.ComponentBody != null && creature.ComponentHealth?.Health > 0f;
 
         internal bool IsLivingTarget(ComponentCreature creature, ComponentCreature owner) =>
-            creature != owner && Alive(creature) && (!(creature is ComponentPlayer) || Hostile);
+            creature != owner && Alive(creature) && (!(creature is ComponentPlayer) || Hostile) &&
+            creature.Entity.FindComponent<ComponentAmmitChase>(false) == null;
 
         internal bool DuatInProgress => duat != null || duatSaved != null;
 
@@ -145,7 +146,8 @@ namespace SCIEPort.Features.Creatures
                 !LargeWildlifeHabitat.Ready(terrain.Terrain, Terrain.ToCell(end.X), Terrain.ToCell(end.Z))) return false;
             var owner = bolt.Owner.m_componentCreature;
             var wall = terrain.Raycast(bolt.Position, end, false, true, Solid);
-            var hit = bodies.Raycast(bolt.Position, end, .12f, (body, _) => body != owner.ComponentBody);
+            var hit = bodies.Raycast(bolt.Position, end, .12f, (body, _) =>
+                body != owner.ComponentBody && body.Entity.FindComponent<ComponentAmmitChase>(false) == null);
             if (!client && hit.HasValue && (!wall.HasValue || hit.Value.Distance < wall.Value.Distance))
             {
                 ComponentBody body = hit.Value.ComponentBody;
@@ -161,7 +163,8 @@ namespace SCIEPort.Features.Creatures
 
         internal ComponentAnubisChase Nearest(Vector3 position)
         {
-            float best = ComponentAnubisChase.PursuitRange * ComponentAnubisChase.PursuitRange;
+            float range = InsideDuatRealm(position.X, position.Y, position.Z) ? ArenaRange : ComponentAnubisChase.PursuitRange;
+            float best = range * range;
             ComponentAnubisChase nearest = null;
             foreach (var boss in Bosses)
             {
@@ -179,17 +182,29 @@ namespace SCIEPort.Features.Creatures
             UpdateDuatOverlay(gui);
             var player = gui.m_componentPlayer;
             displays.TryGetValue(player.Entity, out var hud);
-            var boss = Bosses.Count > 0 && Hostile && Alive(player) &&
+            bool visible = (Bosses.Count > 0 || ammits.Count > 0) && Hostile && Alive(player) &&
                 (CommonLib.WorkType == WorkType.Local || player.PlayerData.IsMainPlayer) &&
                 gui.ControlsContainerWidget?.IsVisibleGlobal == true && gui.ModalPanelWidget == null &&
-                !DialogsManager.HasDialogs(player.GuiWidget) ? Nearest(player.ComponentBody.Position) : null;
-            if (boss == null)
+                !DialogsManager.HasDialogs(player.GuiWidget);
+            var boss = visible ? Nearest(player.ComponentBody.Position) : null;
+            ComponentAmmitChase beast = null;
+            if (visible && ammits.Count > 0 && IsPlayerInDuat(player) &&
+                (CommonLib.WorkType == WorkType.Client ? !duatClientVictory : ArenaParticipant(player)))
+            {
+                foreach (var candidate in ammits)
+                    if (candidate.Alive && Vector3.DistanceSquared(candidate.Position, player.ComponentBody.Position) <= ArenaRange * ArenaRange)
+                    {
+                        beast = candidate;
+                        break;
+                    }
+            }
+            if (boss == null && beast == null)
             {
                 hud?.Hide();
                 return;
             }
             if (hud == null) displays.Add(player.Entity, hud = new AnubisHud(gui));
-            hud.Show(gui, boss, time.GameTime);
+            hud.Show(gui, boss, beast, time.GameTime);
         }
 
         public override void OnEntityRemoved(Entity entity)

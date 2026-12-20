@@ -53,6 +53,8 @@ namespace SCIEPort.Features.Creatures
         {
             internal DuatPhase Phase;
             internal ushort BossId;
+            internal int AmmitId;
+            internal double NextAmmitAttempt;
             internal Vector3 BossOrigin;
             internal float BossOriginYaw;
             internal int AnchorX, AnchorZ;
@@ -97,6 +99,7 @@ namespace SCIEPort.Features.Creatures
             internal DuatPhase Phase;
             internal int AnchorX, AnchorZ;
             internal ushort BossId;
+            internal int AmmitId;
             internal Vector3 BossOrigin;
             internal float BossOriginYaw;
             internal readonly List<DuatSavedParticipant> Participants = new List<DuatSavedParticipant>();
@@ -655,6 +658,8 @@ namespace SCIEPort.Features.Creatures
                         saved.AnchorX = ax;
                         saved.AnchorZ = az;
                         saved.BossId = (ushort)bossId;
+                        int ammitId = row.GetValue("AmmitId", 0);
+                        saved.AmmitId = ammitId >= 0 && ammitId <= ushort.MaxValue ? ammitId : -1;
                         saved.BossOrigin = bossOrigin;
                         saved.BossOriginYaw = bossYaw;
                         hasMeta = true;
@@ -700,6 +705,7 @@ namespace SCIEPort.Features.Creatures
                 meta.SetValue("AnchorX", duat.AnchorX);
                 meta.SetValue("AnchorZ", duat.AnchorZ);
                 meta.SetValue("BossId", (int)duat.BossId);
+                meta.SetValue("AmmitId", duat.AmmitId);
                 meta.SetValue("BossOrigin", duat.BossOrigin);
                 meta.SetValue("BossYaw", duat.BossOriginYaw);
                 records.SetValue("Meta", meta);
@@ -785,6 +791,7 @@ namespace SCIEPort.Features.Creatures
             if (!AuthorityWork()) return;
             ProcessDuatClientReplies(now);
             if (duatSaved != null) ResumeDuatFromSave(now);
+            RemoveStrayAmmits();
             NormalizeStaleDuatFlags();
             UpdateDuatAuthority(dt, now);
         }
@@ -836,6 +843,7 @@ namespace SCIEPort.Features.Creatures
             {
                 Phase = saved.Phase,
                 BossId = saved.BossId,
+                AmmitId = saved.AmmitId,
                 BossOrigin = saved.BossOrigin,
                 BossOriginYaw = saved.BossOriginYaw,
                 AnchorX = saved.AnchorX,
@@ -1123,9 +1131,7 @@ namespace SCIEPort.Features.Creatures
             {
                 DuatParticipant p = s.Participants[i];
                 bool alive = PlayerAlive(p.Player);
-                bool online = p.Local || (p.Client != null && p.Player != null && p.Player.PlayerData != null &&
-                    p.Player.PlayerData.IsReadyForPlaying && p.Client.State >= ClientState.ProjectLoaded &&
-                    p.Player.PlayerData.Client != null && p.Player.PlayerData.Client.GUID == p.ClientGuid);
+                bool online = Online(p);
                 if (alive && online) continue;
                 s.Participants.RemoveAt(i);
                 if (p.Local) ClearDuatPresentation(p.Player);
@@ -1149,6 +1155,7 @@ namespace SCIEPort.Features.Creatures
             Vector3 spawn = new Vector3(s.AnchorX + DuatRules.BossX + .5f, DuatRules.BaseY + DuatRules.FeetY, s.AnchorZ + DuatRules.BossZ + .5f);
             SetBossPosition(boss, spawn, (float)Math.PI);
             boss.EnterDuatArena(now);
+            EnsureAmmit(s, now);
             SetAltarState(s, DuatAltarBlock.Weighing);
             foreach (DuatParticipant p in s.Participants)
             {
@@ -1292,9 +1299,7 @@ namespace SCIEPort.Features.Creatures
             {
                 DuatParticipant p = s.Participants[i];
                 bool alive = PlayerAlive(p.Player);
-                bool online = p.Local || (p.Client != null && p.Player != null && p.Player.PlayerData != null &&
-                    p.Player.PlayerData.IsReadyForPlaying && p.Client.State >= ClientState.ProjectLoaded &&
-                    p.Player.PlayerData.Client != null && p.Player.PlayerData.Client.GUID == p.ClientGuid);
+                bool online = Online(p);
                 bool inside = alive && IsPlayerInDuat(p.Player);
                 if (alive && online && inside)
                 {
@@ -1324,6 +1329,7 @@ namespace SCIEPort.Features.Creatures
             {
                 s.EmptyTimer = false;
                 s.EmptySince = 0;
+                EnsureAmmit(s, now);
             }
         }
 
@@ -1370,6 +1376,7 @@ namespace SCIEPort.Features.Creatures
         {
             if (s == null || s.Victory) return;
             s.Victory = true;
+            RemoveStrayAmmits();
             s.VictoryStart = now;
             s.ExitRequested = false;
             s.BossDeathSeen = true;
@@ -1412,9 +1419,7 @@ namespace SCIEPort.Features.Creatures
             {
                 DuatParticipant p = s.Participants[i];
                 bool alive = PlayerAlive(p.Player);
-                bool online = p.Local || (p.Client != null && p.Player != null && p.Player.PlayerData != null &&
-                    p.Player.PlayerData.IsReadyForPlaying && p.Client.State >= ClientState.ProjectLoaded &&
-                    p.Player.PlayerData.Client != null && p.Player.PlayerData.Client.GUID == p.ClientGuid);
+                bool online = Online(p);
                 bool inside = alive && IsPlayerInDuat(p.Player);
                 if (alive && online && inside)
                 {
@@ -1738,6 +1743,7 @@ namespace SCIEPort.Features.Creatures
             RetireLease(s.BossLease, now);
             foreach (DuatParticipant p in s.Participants) RetireLease(p.ReturnLease, now);
             if (duat == s) duat = null;
+            RemoveStrayAmmits();
         }
 
         private void ForgetBossDuat(ComponentAnubisChase boss)
@@ -1759,6 +1765,7 @@ namespace SCIEPort.Features.Creatures
 
         private void DisposeDuat()
         {
+            ammits.Clear();
             DuatSession s = duat;
             duat = null;
             duatSaved = null;

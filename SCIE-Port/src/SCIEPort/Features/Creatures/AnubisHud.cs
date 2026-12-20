@@ -7,6 +7,69 @@ namespace SCIEPort.Features.Creatures
     // Dedicated non-interactive boss bar, independent of artifact button placement.
     internal sealed class AnubisHud
     {
+        private readonly MythicBar primary;
+        private MythicBar partner;
+
+        internal AnubisHud(ComponentGui gui)
+        {
+            primary = new MythicBar(gui, false);
+        }
+
+        internal void Show(ComponentGui gui, ComponentAnubisChase boss, ComponentAmmitChase beast, double now)
+        {
+            Vector2 size = gui.ControlsContainerWidget.ActualSize;
+            if (size.X < 160f || size.Y < 45f)
+            {
+                Hide();
+                return;
+            }
+            float leftGuard = 64f;
+            float rightGuard = 64f;
+            if (gui.m_leftControlsContainerWidget != null)
+                leftGuard = MathUtils.Max(leftGuard, gui.m_leftControlsContainerWidget.ActualSize.X + 8f);
+            if (gui.m_rightControlsContainerWidget != null)
+                rightGuard = MathUtils.Max(rightGuard, gui.m_rightControlsContainerWidget.ActualSize.X + 8f);
+            float x = leftGuard;
+            float width = size.X - leftGuard - rightGuard;
+            bool pair = boss != null && beast != null;
+            float top = 0f;
+            if (width < 160f)
+            {
+                // Drop below the native top buttons on narrow phone viewports.
+                if (size.Y < 150f) { Hide(); return; }
+                top = 68f;
+                x = 16f;
+                width = size.X - 32f;
+            }
+            bool stack = pair && width < 342f;
+            if (stack && size.Y < top + 80f) { Hide(); return; }
+            float span = pair && !stack ? (width - 30f) * .5f : width;
+            if (boss != null) primary.DrawBar(boss, boss.Fraction, now, x, top, span, pair);
+            else primary.HideBar();
+            if (beast != null)
+            {
+                if (partner == null) partner = new MythicBar(gui, true);
+                partner.DrawBar(beast, beast.Fraction, now, pair && !stack ? x + span + 30f : x,
+                    stack ? top + 40f : top, span, true);
+            }
+            else partner?.HideBar();
+        }
+
+        internal void Hide()
+        {
+            primary.HideBar();
+            partner?.HideBar();
+        }
+
+        internal void Remove()
+        {
+            partner?.Remove();
+            primary.Remove();
+        }
+    }
+
+    internal sealed class MythicBar
+    {
         private readonly CanvasWidget root = new CanvasWidget { IsHitTestVisible = false };
         private readonly ContainerWidget parent;
         private readonly LabelWidget name = new LabelWidget
@@ -24,11 +87,16 @@ namespace SCIEPort.Features.Creatures
         private readonly RectangleWidget[] ornaments = new RectangleWidget[8];
         private float shownHealth = 1f;
         private double lastTime;
-        private ComponentAnubisChase lastBoss;
+        private ComponentChaseBehavior lastBoss;
 
-        internal AnubisHud(ComponentGui gui)
+        internal MythicBar(ComponentGui gui, bool ammit)
         {
             parent = gui.ControlsContainerWidget;
+            if (ammit)
+            {
+                name.Text = "神话 · 阿米特";
+                name.Color = new Color(169, 255, 222);
+            }
             parent.Children.Add(root);
             root.Children.Add(name);
             root.Children.Add(phase);
@@ -59,61 +127,35 @@ namespace SCIEPort.Features.Creatures
             plate.Size = new Vector2(ClampWidth(width), MathUtils.Max(0f, height));
         }
 
-        internal void Show(ComponentGui gui, ComponentAnubisChase boss, double now)
+        internal void DrawBar(ComponentChaseBehavior boss, float health, double now, float x, float top, float width, bool compact)
         {
-            Vector2 size = parent.ActualSize;
-            if (size.X < 160f || size.Y < 45f)
-            {
-                Hide();
-                return;
-            }
-            root.Size = size;
-
-            float health = MathUtils.Saturate(boss.Fraction);
+            root.Size = parent.ActualSize;
             if (boss != lastBoss || !root.IsVisible)
             {
                 shownHealth = health;
-                lastTime = now;
                 lastBoss = boss;
             }
             else
             {
                 float dt = MathUtils.Clamp((float)(now - lastTime), 0f, .25f);
-                lastTime = now;
                 shownHealth = health >= shownHealth ? health : MathUtils.Max(health, shownHealth - dt * .9f);
             }
-
-            float leftGuard = 64f;
-            float rightGuard = 64f;
-            if (gui.m_leftControlsContainerWidget != null)
-                leftGuard = MathUtils.Max(leftGuard, gui.m_leftControlsContainerWidget.ActualSize.X + 8f);
-            if (gui.m_rightControlsContainerWidget != null)
-                rightGuard = MathUtils.Max(rightGuard, gui.m_rightControlsContainerWidget.ActualSize.X + 8f);
-            float x = leftGuard;
-            float width = size.X - leftGuard - rightGuard;
-            if (width < 180f)
-            {
-                x = 8f;
-                width = size.X - 16f;
-            }
-            if (width < 120f)
-            {
-                Hide();
-                return;
-            }
-
+            lastTime = now;
             root.IsVisible = true;
+            name.FontScale = compact ? .62f : .74f;
             name.Size = new Vector2(width, 22f);
-            root.SetWidgetPosition(name, new Vector2(x, 3f));
+            root.SetWidgetPosition(name, new Vector2(x, top + 3f));
+            phase.IsVisible = !compact;
             phase.Text = health <= .5f ? "冥怒" : "审判进行中";
             phase.Size = new Vector2(width, 16f);
-            root.SetWidgetPosition(phase, new Vector2(x, 42f));
+            root.SetWidgetPosition(phase, new Vector2(x, top + 42f));
 
-            const float barY = 25f;
+            float barY = top + 25f;
             Place(frame, x, barY, width, 14f);
             Place(track, x + 2f, barY + 2f, width - 4f, 10f);
             Place(trail, x + 4f, barY + 4f, (width - 8f) * shownHealth, 6f);
-            fill.FillColor = health <= .5f ? new Color(239, 48, 35) : new Color(187, 34, 83);
+            fill.FillColor = boss is ComponentAmmitChase ? new Color(13, 176, 151) :
+                health <= .5f ? new Color(239, 48, 35) : new Color(187, 34, 83);
             Place(fill, x + 4f, barY + 4f, (width - 8f) * health, 6f);
             Place(shine, x + 4f, barY + 4f, (width - 8f) * health, 2f);
 
@@ -127,7 +169,7 @@ namespace SCIEPort.Features.Creatures
             }
         }
 
-        internal void Hide()
+        internal void HideBar()
         {
             root.IsVisible = false;
             lastBoss = null;

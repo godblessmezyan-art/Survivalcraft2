@@ -59,6 +59,7 @@ public static partial class PyramidGuardianProbe
                     model.NewBone(bone.Name, bone.Transform, bone.ParentBoneIndex < 0 ? null : model.Bones[bone.ParentBoneIndex]);
                 caches.Add("Models/Anubis", new List<object> { model });
             }
+            AmmitTemplate(database, assets, caches, texture);
             Lifecycle(database, fixture, WorkType.Local);
             Lifecycle(database, fixture, WorkType.Server);
             Lifecycle(database, fixture, WorkType.Local, true);
@@ -78,6 +79,9 @@ public static partial class PyramidGuardianProbe
             caches.Remove("Models/Anubis");
             caches.Remove("Textures/Anubis");
             DatabaseManager.m_valueDictionaries.Remove("SCIEPortAnubis");
+            caches.Remove("Models/Ammit");
+            caches.Remove("Textures/Ammit");
+            DatabaseManager.m_valueDictionaries.Remove("SCIEPortAmmit");
             CommonLib.WorkType = WorkType.Local;
             Log.RemoveLogSink(log);
         }
