@@ -147,14 +147,17 @@ def main():
         source = (PROJECT / path).read_bytes().replace(b'\r\n', b'\n')
         source = re.sub(rb'^ +[^\n]*SCIEPort\.Features\.PixelFx\.ArtifactSpriteFx\.[^\n]+\n', b'', source, flags=re.M)
         if path == 'Features/AbyssReaper/DeathAuthorityCombat.cs':
-            # Only the explicit additive Anubis exemption is removable; all preexisting combat stays frozen.
-            source = source.replace(
-                b'                    // Retain the empowered strike against Anubis without reducing him to one HP or binding him.\n'
-                b'                    if (c.Entity.FindComponent<SCIEPort.Features.Creatures.ComponentAnubisChase>(false) != null)\n'
+            # Require the exact Duat pair exemption and damage, then check all original combat against its baseline.
+            exemption = (
+                b'                    // The Duat pair can take the empowered strike but cannot become permanent guards.\n'
+                b'                    if (c.Entity.FindComponent<SCIEPort.Features.Creatures.ComponentAnubisChase>(false) != null ||\n'
+                b'                        c.Entity.FindComponent<SCIEPort.Features.Creatures.ComponentAmmitChase>(false) != null)\n'
                 b'                    {\n'
                 b'                        ComponentMiner.AttackBody(body, p, body.BoundingBox.Center(), direction, stage == 2 ? 110f : 75f, true);\n'
                 b'                        continue;\n'
-                b'                    }\n', b'')
+                b'                    }\n')
+            check(source.count(exemption) == 1, 'Anubis and Ammit resist binding but retain empowered strike damage')
+            source = source.replace(exemption, b'')
         check(digest(source) == expected, 'other artifact mechanics/3D/persistence/protocol retained: ' + path)
     runtime = '\n'.join(p.read_text('utf-8') for p in (PROJECT / 'Features/PixelFx').glob('*.cs'))
     check(not re.search(r'\b(AttackBody|Injure|ChangeCell|DestroyCell|SetCellValueFast|ValuesDictionary|IPackage|SendPackage|WalkSpeed|m_lastHitTime)\b', runtime), 'sprite runtime isolated from gameplay/save/network')
