@@ -4,7 +4,7 @@
 
 阿努比斯降至半血，将玩家拉入杜阿特。鳄首狮鬃的阿米特从侧翼逼近，双眼泛起红光。两位神话生物会追击同一个人，顶部金边血条分别显示阿努比斯和阿米特的生命。先击倒阿米特可以解除夹击，直接击败阿努比斯也能结束战斗。拾取心脏后，点「返回现世」。
 
-[神话生物](docs/ANUBIS.md) · [杜阿特](docs/DUAT-1.24.1.md) · [验证记录](docs/TEST-RESULTS.md) · Android 7723 与真实联机待验证。
+[下载 1.25.0 预发布版](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.25.0/netmod) · [神话生物](docs/ANUBIS.md) · [杜阿特](docs/DUAT-1.24.1.md) · [验证记录](docs/TEST-RESULTS.md) · Android 7723 与真实联机待验证。
 
 ## 1.24.7 · 修复胜利提示与返回按钮不显示
 

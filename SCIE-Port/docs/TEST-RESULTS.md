@@ -6,7 +6,12 @@
 - Windows Net_x25.01.17，SDK 9.0.300，net472。运行根及 SCIE-Port 的 `scripts/Test-Environment.ps1 -GameDir $game`，`dotnet build SCIE-Port/src/SCIEPort/SCIEPort.csproj -c Release -o "$out/probe"` 和 `SCIE-Port/scripts/Test-TidePalace.ps1 -GameDir $game -AssemblyPath "$out/probe/SCIEPort.dll"`。两套环境、ABI、编译和 1,127 项墓室及首领原生检查通过。
 - Local、Server 隔离工程使用原生 ProjectNet 编号分配、真实 XDB 和按种子生成的 25 个区块。51% 不引魂，50% 进入，传送后生成一只。验证 43 格外共同索敌、切换第二名参与者、忽略死亡或离场者、无害模式、友伤、冥魂弹穿过阿米特、审判印过滤、两种 10% 限伤、原生模型咬合到 Miner.Hit 实扣血。Client 不自主选敌。保存并恢复会话绑定现有实体，先杀阿米特不补刷，团灭再战重置，首领先死清理阿米特并留下 1 颗心脏与手动返回状态。
 - 原生头骨变换和绘制批次检查正面两眼 204 个顶点、转头定位、脉动、减闪固定、背向、不可见和死亡熄灭。载入原生中文语言包和字体度量，在 360×740、640×360、960×540、1280×720、2340×1080 检查独立血量、名称、边界、预留控件、非交互与释放。无窗口测试不含实际 GPU 出图或播放音频。
-- Android 7723、新旧世界实机、触屏、眼光观感与真实多人同步待验证。
+- 完整回归先后发现旧的 PixelFX 收服豁免检查只认阿努比斯、静态数据库未登记四足模型父模板。已要求双首领精确豁免且伤害保持 75 / 110，按目标原生数据库补录 `FourLeggedModel`。单独将其 GUID 末位改错的临时样本仍被拒绝。
+- 在本地 main 的 `d8ab7755307299572eb0b251c3c58a432289778f` 执行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir "$out"`，其中 `$out` 为仓库内 `SCIE-Port/artifacts/ammit` 的绝对路径。退出 0，SCIEPort 1.25.0.0，MVID `b87fc05f-f8ed-4fdc-b761-18729670fcf5`。杜阿特规则 587 项、杜阿特原生 270,556 项、金字塔固定目标 18,454 项、墓室和首领 1,127 项、PixelFX 1,196 项通过。原生导入阿米特 7 骨骼、2,450 个三角形。
+- 固定名和版本名安装包字节一致，ZIP 完整性通过，307 个条目，只有一个 `SCIEPort.dll`。对照与公开摘要一致的 1.24.7，保留 304 个原有条目，仅新增 Ammit.xdb、Ammit.dae、Ammit.png。旧条目中 10 个 CSV / XDB 仅换行有差异，另有 DLL 和 modinfo.json 更新。已回归书柜、五分类、钓鱼、天工绘卷及云天书典，书典目标测试 36,106 项通过，包内资源与 DLL 校验通过。
+- 2026-12-20 04:43:08 UTC 使用管理员身份通过 `scripts/Publish-WildernessExplorerRelease.ps1 -Direct` 发布到[云天幻境模组更新](https://wxhappylife.top/digital-study/index.html#mod-updates)。[荒野探险家 1.25.0 预发布版](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.25.0/netmod) 共 16,011,013 字节，SHA-256 为 `b8484a794005412808f4170dbc02d7463da4a7d59aedefb65ee28a9d3daffc33`。回读公开目录并重新完整下载，与构建产物逐字节一致。
+- 从 1.24.7 原包提取程序集，调用 `ReleaseUpdates.FindCloudAssets` 解析公开目录，使用版本 1.24.7.0、API 1.42、游戏 2.4.10.6。首项为 1.25.0.0，云端来源、预发布标志、大小、摘要和下载地址均一致。
+- Android 7723、新旧世界实机、触屏、发光观感与真实多人同步待验证。源码与发行记录仅在本地 main 提交，未推送 GitHub。
 
 ## 2026-12-20 · 1.24.7 修复胜利提示与返回按钮不显示
 
