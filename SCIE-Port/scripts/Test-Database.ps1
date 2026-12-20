@@ -82,6 +82,7 @@ $KnownVanillaParents = @{
     'faf5cd07-6752-4720-8761-a666831281e0' = 'LookAroundBehavior (ComponentTemplate)'
     '0566662e-bb24-45f9-84d8-f3c1e5d083df' = 'HumanModel (ComponentTemplate)'
     '31894441-d90a-4549-9264-db9dbe20e234' = 'ChaseBehavior (ComponentTemplate)'
+    '76d24f74-5f25-4d30-92ef-658c1a4d66c8' = 'FourLeggedModel (ComponentTemplate)'
     '6cc7245f-56f2-4a77-a3db-5f628b6369b3' = 'Creature behavior base (ComponentTemplate)'
     '8acca888-ba39-464f-bcf5-6ae15e448c62' = 'Miner (ComponentTemplate)'
 }
