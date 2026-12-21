@@ -4,7 +4,7 @@
 
 到尚未探索的区域寻找一座更大的空岛。星羽鸟飞过云绒草地，风铃花和羽翼蕨散生在坡上。从祭坛南边的石阶可以走进晶洞，沿途有浮空晶矿、星光菇和晶甲兽。雷羽鹰抬升时留意头顶，石壁能挡住它的俯冲。岛东的平地即使没有积雪，也可能迎来圣诞老人的雪橇。
 
-[主岛生成和生态规则](docs/SKY-ISLAND-1.26.0.md) · [云天幻境模组更新](https://wxhappylife.top/digital-study/index.html#mod-updates) · [测试记录](docs/TEST-RESULTS.md) · Android 7723 和真实联机待验证。
+[下载 1.26.0 预发布版](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.26.0/netmod) · [主岛生成和生态规则](docs/SKY-ISLAND-1.26.0.md) · [云天幻境模组更新](https://wxhappylife.top/digital-study/index.html#mod-updates) · [测试记录](docs/TEST-RESULTS.md) · Android 7723 和真实联机待验证。
 
 ## 1.25.1 · 杜阿特照明、地形与战后返回
 
