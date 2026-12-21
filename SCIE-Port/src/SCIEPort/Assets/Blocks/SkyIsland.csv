@@ -1,0 +1,7 @@
+Class Name;DefaultDisplayName;DefaultCategory;DisplayOrder;CraftingId;DefaultCreativeData;IsCollidable;IsPlaceable;IsDiggingTransparent;IsPlacementTransparent;IsGatherable;IsFluidBlocker;IsTransparent;GenerateFacesForSameNeighbors;DefaultShadowStrength;LightAttenuation;DefaultEmittedLightAmount;MaxStacking;DefaultSoundMaterialName;DigMethod;DigResilience;DefaultTextureSlot;DestructionDebrisScale;DefaultDescription
+CloudTurfBlock;云绒草地;SCIEPort.Nature;410;scieport-island-cloudturf;0;TRUE;TRUE;FALSE;FALSE;FALSE;TRUE;FALSE;FALSE;7;1;0;40;Grass;Hack;1;0;1;
+WindRockBlock;风蚀岩;SCIEPort.Nature;411;scieport-island-windrock;0;TRUE;TRUE;FALSE;FALSE;FALSE;TRUE;FALSE;FALSE;7;1;0;40;Stone;Hack;2;3;1;
+SkyOreBlock;浮空晶矿;SCIEPort.Nature;412;scieport-island-skyore;0;TRUE;TRUE;FALSE;FALSE;FALSE;TRUE;FALSE;FALSE;7;1;6;40;Stone;Hack;3;4;1;
+WindBellBlock;风铃花;SCIEPort.Nature;413;scieport-island-windbell;0;FALSE;TRUE;FALSE;TRUE;FALSE;FALSE;TRUE;FALSE;1;1;0;40;Grass;Hack;0.1;5;1;
+WingFernBlock;羽翼蕨;SCIEPort.Nature;414;scieport-island-wingfern;0;FALSE;TRUE;FALSE;TRUE;FALSE;FALSE;TRUE;FALSE;1;1;0;40;Grass;Hack;0.1;6;1;
+StarCapBlock;星光菇;SCIEPort.Nature;415;scieport-island-starcap;0;FALSE;TRUE;FALSE;TRUE;FALSE;FALSE;TRUE;FALSE;1;1;10;40;Grass;Hack;0.1;7;1;

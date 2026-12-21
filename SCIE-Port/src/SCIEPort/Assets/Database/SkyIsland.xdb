@@ -1,0 +1,145 @@
+<?xml version='1.0' encoding='utf-8'?>
+<SCIEPortSkyIsland>
+  <Folder Name="Entities" Guid="5fcdf35f-7001-442c-883e-e0502b15d291">
+    <EntityTemplate Name="SCIEPortStarfinch" Guid="e3d329cf-3880-579e-a43f-9c16de83add6" InheritanceParent="bc5be211-c1f8-4e50-9ffb-4fde625d2692">
+      <MemberComponentTemplate Name="Creature" Guid="fb289ca7-b2de-51a5-a86a-784627c4f55d">
+        <Parameter Name="DisplayName" Guid="9005ad0a-1f67-5ef3-b154-0a387b84ec8d" Value="星羽鸟" Type="string" />
+        <Parameter Name="Description" Guid="29405b38-2a9c-51ec-8e1e-3936f938f063" Value="" Type="string" />
+        <Parameter Name="Category" Guid="b5a3c026-d51f-5121-a234-2b3b524a2d27" Value="Bird" Type="Game.CreatureCategory" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="Body" Guid="e452256c-4d04-5e33-bdf4-1e644d351746">
+        <Parameter Name="BoxSize" Guid="ebaa6317-8a3e-54e8-97c9-6a212e9e16b9" Value=".32,.36,.56" Type="Vector3" />
+        <Parameter Name="Mass" Guid="14b8847a-0365-5ddc-b477-de8a6e532c91" Value="2" Type="float" />
+        <Parameter Name="Density" Guid="23c7320a-ce4a-5ae9-a11f-cad5650949c8" Value=".7" Type="float" />
+        <Parameter Name="MaxSmoothRiseHeight" Guid="073e906f-788a-510d-96c4-54173be9ee65" Value="0" Type="float" />
+        <Parameter Name="WaterTurnSpeed" Guid="1e3328bd-f1ad-5d1a-9342-2c9fb1fd06b9" Value="0" Type="float" />
+        <Parameter Name="WaterSwayAngle" Guid="17eaee16-2b28-5258-8682-4745d467d964" Value="0" Type="float" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="Locomotion" Guid="90b3cb43-b10e-5b7f-9e59-917578c7f875">
+        <Parameter Name="WalkSpeed" Guid="49abc955-3503-50cd-937f-b23343fd1f0a" Value="0" Type="float" />
+        <Parameter Name="FlySpeed" Guid="c984b940-824b-5b44-a5ab-f56961a1f61a" Value="5" Type="float" />
+        <Parameter Name="SwimSpeed" Guid="d45ac587-953c-561f-8457-f16cbc446d5b" Value="0" Type="float" />
+        <Parameter Name="LadderSpeed" Guid="5ec055d1-4a17-5af9-a82d-1142ad002fff" Value="0" Type="float" />
+        <Parameter Name="JumpSpeed" Guid="034528f0-bbba-5cfc-90ca-57383180d656" Value="0" Type="float" />
+        <Parameter Name="WalkSpeedWhenTurning" Guid="d28afedd-1837-5127-9565-ef58d6559516" Value="0" Type="float" />
+        <Parameter Name="TurnSpeed" Guid="58fcbd29-2f87-57bd-b355-9618f4aac1ce" Value="4.7" Type="float" />
+        <Parameter Name="AccelerationFactor" Guid="c0c195df-32ed-577b-b079-c9081f763f53" Value=".82" Type="float" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="Health" Guid="c75d140f-d779-51b4-bf3a-53ea360afad1">
+        <Parameter Name="AttackResilience" Guid="aacf4cd4-1415-5589-b547-69256a515ede" Value="6" Type="float" />
+        <Parameter Name="CorpseDuration" Guid="8e166f52-4e4f-50ab-8e09-e4d90d0443a1" Value="5" Type="float" />
+        <Parameter Name="AirCapacity" Guid="4a75c93d-43c6-589d-8790-d30bf801ed7a" Value="22" Type="float" />
+        <Parameter Name="FallResilience" Guid="012a2612-3715-5ca8-9a7a-9053397712b8" Value="14" Type="float" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="Spawn" Guid="0966aaf7-dd20-5d93-9e4f-a52bb3331f43">
+        <Parameter Name="AutoDespawn" Guid="27057c4b-2462-5f41-94ee-dce8b1b6a473" Value="True" Type="bool" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="IslandModel" Guid="94c473e8-f379-5453-be1a-ab0081cbe62c" InheritanceParent="681a5886-5bff-418a-bf5f-ac84f290a311">
+        <Parameter Name="Class" Guid="fbdafb23-336c-5f6e-bccf-c60f1dffe697" Value="SCIEPort.Features.Scenery.ComponentIslandBirdModel" Type="string" />
+        <Parameter Name="ModelName" Guid="5c377361-5f9c-5679-ade8-1807778ffd3b" Value="Models/Starfinch" Type="string" />
+        <Parameter Name="TextureOverride" Guid="6b28d492-12e4-532c-b786-546ac95249a4" Value="Textures/SkyFauna" Type="string" />
+        <Parameter Name="BoundingSphereRadius" Guid="7d4ceb06-da6e-5030-a382-d2bb6d61d6fe" Value="1" Type="float" />
+        <Parameter Name="CastsShadow" Guid="53490d0d-faab-5b21-bc5a-f63d86c64377" Value="True" Type="bool" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="IslandAnimal" Guid="c3506dd0-4ef3-54a8-9d70-c655dfbd4df3" InheritanceParent="b05700ed-7e4e-4679-98f5-b597f421496b">
+        <Parameter Name="Class" Guid="d639a3ae-9f69-528f-b0d1-6e2609956966" Value="SCIEPort.Features.Scenery.ComponentIslandAnimal" Type="string" />
+      </MemberComponentTemplate>
+    </EntityTemplate>
+    <EntityTemplate Name="SCIEPortPrismback" Guid="b647a242-200e-51ef-a1df-71141a2d6c34" InheritanceParent="bc5be211-c1f8-4e50-9ffb-4fde625d2692">
+      <MemberComponentTemplate Name="Creature" Guid="848bdf1e-dc79-5655-9f6d-6a17168c6751">
+        <Parameter Name="DisplayName" Guid="6fbeafd5-cb20-51f3-9dd8-2f8b5f3b3711" Value="晶甲兽" Type="string" />
+        <Parameter Name="Description" Guid="d517fe6d-a17d-50c4-9b89-9d340522f7e0" Value="" Type="string" />
+        <Parameter Name="Category" Guid="584ee38c-7ce3-5435-83af-645f68483f2e" Value="LandOther" Type="Game.CreatureCategory" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="Body" Guid="7682e233-ab35-53ba-8930-50c3910d5842">
+        <Parameter Name="BoxSize" Guid="086ac346-c733-5bb5-9e2e-592ae0196cab" Value=".94,1.05,1.32" Type="Vector3" />
+        <Parameter Name="Mass" Guid="64d3a9fa-efb9-5f7e-bf5c-720592b72859" Value="65" Type="float" />
+        <Parameter Name="Density" Guid="cbdf4631-2441-5e18-910f-e846a609efd3" Value="1.13" Type="float" />
+        <Parameter Name="MaxSmoothRiseHeight" Guid="db196b21-9875-5673-b13a-44f4f688104e" Value="1.04" Type="float" />
+        <Parameter Name="WaterTurnSpeed" Guid="979f245e-7c8b-59f6-a04e-c02e355d86cd" Value="0" Type="float" />
+        <Parameter Name="WaterSwayAngle" Guid="64925e8e-fc24-5996-88ba-f412cfea8adf" Value="0" Type="float" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="Locomotion" Guid="a7e7f9be-109d-5f4f-88e9-53591205646c">
+        <Parameter Name="WalkSpeed" Guid="33089031-e42e-5a7c-9383-6e9ed34631ed" Value="1.62" Type="float" />
+        <Parameter Name="FlySpeed" Guid="2a7f3def-5ac3-576c-8fca-2c023e9e7fa0" Value="0" Type="float" />
+        <Parameter Name="SwimSpeed" Guid="fd056161-4973-538f-ab3c-e2043126d127" Value="0" Type="float" />
+        <Parameter Name="LadderSpeed" Guid="e5618e67-2eb2-54f7-a7be-0e981b29c7f7" Value="0" Type="float" />
+        <Parameter Name="JumpSpeed" Guid="734cb4c5-fd1f-5b37-86e8-e72c075354e8" Value="0" Type="float" />
+        <Parameter Name="WalkSpeedWhenTurning" Guid="284edd36-a8b6-5c01-9b9d-bbcb4430c8c2" Value="0" Type="float" />
+        <Parameter Name="TurnSpeed" Guid="f6ddff8b-2d66-5e71-a3a5-4443e50eef13" Value="4.0" Type="float" />
+        <Parameter Name="AccelerationFactor" Guid="90cd564f-e1ce-5ace-9156-9189672d1250" Value="1.22" Type="float" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="Health" Guid="fbf0a6cb-dbe3-5c9c-8501-96d5a398f316">
+        <Parameter Name="AttackResilience" Guid="ddc0a296-9f60-5b1b-a263-e97906a4b82b" Value="55" Type="float" />
+        <Parameter Name="CorpseDuration" Guid="cf1838aa-666d-5138-9bb8-71279894b89d" Value="5" Type="float" />
+        <Parameter Name="AirCapacity" Guid="49904b9f-8077-53b8-a327-93e41af9158f" Value="100" Type="float" />
+        <Parameter Name="FallResilience" Guid="a891f369-5e16-5928-a835-29bcec6ee0d1" Value="7.5" Type="float" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="Spawn" Guid="b421c189-7d08-5e13-b6a5-fc2a66aa4ba7">
+        <Parameter Name="AutoDespawn" Guid="8326a8a7-2fb5-5043-ac7c-0d0e79145d0e" Value="True" Type="bool" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="IslandModel" Guid="ee4a9acb-ffdb-5450-b5a8-97a5af1cce69" InheritanceParent="681a5886-5bff-418a-bf5f-ac84f290a311">
+        <Parameter Name="Class" Guid="17d8ce60-9637-57dd-8e33-bf3a56078da5" Value="SCIEPort.Features.Creatures.ComponentLargeWildlifeModel" Type="string" />
+        <Parameter Name="ModelName" Guid="2f296902-d096-5d52-9678-323b0172bd38" Value="Models/Prismback" Type="string" />
+        <Parameter Name="TextureOverride" Guid="3df0befa-63d5-5211-b9b1-9c3fd8aaf30a" Value="Textures/SkyFauna" Type="string" />
+        <Parameter Name="BoundingSphereRadius" Guid="53df0626-0a8b-5cf1-8d0d-912d5f9f92bc" Value="2" Type="float" />
+        <Parameter Name="CastsShadow" Guid="f50b7698-a4da-5308-bc27-a70a474103ad" Value="True" Type="bool" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="IslandAnimal" Guid="e898bb14-2c14-5c8e-bbae-01ff551a1b4c" InheritanceParent="b05700ed-7e4e-4679-98f5-b597f421496b">
+        <Parameter Name="Class" Guid="03afaffc-0f14-5231-b8e0-7d1d02df7c48" Value="SCIEPort.Features.Scenery.ComponentIslandAnimal" Type="string" />
+      </MemberComponentTemplate>
+    </EntityTemplate>
+    <EntityTemplate Name="SCIEPortThunderHawk" Guid="54b599fc-94fb-5fc7-a884-98631e24149e" InheritanceParent="bc5be211-c1f8-4e50-9ffb-4fde625d2692">
+      <MemberComponentTemplate Name="Creature" Guid="e5f35fca-97d5-550b-b91a-f9105c02dd04">
+        <Parameter Name="DisplayName" Guid="8adc5251-be3a-5699-8f93-00b6b13e3281" Value="雷羽鹰" Type="string" />
+        <Parameter Name="Description" Guid="8b146bbd-ea4a-5bb8-936c-91c4f35e2870" Value="" Type="string" />
+        <Parameter Name="Category" Guid="c6a68bc3-b5c5-5667-8fbb-cd3e32eadb71" Value="Bird" Type="Game.CreatureCategory" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="Body" Guid="0d742307-ed06-5cfe-a1e2-df3363a3f183">
+        <Parameter Name="BoxSize" Guid="717897e6-b899-5329-844f-8883c61e4131" Value=".65,.76,1.08" Type="Vector3" />
+        <Parameter Name="Mass" Guid="88e18d68-1a9a-5d0b-a58f-e875623e9d2d" Value="12" Type="float" />
+        <Parameter Name="Density" Guid="6ab89159-38ce-556b-9289-6182f97bdf81" Value=".7" Type="float" />
+        <Parameter Name="MaxSmoothRiseHeight" Guid="f8f0ed34-ceeb-5668-81e9-f05f54787322" Value="0" Type="float" />
+        <Parameter Name="WaterTurnSpeed" Guid="36eb7299-a270-55a9-98ec-2f0b230df6ca" Value="0" Type="float" />
+        <Parameter Name="WaterSwayAngle" Guid="cd0f6324-c083-55a3-a202-fc7062893aab" Value="0" Type="float" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="Locomotion" Guid="2fe84fb4-e873-5b0a-8587-9bd5b0217b83">
+        <Parameter Name="WalkSpeed" Guid="b90f0da6-c004-5eb8-af23-ab61e58b7c77" Value="0" Type="float" />
+        <Parameter Name="FlySpeed" Guid="5efcce05-048d-5691-83f6-5801e16e6818" Value="12" Type="float" />
+        <Parameter Name="SwimSpeed" Guid="bba3d1ba-fc38-5585-97e9-3b7d30969526" Value="0" Type="float" />
+        <Parameter Name="LadderSpeed" Guid="29ec8659-f714-51a8-8acf-8fd1fe0e643a" Value="0" Type="float" />
+        <Parameter Name="JumpSpeed" Guid="f409103d-6af0-558f-99e0-e5874e8a86a5" Value="0" Type="float" />
+        <Parameter Name="WalkSpeedWhenTurning" Guid="05852589-0e45-51b4-bb70-c51d85202c32" Value="0" Type="float" />
+        <Parameter Name="TurnSpeed" Guid="20afed22-60e7-5438-a55c-873880230aab" Value="4.7" Type="float" />
+        <Parameter Name="AccelerationFactor" Guid="704878c4-2fc6-5d0b-af50-7d8a3747b273" Value=".82" Type="float" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="Health" Guid="dbe1ac47-6577-5961-82d8-735824c3600a">
+        <Parameter Name="AttackResilience" Guid="960503a7-aa8b-5cea-b863-f8410f8683e1" Value="24" Type="float" />
+        <Parameter Name="CorpseDuration" Guid="42f8e972-bb06-5ca1-9834-547b8a0783eb" Value="5" Type="float" />
+        <Parameter Name="AirCapacity" Guid="ed132973-f6d0-59bf-8ef5-7b3eca80c716" Value="22" Type="float" />
+        <Parameter Name="FallResilience" Guid="9e585149-4ee2-58ef-953e-54983228a843" Value="14" Type="float" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="Spawn" Guid="585df4b3-c257-5d2e-9a6e-9958d01c7779">
+        <Parameter Name="AutoDespawn" Guid="b018c198-6917-5fdf-b4b6-e9b5b6da1bb4" Value="True" Type="bool" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="IslandModel" Guid="9ae54810-0847-5116-8228-509e14399886" InheritanceParent="681a5886-5bff-418a-bf5f-ac84f290a311">
+        <Parameter Name="Class" Guid="7f6679b9-6e94-5099-853e-95108068d4c0" Value="SCIEPort.Features.Scenery.ComponentIslandBirdModel" Type="string" />
+        <Parameter Name="ModelName" Guid="c8d85a57-2cc4-5f5c-8d7c-2f74ebab2775" Value="Models/ThunderHawk" Type="string" />
+        <Parameter Name="TextureOverride" Guid="5453ac1c-d75e-58e2-b423-c1c02bd28482" Value="Textures/SkyFauna" Type="string" />
+        <Parameter Name="BoundingSphereRadius" Guid="49ff8ec7-ad17-5d78-b537-90ca7f91e2a9" Value="2" Type="float" />
+        <Parameter Name="CastsShadow" Guid="8d8132a4-77a0-54f6-b461-ba0e28cad00e" Value="True" Type="bool" />
+      </MemberComponentTemplate>
+      <MemberComponentTemplate Name="IslandAnimal" Guid="b5ed308a-3610-5d93-99ed-b1a5793322a9" InheritanceParent="b05700ed-7e4e-4679-98f5-b597f421496b">
+        <Parameter Name="Class" Guid="e0d0e9da-d4a0-5721-9542-7e483e684357" Value="SCIEPort.Features.Scenery.ComponentIslandAnimal" Type="string" />
+      </MemberComponentTemplate>
+    </EntityTemplate>
+  </Folder>
+  <Folder Name="BlockBehaviors" Guid="00c97f0f-731e-481c-9909-eae9cc5ee940">
+    <SubsystemTemplate Name="SCIEPortIslandPlants" Guid="604e38db-1097-4aca-8edf-7e7d6b61118d" InheritanceParent="fefb9590-4972-4893-b02a-76063611b745">
+      <Parameter Name="Class" Guid="46d92ff1-73cb-406a-8a77-f978eb6ac950" Type="string" Value="SCIEPort.Features.Scenery.SubsystemIslandPlants" />
+    </SubsystemTemplate>
+  </Folder>
+  <ProjectTemplate Name="Project" Guid="85023bf8-1c90-4dd1-9442-e6c13691d078">
+    <MemberSubsystemTemplate Name="SCIEPortIslandPlants" Guid="04ba8b81-15dc-412a-88fd-b681c1fa0e86" InheritanceParent="604e38db-1097-4aca-8edf-7e7d6b61118d" />
+  </ProjectTemplate>
+</SCIEPortSkyIsland>

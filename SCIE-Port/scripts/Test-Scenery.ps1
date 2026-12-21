@@ -42,6 +42,26 @@ Write-Host "Scenery resource guard: 6 rows / 10 atlas tiles / 512x512 PNG."
 $assembly=[IO.Path]::GetFullPath($AssemblyPath)
 foreach($file in @('Engine.dll','EntitySystem.dll','Survivalcraft.exe')){[void][Reflection.Assembly]::LoadFrom((Join-Path $GameDir $file))}
 $mod=[Reflection.Assembly]::LoadFrom($assembly)
+$assets=Join-Path $root 'src/SCIEPort/Assets'
+$sky=@(Import-Csv (Join-Path $assets 'Blocks/SkyIsland.csv') -Delimiter ';' -Encoding UTF8)
+if ($sky.Count -ne 6) { throw 'Expected exactly three sky materials and three plants.' }
+for ($i=0; $i -lt 6; $i++) {
+    $row=$sky[$i]
+    $type=$mod.GetType("SCIEPort.Features.Scenery.$($row.'Class Name')",$true)
+    if ($type.GetField('Index').GetRawConstantValue() -ne (835+$i) -or
+        $row.DefaultCategory -ne 'SCIEPort.Nature' -or $row.DefaultCreativeData -ne '0' -or
+        $type.IsSubclassOf([Game.CrossBlock]) -ne ($i -ge 3) -or
+        [bool]::Parse($row.IsCollidable) -ne ($i -lt 3)) { throw "Sky block mismatch $i" }
+}
+foreach ($name in 'ThunderHawk','Starfinch','Prismback') {
+    $stream=[IO.File]::OpenRead((Join-Path $assets "Models/$name.dae"))
+    try { $model=[Engine.Media.ModelData]::Load($stream) } finally { $stream.Dispose() }
+    $bones=if ($name -eq 'Prismback') { @('Body','Head','Tail','LegL1','LegL2','LegR1','LegR2') }
+           else { @('Body','WingL','TipL','WingR','TipR') }
+    if ($model.Meshes.Count -ne $bones.Count -or $model.Bones.Count -ne $bones.Count) { throw "Model count $name" }
+    foreach ($bone in $bones) { if ($bone -notin $model.Bones.Name) { throw "$name missing $bone" } }
+}
+Write-Host "Island: six registered blocks, three native creature models."
 $compiler=New-Object Microsoft.CSharp.CSharpCodeProvider
 $options=New-Object System.CodeDom.Compiler.CompilerParameters
 $options.GenerateInMemory=$true

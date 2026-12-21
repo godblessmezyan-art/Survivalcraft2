@@ -1,5 +1,9 @@
 # 兼容性矩阵
 
+## 荒野探险家 1.26.0 · 浮空主岛
+
+Windows Net_x25.01.17 已确认地形分块、原生模型导入和雪橇无雪落点检查。新增 835–840，保持 Builder Assistant 和天工绘卷材料表不变。Android 7723 与真实多人联机待验证。[兼容性](../SCIE-Port/docs/COMPATIBILITY.md) · [测试记录](../SCIE-Port/docs/TEST-RESULTS.md)
+
 ## 2026-12-21 · 荒野探险家 1.25.1 · 杜阿特照明与回传
 
 Windows Net_x25.01.17 已确认原生光照传播、触控模拟、单机与主机手动返回、普通客户端回传状态。沿用 221 号包、方块编号与原存档格式。Android 7723 和真实联机待验证。[兼容性](../SCIE-Port/docs/COMPATIBILITY.md) · [验证记录](../SCIE-Port/docs/TEST-RESULTS.md)

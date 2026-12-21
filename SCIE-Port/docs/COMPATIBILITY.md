@@ -1,5 +1,9 @@
 # SCIE-Port 兼容性记录
 
+## 1.26.0 · 浮空主岛
+
+Windows Net_x25.01.17，程序集 2.4.0.0、API 1.42、net472，Survivalcraft.exe SHA-256 同 1.25.1。已确认原生 260 个方块常量，最大 263。扩展检查至 820–840，新 ID 835–840 各自唯一，外部模组占用同号仍有冲突风险。沿用地形 Pass4、原生 SpawnCreature、FlyOrder、AttackBody 和圣诞访问协议。新增 SkyIsland.csv、SkyIsland.xdb、三份模型和两张纹理，Project 增加 SCIEPortIslandPlants。旧岛仍按原有 3 号站点读取，新岛使用 MiracleSites 键首项 103。联机各端必须统一安装。Android 7723、真实旧世界与多人联机待验证。[专项](SKY-ISLAND-1.26.0.md)
+
 ## 1.25.1 · 杜阿特照明、地形与战后返回
 
 Windows Net_x25.01.17，程序集 2.4.0.0，API 1.42，net472。Survivalcraft.exe SHA-256 为 `3D14B8D698546F13E66FBF49DBCFAC45A2CDDFC97709D738050DF2E1CC74A7AD`。已确认目标的 TerrainUpdater 原生光照、CanvasWidget 父子关系、ClickableWidget 触控模拟和返回流程。沿用 221 号包与原字段布局、锚点、存档键、生成钩子和 827–834。仅场景 834 的 CSV 默认发光上限从 13 提到 15，829、834 按 DATA 调整发光。建议联机各端一起更新。Android 7723、真实联机与旧世界实机待验证。[杜阿特](DUAT-1.24.1.md) · [验证记录](TEST-RESULTS.md)

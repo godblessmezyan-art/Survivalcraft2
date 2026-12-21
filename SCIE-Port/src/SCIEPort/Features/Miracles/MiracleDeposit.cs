@@ -160,6 +160,6 @@ namespace SCIEPort.Features.Miracles
                 id == GrassBlock.Index || id == SandBlock.Index || id == GravelBlock.Index || id == ClayBlock.Index ||
                 id == IceBlock.Index || id == SnowBlock.Index || id == PlanksBlock.Index ||
                 BlocksManager.Blocks[id] is GeologyCube || id == SceneryHullBlock.Index ||
-                id == SceneryCloudstoneBlock.Index;
+                id == SceneryCloudstoneBlock.Index || id == WindRockBlock.Index || id == SkyOreBlock.Index;
     }
 }

@@ -5,6 +5,7 @@ using Engine;
 using Game;
 using Game.NetWork;
 using GameEntitySystem;
+using SCIEPort.Features.Scenery;
 using TemplatesDatabase;
 
 namespace SCIEPort.Features.Santa
@@ -149,32 +150,53 @@ namespace SCIEPort.Features.Santa
             ComponentPlayer player = players.ComponentPlayers[random.Next(players.ComponentPlayers.Count)];
             if (player.ComponentHealth.Health <= 0f || player.ComponentBody.ImmersionFactor > .5f) return;
             Vector3 center = player.ComponentBody.Position;
+            if (IslandHabitat.Near(terrain, center, out ScenerySite island))
+            {
+                int x = island.X + SceneryRules.RunwayX;
+                for (int offset = 0; offset <= 12; offset += 6)
+                {
+                    int z = island.Z + offset - 6;
+                    if ((new Vector2(x+.5f,z+.5f) - center.XZ).LengthSquared() >= 36 &&
+                        TryVisitAt(x,z,island.DisplayY - 2)) return;
+                }
+            }
             for (int i = 0; i < 12; i++)
             {
                 float angle = (float)(random.NextDouble() * 2d * Math.PI);
                 float radius = random.Next(16, 38);
                 int x = Terrain.ToCell(center.X + radius * MathUtils.Cos(angle));
                 int z = Terrain.ToCell(center.Z + radius * MathUtils.Sin(angle));
-                if (TryNaturalVisit(x, z)) return;
+                if (TryVisitAt(x, z, 0)) return;
             }
         }
 
-        private bool TryNaturalVisit(int x, int z)
+        private bool TryVisitAt(int x, int z, int islandDeck)
         {
-            if (Cargo != null || !Loaded(x, z)) return false;
-            Terrain map = terrain.Terrain;
-            int top = map.GetTopHeight(x, z);
-            if (top <= 4 || top >= 239 || map.GetCellContents(x, top, z) != SnowBlock.Index ||
-                seasons.Season != Season.Winter && map.GetTemperature(x, z) > 4) return false;
-            var upper = new Vector3(x + .5f, top + 1.05f, z + .5f);
-            var hit = terrain.Raycast(upper, upper - Vector3.UnitY * 2f, false, true, (v, _) => IsSolid(v));
-            if (!hit.HasValue) return false;
-            Vector3 landing = hit.Value.HitPoint(.045f);
-            if (!LandingClear(landing, true)) return false;
+            if (!TryVisitLanding(x,z,islandDeck,out Vector3 landing)) return false;
             Vector3 forward = random.Next(2) == 0 ? Vector3.UnitZ : -Vector3.UnitZ;
             if (!FlightClear(landing, forward)) return false;
             StartVisit(landing, forward, true);
             return true;
+        }
+
+        private bool TryVisitLanding(int x, int z, int islandDeck, out Vector3 landing)
+        {
+            landing = default;
+            if (Cargo != null || !Loaded(x, z)) return false;
+            Terrain map = terrain.Terrain;
+            int top = map.GetTopHeight(x, z);
+            if (top <= 4 || top >= 239) return false;
+            if (islandDeck != 0)
+            {
+                if (top != islandDeck || map.GetCellContents(x,top,z) != CloudTurfBlock.Index) return false;
+            }
+            else if (map.GetCellContents(x,top,z) != SnowBlock.Index ||
+                seasons.Season != Season.Winter && map.GetTemperature(x,z) > 4) return false;
+            var upper = new Vector3(x + .5f, top + 1.05f, z + .5f);
+            var hit = terrain.Raycast(upper, upper - Vector3.UnitY * 2f, false, true, (v, _) => IsSolid(v));
+            if (!hit.HasValue) return false;
+            landing = hit.Value.HitPoint(.045f);
+            return LandingClear(landing, true);
         }
 
         private bool TryLanding(Point3 ground, out Vector3 landing)

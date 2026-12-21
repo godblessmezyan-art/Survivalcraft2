@@ -81,6 +81,7 @@ namespace SCIEPort.Features.Scenery
         public int Dirt;
         public int Grass;
         public int Display;
+        public int Turf, Strata, Ore, Bell, Fern, Mushroom;
     }
 
     /// <summary>
@@ -88,7 +89,7 @@ namespace SCIEPort.Features.Scenery
     /// The same world seed, cell and terrain height always produce the same site
     /// and the same cells, independent of chunk generation order.
     /// </summary>
-    public static class SceneryRules
+    public static partial class SceneryRules
     {
         public const int CellSize = 112;
         public const int CellInset = 24;
@@ -203,7 +204,9 @@ namespace SCIEPort.Features.Scenery
             {
                 return TryCreateAirship(random, anchorX, anchorZ, terrain, out site);
             }
-            return TryCreateSkyIsland(random, anchorX, anchorZ, terrain, out site);
+            if (!TryCreateSkyIsland(random, anchorX, anchorZ, terrain, out site)) return false;
+            ExpandIsland(ref site, terrain);
+            return true;
         }
 
         /// <summary>Writes every cell of a site through the sink. Returns the number of emitted cells.</summary>
@@ -228,6 +231,8 @@ namespace SCIEPort.Features.Scenery
                 x0 = Math.Max(x0, left); x1 = Math.Min(x1, left + 15);
                 z0 = Math.Max(z0, front); z1 = Math.Min(z1, front + 15);
             }
+            if (site.Kind == SceneryKind.SkyIsland && site.Variant == 1)
+                return PaintIsland(site, sink, blocks, x0, x1, z0, z1);
             int emitted = 0;
             for (int ly = 0; ly <= site.Height; ly++)
             {

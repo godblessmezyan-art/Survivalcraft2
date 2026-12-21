@@ -41,6 +41,7 @@ namespace SCIEPort.Features.Scenery
             lock (incoming)
                 while (limit-- > 0 && incoming.Count > 0) Merge(incoming.Dequeue());
         }
+        private readonly IslandHabitat habitat = new IslandHabitat();
         private SubsystemTerrain m_terrain;
         private SubsystemBlockEntities m_entities;
         private SubsystemTime m_time;
@@ -102,6 +103,8 @@ namespace SCIEPort.Features.Scenery
             if (CommonLib.WorkType == WorkType.Client) return;
             Drain(32);
             double now = m_time.GameTime;
+            try { habitat.Update(m_terrain, now); }
+            catch (System.Exception error) { Log.Error("[SCIEPort] Island wildlife: " + error); }
             int count = System.Math.Min(32, rotation.Count);
             while (count-- > 0)
             {

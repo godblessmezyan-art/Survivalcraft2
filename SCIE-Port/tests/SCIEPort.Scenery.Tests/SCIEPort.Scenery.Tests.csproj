@@ -8,5 +8,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\..\src\SCIEPort\Features\Scenery\SceneryRules.cs" Link="SceneryRules.cs" />
+    <Compile Include="../../src/SCIEPort/Features/Scenery/IslandRules.cs" Link="IslandRules.cs" />
   </ItemGroup>
 </Project>

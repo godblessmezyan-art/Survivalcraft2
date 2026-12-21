@@ -68,6 +68,7 @@ public static class WildlifeNativeProbe
         CheckArthropods(gd, mod);
         CheckWorldModelCapacity(mod, guardModel, scorpionModel, patrolModel, archerModel);
         CheckLargeWildlife(gd, mod);
+        CheckSkyHawk(gd,mod);
         CheckRoyalGuard(gd, mod);
         var flags=BindingFlags.Static|BindingFlags.NonPublic;
         var runtime=mod.GetType("SCIEPort.Features.Creatures.CreatureWorldSpawn",true);
@@ -627,6 +628,111 @@ public static class WildlifeNativeProbe
             typeof(Entity).GetField("m_components", members).SetValue(entity, new List<Component>(components));
             foreach (Component component in components) component.m_entity = entity;
         };
+    }
+
+    sealed class SkyRecorder : ModLoader
+    {
+        internal int Hits;
+        internal ComponentBody Victim;
+        public override bool AttackBody(ComponentBody target, ComponentCreature attacker, Vector3 point,
+            Vector3 direction, ref float power, bool melee)
+        {
+            Check(melee && power == 5f, "hawk contact uses native melee power");
+            Hits++;
+            Victim = target;
+            power = 0;
+            return true;
+        }
+    }
+
+    static void CheckSkyHawk(GameDatabase gd, Assembly mod)
+    {
+        const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Public;
+        var values = new ValuesDictionary();
+        values.PopulateFromDatabaseObject(gd.Database.FindDatabaseObject("SCIEPortThunderHawk",gd.EntityTemplateType,true));
+        var oldMode = Game.NetWork.CommonLib.WorkType;
+        var oldHooks = ModsManager.ModHooks;
+        var oldAir = BlocksManager.Blocks[0];
+        var oldRock = BlocksManager.Blocks[3];
+        var oldTerritories = SubsystemBedrockBlockBehavior.Territories;
+        try
+        {
+            ModsManager.ModHooks = new Dictionary<string,ModsManager.ModHook>();
+            SubsystemBedrockBlockBehavior.Territories = new Dictionary<Guid,Territoriy>();
+            BlocksManager.Blocks[0] = new AirBlock { BlockIndex=0, IsCollidable=false };
+            BlocksManager.Blocks[3] = new GraniteBlock { BlockIndex=3, IsCollidable=true };
+            var recorder = new SkyRecorder();
+            ModsManager.RegisterHook("AttackBody",recorder);
+            foreach (var role in new[] {Game.NetWork.WorkType.Local,Game.NetWork.WorkType.Server})
+            using (var cells = new Terrain())
+            {
+                Game.NetWork.CommonLib.WorkType = role;
+                int initialHits = recorder.Hits;
+                cells.AllocateChunk(0,0).State = TerrainChunkState.Valid;
+                var terrain = (SubsystemTerrain)FormatterServices.GetUninitializedObject(typeof(SubsystemTerrain));
+                typeof(SubsystemTerrain).GetProperty("Terrain").SetValue(terrain,cells,null);
+                var world = (WorldSettings)FormatterServices.GetUninitializedObject(typeof(WorldSettings));
+                world.GameMode = GameMode.Challenging;
+                var info = new SubsystemGameInfo { WorldSettings=world };
+                typeof(SubsystemTerrain).GetProperty("SubsystemGameInfo").SetValue(terrain,info,null);
+                var project = new Project();
+                var players = new SubsystemPlayers();
+                var time = new SubsystemTime();
+                var bodies = new SubsystemBodies();
+                foreach (var sys in new Subsystem[]{terrain,time,players,info,bodies})
+                {
+                    typeof(Subsystem).GetField("m_project",flags).SetValue(sys,project);
+                    project.m_subsystems.Add(sys);
+                }
+                var bind = EntityBinder(project);
+                var brain = (Component)Activator.CreateInstance(mod.GetType(values.GetValue<ValuesDictionary>("IslandAnimal").GetValue<string>("Class"),true));
+                var bird = new ComponentCreature { ComponentHealth = new ComponentHealth{Health=1},
+                    ComponentBody = new ComponentBody { Position=new Vector3(8,191,8), Rotation=Quaternion.Identity, BoxSize=new Vector3(.65f,.76f,1.08f) }};
+                var motion = new ComponentLocomotion();
+                bind(21,new Component[]{ bird,bird.ComponentHealth,bird.ComponentBody,motion,brain });
+                typeof(Entity).GetField("m_valuesDictionary",flags).SetValue(bird.Entity,values);
+                var visitor = new ComponentPlayer { ComponentHealth = new ComponentHealth{Health=1},
+                    ComponentBody = new ComponentBody { Position=new Vector3(8,181,8), BoxSize=new Vector3(.6f,1.8f,.6f) }};
+                bind(22,new Component[]{ visitor,visitor.ComponentHealth,visitor.ComponentBody });
+                visitor.ComponentBody.m_subsystemBodies = bodies;
+                players.m_componentPlayers.Add(visitor);
+                brain.Load(values.GetValue<ValuesDictionary>("IslandAnimal"),null);
+                Action<double> tick = now => { time.m_gameTime=now; ((IUpdateable)brain).Update(.1f); };
+                Game.NetWork.CommonLib.WorkType = Game.NetWork.WorkType.Client;
+                tick(0);
+                Check(!motion.FlyOrder.HasValue,"client cannot drive island flight");
+                Game.NetWork.CommonLib.WorkType = role;
+                tick(1);
+                tick(6.1);
+                Check(motion.FlyOrder.Value.Y>0 && recorder.Hits==initialHits,"hawk telegraphs dive");
+                tick(7.5);
+                Check(motion.FlyOrder.Value.Y<-.9f,"hawk dives after warning");
+                cells.SetCellValueFast(8,185,8,3);
+                tick(7.6);
+                Check(motion.FlyOrder.Value.Y>0 && recorder.Hits==initialHits,"solid cover cancels dive");
+                cells.SetCellValueFast(8,185,8,0);
+                tick(15);
+                tick(16.4);
+                bird.ComponentBody.Position=new Vector3(8,182.5f,8);
+                tick(16.5);
+                tick(16.6);
+                Check(recorder.Hits==initialHits+1 && recorder.Victim==visitor.ComponentBody &&
+                    motion.FlyOrder.Value.Y>0,"one contact per dive before climbing");
+                bird.ComponentBody.Position=new Vector3(8,191,8);
+                tick(25);
+                visitor.ComponentBody.Position=new Vector3(8,100,8);
+                tick(26.5);
+                Check(motion.FlyOrder.Value.Y>0 && recorder.Hits==initialHits+1,"lost altitude cancels chase");
+            }
+        }
+        finally
+        {
+            Game.NetWork.CommonLib.WorkType = oldMode;
+            ModsManager.ModHooks = oldHooks;
+            BlocksManager.Blocks[0] = oldAir;
+            BlocksManager.Blocks[3] = oldRock;
+            SubsystemBedrockBlockBehavior.Territories = oldTerritories;
+        }
     }
 
     static void CheckYeti(GameDatabase gd, SubsystemCreatureSpawn spawn, Assembly mod)

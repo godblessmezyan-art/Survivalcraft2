@@ -53,9 +53,12 @@ namespace SCIEPort.Features.Scenery
 
     public abstract class SceneryCubeBlock : Block
     {
+        protected virtual Texture2D Texture => SceneryTextures.Atlas;
+        protected virtual void LoadTexture() => SceneryTextures.Initialize();
+
         public override void Initialize()
         {
-            SceneryTextures.Initialize();
+            LoadTexture();
             base.Initialize();
         }
 
@@ -72,7 +75,7 @@ namespace SCIEPort.Features.Scenery
             int y,
             int z)
         {
-            TerrainGeometrySubset opaque = geometry.GetGeometry(SceneryTextures.Atlas).SubsetOpaque;
+            var opaque = geometry.GetGeometry(Texture).SubsetOpaque;
             generator.GenerateCubeVertices(
                 this,
                 value,
@@ -99,7 +102,7 @@ namespace SCIEPort.Features.Scenery
                 color,
                 color,
                 environmentData,
-                SceneryTextures.Atlas);
+                Texture);
         }
 
         public override BlockDebrisParticleSystem CreateDebrisParticleSystem(

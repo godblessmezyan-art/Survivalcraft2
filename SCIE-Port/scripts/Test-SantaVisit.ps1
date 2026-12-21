@@ -32,6 +32,17 @@ function Get-EffectiveTemplate($name, $recordType) {
     $values.PopulateFromDatabaseObject($database.FindDatabaseObject($name, $recordType, $true))
     return ,$values
 }
+foreach ($animal in 'ThunderHawk','Starfinch','Prismback') {
+    $template = Get-EffectiveTemplate "SCIEPort$animal" $gameDatabase.EntityTemplateType
+    $brain = $template['IslandAnimal']['Class']
+    if ($brain -ne 'SCIEPort.Features.Scenery.ComponentIslandAnimal' -or
+        !$mod.GetType($brain,$true) -or !$mod.GetType($template['IslandModel']['Class'],$true) -or
+        $template['IslandModel']['ModelName'] -ne "Models/$animal" -or
+        $template['IslandModel']['TextureOverride'] -ne 'Textures/SkyFauna' -or
+        ($template['Locomotion']['FlySpeed'] -gt 0) -ne ($animal -ne 'Prismback')) {
+        throw "Invalid sky animal template $animal"
+    }
+}
 $guest = Get-EffectiveTemplate 'SCIEPortWinterSanta' $gameDatabase.EntityTemplateType
 $cart = Get-EffectiveTemplate 'SCIEPortWinterSleigh' $gameDatabase.EntityTemplateType
 if ($guest['HumanModel']['Class'] -ne 'SCIEPort.Features.Santa.ComponentSantaModel' -or
@@ -167,6 +178,25 @@ try {
             $map.SetCellValueFast($x, 62, $z, [Game.GraniteBlock]::Index)
         }
     }
+    $turf = [Activator]::CreateInstance($mod.GetType('SCIEPort.Features.Scenery.CloudTurfBlock',$true))
+    $turf.BlockIndex = 835
+    $turf.IsCollidable = $true
+    [Game.BlocksManager]::Blocks[835] = $turf
+    for ($x = 5; $x -le 11; $x++) {
+        for ($z = 6; $z -le 10; $z++) {
+            $map.SetCellValueFast($x, 181, $z, 835)
+            $map.SetTopHeight($x,$z,181)
+        }
+    }
+    $natural = $visit.GetType().GetMethod('TryVisitLanding', $member)
+    [object[]]$route = @(8,8,181,[Engine.Vector3]::Zero)
+    if (!$natural.Invoke($visit, $route) -or !$checkFlight.Invoke($visit, @($route[3], [Engine.Vector3]::UnitZ))) {
+        throw 'A snow-free island must admit the sleigh flight and guest.'
+    }
+    $map.SetCellValueFast(5,181,6,0)
+    if ($natural.Invoke($visit,$route)) { throw 'Missing landing support was ignored.' }
+    if ($natural.Invoke($visit,@(8,8,0,[Engine.Vector3]::Zero))) { throw 'Ordinary snow rule bypassed.' }
+    Write-Host 'Sky templates and snow-free island flight, guest floor, snow fallback checked.'
     [object[]]$landingArgs = @([Engine.Point3]::new(8, 62, 8), [Engine.Vector3]::Zero)
     if (!$tryLanding.Invoke($visit, $landingArgs) -or [Math]::Abs($landingArgs[1].Y - 63.045) -gt .001 -or
         !$checkFlight.Invoke($visit, @($landingArgs[1], [Engine.Vector3]::UnitZ))) {

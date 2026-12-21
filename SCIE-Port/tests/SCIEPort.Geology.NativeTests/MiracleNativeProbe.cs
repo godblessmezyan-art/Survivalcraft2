@@ -317,8 +317,28 @@ public static class MiracleNativeProbe
             var world = fixture(TerrainGenerationMode.Continent, seed);
             TerrainChunk chunk = Chunk(world.Terrain, Origin(group));
             native.GenerateChunkContentsPass4(chunk);
-            stamp.Invoke(null, new object[] { chunk, native, seed, null, Ledger(world, new ValuesDictionary()) });
+            Subsystem ledger = Ledger(world,new ValuesDictionary());
+            stamp.Invoke(null, new object[] { chunk, native, seed, null, ledger });
             Verify(chunk, 1, false, kind);
+            if (kind != "SkyIsland") continue;
+            var state = new ValuesDictionary();
+            ledger.Save(state);
+            Check(chunk.Cells.Any(v => Terrain.ExtractContents(v) == 835),"fresh island uses new turf");
+            foreach (bool restore in new[]{false,true})
+            {
+                var next = fixture(TerrainGenerationMode.Continent,seed);
+                next.TerrainSerializer.m_storage.Save(chunk.Coords + new Point2(1,0), new byte[0],0);
+                var slice = Chunk(next.Terrain,chunk.Origin);
+                native.GenerateChunkContentsPass4(slice);
+                stamp.Invoke(null,new object[]{slice,native,seed,null,Ledger(next,restore ? state : new ValuesDictionary())});
+                if (restore) Check(slice.Cells.SequenceEqual(chunk.Cells),"new island resumes exactly after another chunk saved");
+                else
+                {
+                    Check(!slice.Cells.Any(v => Terrain.ExtractContents(v) >= 835 && Terrain.ExtractContents(v) <= 840),
+                        "legacy slice cannot acquire expanded terrain");
+                    Check(slice.Cells.Any(v => Terrain.ExtractContents(v)==880),"legacy slice still loads its cloudstone");
+                }
+            }
         }
     }
 

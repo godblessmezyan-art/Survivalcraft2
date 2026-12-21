@@ -28,6 +28,7 @@ namespace SCIEPort.Scenery.Tests
                 TestDensity();
                 TestSkyLandmarksAreRare();
                 TestSkyLandmarksCarryAPrize();
+                TestIslandRoutes();
                 Console.WriteLine("Scenery rule tests passed: " + s_assertions);
                 return 0;
             }
@@ -36,6 +37,42 @@ namespace SCIEPort.Scenery.Tests
                 Console.Error.WriteLine(exception);
                 return 1;
             }
+        }
+
+        private static void TestIslandRoutes()
+        {
+            int samples = 0;
+            for (int region=-160; region<=160 && samples<48; region++)
+            {
+                if (!SceneryRules.TryCreateSkySite(Seed,region,1,64,LandHeight,out var site)
+                    || site.Kind != SceneryKind.SkyIsland) continue;
+                samples++;
+                Assert(site.Width >= 49 && site.Width <= 77, "Expanded main island size");
+                Assert(SceneryRules.LegacyIsland(Seed,site,(int)LandHeight(site.X,site.Z),out var old)
+                    && old.Width <= 21 && old.Seed == site.Seed, "Keep legacy prize and footprint");
+                var sink = new RecordingSink();
+                int n = SceneryRules.Paint(site,sink,BlockSet());
+                Assert(n == sink.Cells.Count, "No duplicate writes");
+                int At(int x,int y,int z) => sink.Cells.TryGetValue(RecordingSink.Key(site.X+x,site.DisplayY-2+y,site.Z+z),out int v) ? v : 0;
+                for (int id=835; id<=840; id++) Assert(sink.Cells.ContainsValue(id), "All six resources present");
+                for (int x=8;x<=14;x++)
+                for (int z=-8;z<=8;z++)
+                    Assert(At(x,0,z)==835 && At(x,1,z)==0 && At(x,2,z)==0, "Clear Santa meadow");
+                for (int z=0;z<=13;z++)
+                {
+                    int y = Math.Max(-9,z-13);
+                    Assert(At(0,y,z)!=0 && At(0,y+1,z)==0 && At(0,y+2,z)==0, "Walkable grotto ramp");
+                }
+                foreach (var cell in sink.Coordinates)
+                {
+                    int x=cell.Item1-site.X, y=cell.Item2-site.DisplayY+2, z=cell.Item3-site.Z;
+                    int id=At(x,y,z);
+                    if (id == 838 || id == 839) Assert(At(x,y-1,z)==835,"Meadow support");
+                    if (id == 840) Assert(At(x,y-1,z)==836 || At(x,y-1,z)==837,"Grotto support");
+                    if (id == 906) Assert(At(x,y-1,z)==904,"Altar support");
+                }
+            }
+            Assert(samples == 48, "Island coverage");
         }
 
         private static void TestDeterministicSites()
@@ -356,7 +393,7 @@ namespace SCIEPort.Scenery.Tests
                 Leaves = 5,
                 Dirt = 6,
                 Grass = 7,
-                Display = 906
+                Turf = 835, Strata = 836, Ore = 837, Bell = 838, Fern = 839, Mushroom = 840, Display = 906
             };
         }
 

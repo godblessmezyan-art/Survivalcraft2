@@ -124,6 +124,7 @@ namespace SCIEPort.Features.Plants
             {
                 pyramid.Finish(chunk, pyramidPlacement);
                 geologyDeposit?.Reject(miracles);
+                GenerateScenery(chunk, true);
                 ApplyDuatOverride(chunk);
                 return;
             }
@@ -142,6 +143,7 @@ namespace SCIEPort.Features.Plants
                 if (tidePalace?.Generate(chunk, original, gameInfo.WorldSeed, gameInfo.WorldSettings.TerrainGenerationMode) == true)
                 {
                     geologyDeposit?.Reject(miracles);
+                    GenerateScenery(chunk, true);
                     ApplyDuatOverride(chunk);
                     return;
                 }
@@ -178,15 +180,20 @@ namespace SCIEPort.Features.Plants
                 Log.Error("[SCIEPort] Natural landmark generation failed: " + error);
             }
 
+            GenerateScenery(chunk, false);
+            ApplyDuatOverride(chunk);
+        }
+
+        private void GenerateScenery(TerrainChunk chunk, bool islandOnly)
+        {
             try
             {
-                SceneryGenerator.GenerateWithMiracles(chunk, original, gameInfo.WorldSeed, scenery, miracles);
+                SceneryGenerator.GenerateSlice(chunk, original, gameInfo.WorldSeed, scenery, miracles, islandOnly);
             }
             catch (Exception error)
             {
                 Log.Error("[SCIEPort] Fantasy scenery generation failed: " + error);
             }
-            ApplyDuatOverride(chunk);
         }
 
         private void ApplyDuatOverride(TerrainChunk chunk)

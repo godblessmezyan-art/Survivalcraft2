@@ -86,6 +86,11 @@ namespace SCIEPort.Features.Miracles
             }
         }
 
+        internal bool Contains(Point3 key)
+        {
+            lock (gate) return admitted.ContainsKey(key);
+        }
+
         internal void UpdateDeposit(Point3 key, MiracleDeposit group)
         {
             lock (gate) admitted[key] = group;

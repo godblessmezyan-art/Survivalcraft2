@@ -1,5 +1,13 @@
 # 测试结果
 
+## 1.26.0 · 浮空主岛
+
+- 从本地 main 的 57a023c 开发，已包含 origin/main 的 af6fb86。相邻 Surviveft2 不是 Git 工作副本。Windows Net_x25.01.17 游戏目录 D:/Games/SCNET-x25.01.17。用户目录 .dotnet 的 SDK 9.0.300、DOTNET_ROLL_FORWARD=Major、NuGet 1.0.3 的 net472 FrameworkPathOverride，SCNET_GAME_DIR 指向游戏目录。根和 SCIE-Port 各自的 scripts/Test-Environment.ps1 -GameDir 指定上述目录均通过。
+- 在 SCIE-Port 下运行 dotnet run --project tests/SCIEPort.Scenery.Tests -c Release，3,140,810 项通过。48 座不同主岛逐个核对坡道、植物支撑、雪橇净空、旧岛尺寸与神器种子。发现入口中线可能长菇，已保留通道并回归。
+- 执行 dotnet build src/SCIEPort/SCIEPort.csproj -c Release -o "$out/probe"，0 警告、0 错误。$out 为 artifacts/sky-1.26.0 的绝对路径。用 powershell.exe -NoProfile -ExecutionPolicy Bypass -File 运行脚本，-GameDir 指定游戏目录，-AssemblyPath 指定 "$out/probe/SCIEPort.dll"。Test-Scenery.ps1 118,829 项通过，含区块边界、同种子分块顺序、现有固体保护、加载时取消、11,264 格上限、注入第 256 格后异常并逐格恢复光照与内容、客户端与虚无世界隔离。Test-TidePalace.ps1 -MiracleOnly 的 293 项通过，覆盖已保存区块沿用旧岛和持久化新岛逐格恢复。
+- Test-Wildlife.ps1 的 276 项通过。Local、Server 在内存场景中实际调用雷羽鹰 Update，遮挡取消、失高脱战、预警后俯冲、原生 AttackBody 一次及拉升通过，记录钩子在实际扣血前拦截。Client 不发出飞行指令。Test-SantaVisit.ps1 合并目标数据库并检查三种实体，实际测试云绒草地 7×5 支撑、无雪降落、航线、缺角拒降、地面雪地规则及原雪橇座位/礼物回归。
+- 未启动玩家世界。完整自然刷新周期、飞行手感、渲染效果、真实联机、Android 7723 设备性能与旧世界迁移待验证。
+
 ## 2026-12-21 · 1.25.1 杜阿特照明、地形与战后返回
 
 - 继承本地 main 的 1.25.0 `f5e6198`，远端 main `af6fb86` 已包含在当前历史。相邻 Surviveft2 目录没有 Git 工作副本。目标 Windows Net_x25.01.17、SDK 9.0.300，设置用户级 DOTNET_ROOT、DOTNET_ROLL_FORWARD=Major、NuGet 1.0.3 的 net472 FrameworkPathOverride。运行根目录和 SCIE-Port 各自的 `scripts/Test-Environment.ps1 -GameDir D:/Games/SCNET-x25.01.17`，环境、哈希、ABI 通过。输出目录为 SCIE-Port/artifacts/duat-1.25.1 的绝对路径。

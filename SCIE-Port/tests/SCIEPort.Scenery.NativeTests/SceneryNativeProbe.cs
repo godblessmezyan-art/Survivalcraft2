@@ -31,6 +31,8 @@ public static class SceneryNativeProbe
         {
             RegisterBlocks(mod);
             Geometry();
+            IslandSafety(mod);
+            TestStaging(mod);
             var settings = (WorldSettings)FormatterServices.GetUninitializedObject(typeof(WorldSettings));
             settings.TimeOfYear = .35f;
             settings.AreSeasonsChanging = true;
@@ -67,6 +69,73 @@ public static class SceneryNativeProbe
             block.BlockIndex = id;
             BlocksManager.Blocks[id] = block;
             Check(BlocksManager.Blocks[id] is SceneryCubeBlock, "registered scenery cube " + id);
+        }
+    }
+
+    static void TestStaging(Assembly mod)
+    {
+        Type sink = mod.GetType("SCIEPort.Features.Scenery.SceneryGenerator",true).GetNestedType("ChunkScenerySink",BindingFlags.NonPublic);
+        using (var map = new Terrain())
+        {
+            var chunk = map.AllocateChunk(0,0);
+            object staged = Activator.CreateInstance(sink,new object[]{chunk,true});
+            var plan = (Dictionary<Point3,int>)sink.GetProperty("Plan",F).GetValue(staged,null);
+            MethodInfo commit = sink.GetMethod("Commit",F);
+            for (int i=0;i<16*16*44;i++)
+            {
+                var cell = new Point3(i%16,155+i/256,(i/16)%16);
+                chunk.SetCellValueFast(cell.X,cell.Y,cell.Z,Terrain.MakeBlockValue(0,7,0));
+                plan[cell] = 835;
+            }
+            int[] backup = (int[])chunk.Cells.Clone();
+            chunk.IsLoaded = true;
+            commit.Invoke(staged,new object[]{null});
+            chunk.IsLoaded = false;
+            Check(System.Linq.Enumerable.SequenceEqual(backup,chunk.Cells),"cancel before writing");
+            Action<int> stop = n => { if (n==256) throw new OperationCanceledException(); };
+            bool aborted = false;
+            try { commit.Invoke(staged,new object[]{stop}); }
+            catch (TargetInvocationException error) { aborted = error.InnerException is OperationCanceledException; }
+            Check(aborted && System.Linq.Enumerable.SequenceEqual(backup,chunk.Cells),"abort restores first 256 cells including light");
+            plan[new Point3(0,200,0)] = 835;
+            bool refused = false;
+            try { commit.Invoke(staged,new object[]{null}); }
+            catch (TargetInvocationException error) { refused = error.InnerException is InvalidOperationException; }
+            Check(refused && System.Linq.Enumerable.SequenceEqual(backup,chunk.Cells),"reject oversize before writing");
+            plan.Remove(new Point3(0,200,0));
+            commit.Invoke(staged,new object[]{null});
+            Check(chunk.GetCellContentsFast(15,198,15)==835,"maximum legal slice");
+        }
+    }
+
+    static void IslandSafety(Assembly mod)
+    {
+        var range = typeof(ComponentIslandAnimal).GetMethod("InRange", S);
+        var home = new Vector3(4,190,8);
+        foreach (GameMode mode in new[] { GameMode.Creative, GameMode.Harmless, GameMode.Challenging })
+        {
+            bool allowed = (bool)range.Invoke(null,new object[]{ mode,home,new Vector3(3,180,7) });
+            Check(allowed == (mode == GameMode.Challenging), "Hawk respects game mode");
+            Check(!(bool)range.Invoke(null,new object[]{mode,home,new Vector3(4,75,8)}), "No pursuit to ground");
+            Check(!(bool)range.Invoke(null,new object[]{mode,home,new Vector3(38,183,8)}), "No pursuit outside island");
+        }
+        var clear = mod.GetType("SCIEPort.Features.Scenery.IslandHabitat",true).GetMethod("Clear",S);
+        using (var terrain = new Terrain())
+        {
+            var chunk = terrain.AllocateChunk(0,0);
+            chunk.State = TerrainChunkState.Valid;
+            var args = new object[]{terrain,8,180,8,false,true};
+            Check(!(bool)clear.Invoke(null,args),"Ordinary terrain rejects island hawks");
+            chunk.SetCellValueFast(8,180,8,835);
+            Check((bool)clear.Invoke(null,args),"Island meadow allows bird launch");
+            chunk.SetCellValueFast(8,191,8,835);
+            Check(!(bool)clear.Invoke(null,args),"Blocked bird launch");
+            args[4] = true; args[5] = false;
+            Check(!(bool)clear.Invoke(null,args),"No cave animals on grass");
+            chunk.SetCellValueFast(8,180,8,836);
+            Check((bool)clear.Invoke(null,args),"Cave floor accepts prismback");
+            chunk.State = TerrainChunkState.NotLoaded;
+            Check(!(bool)clear.Invoke(null,args),"No spawn on unavailable terrain");
         }
     }
 
@@ -163,7 +232,7 @@ public static class SceneryNativeProbe
                             int contents = Terrain.ExtractContents(chunk.GetCellValueFast(x, y, z));
                             if (contents == WaterBlock.Index) water++;
                             if (contents == 881 && y >= 51 && y <= 63) wetHull++;
-                            if (contents < 880 || contents > 885) continue;
+                            if ((contents < 880 || contents > 885) && (contents < 835 || contents > 840)) continue;
                             customs++;
                             Check(y >= 1, "shipwreck scenery stays above the world floor");
                             Check(y <= OceanLevel - 1, "shipwreck scenery stays under the ocean surface");
@@ -201,7 +270,7 @@ public static class SceneryNativeProbe
         {
             var chunks = GenerateSite(terrain, generator, island, true);
             Check(CountBlock(chunks, 880) > 0, "sky island cloudstone is written");
-            Check(CountBlock(chunks, 8) > 0, "sky island grass cap is written");
+            for (int id = 835; id <= 840; id++) Check(CountBlock(chunks, id) > 0, "sky island ecology " + id);
             Check(CountBlock(chunks, 2) > 0, "sky island soil is written");
             Check(CountBlock(chunks, 9) > 0, "sky island trunk is written");
             Check(CountBlock(chunks, 12) > 0, "sky island canopy is written");
@@ -361,7 +430,7 @@ public static class SceneryNativeProbe
                     for (int y = 0; y < 256; y++)
                     {
                         int contents = Terrain.ExtractContents(chunk.GetCellValueFast(x, y, z));
-                        if (contents < 880 || contents > 885) continue;
+                        if ((contents < 880 || contents > 885) && (contents < 835 || contents > 840)) continue;
                         Check(y >= 98, name + " keeps air clearance above terrain");
                         Check(y <= SceneryRules.MaxWorldHeight, name + " stays below the build ceiling");
                     }
@@ -556,7 +625,7 @@ public static class SceneryNativeProbe
             Leaves = OakLeavesBlock.Index,
             Dirt = DirtBlock.Index,
             Grass = GrassBlock.Index,
-            Display = 954
+            Turf = 835, Strata = 836, Ore = 837, Bell = 838, Fern = 839, Mushroom = 840, Display = 954
         };
     }
 
