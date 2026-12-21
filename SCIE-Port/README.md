@@ -4,7 +4,7 @@
 
 阿努比斯半血后，渡口、日轮广场和审判天平都有照明。沿金边大道可以看清两翼的时门。击败阿努比斯后，先拾取战利品，再点「返回现世」。联机时一人确认，全队存活的参与者各自回到进入前的位置。
 
-[云天幻境模组更新](https://wxhappylife.top/digital-study/index.html#mod-updates) · [杜阿特](docs/DUAT-1.24.1.md) · [验证记录](docs/TEST-RESULTS.md) · Android 7723 与真实联机待验证。
+[下载 1.25.1 预发布版](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.25.1/netmod) · [云天幻境模组更新](https://wxhappylife.top/digital-study/index.html#mod-updates) · [杜阿特](docs/DUAT-1.24.1.md) · [验证记录](docs/TEST-RESULTS.md) · Android 7723 与真实联机待验证。
 
 ## 1.25.0 · 杜阿特的噬心兽阿米特
 

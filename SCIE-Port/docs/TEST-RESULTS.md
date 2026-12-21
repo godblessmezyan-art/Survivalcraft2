@@ -7,7 +7,12 @@
 - 将天光设为 0，实际调用目标 TerrainUpdater 的 GenerateChunkSunLightAndHeight、GenerateChunkLightSources、PropagateLight，覆盖 25 区块内竞技场 3,236 个可站立位置。旧 1.25.0 DLL 在新增光照断言处按预期失败，视线层平均 1.02，1,688 格为 0。新版脚下及视线层最低均为 8，视线层平均 10.27、全黑 0 格，满值为 15。无 GPU 画面测量。
 - 隔离工程检查完整封闭外壳、64 个玩家落点、首领与两处阿米特落点。模拟 600 处旧地形差异，先扫描后分批修改，首批 512 格。第二批写前插入冲突，触发异常后取消并撤销首批，外来方块保留。移除冲突后再次修复通过。
 - Windows 原生画布复现向不存在的子控件调用 Remove 抛出 InvalidOperationException。新版在 360×740、640×360、960×540、1280×720、2340×1080 检查首次挂载、重挂、原生命中与边界。Local 和 Server 均从半血入场，击败首领后等待拾取，通过原生 WidgetInput 触控模拟点击「返回现世」，验证回原位、清零速度、解除会话。胜利存档在玩家列表为空时保留，玩家加载后回原位且心脏仅一颗。Client 隔离回放验证提交后下一帧、重复 Commit、进出场 Finish 丢失、恢复战斗和过期胜利消息。
-- Android 7723、实际触控与画面、旧世界加载耗时、真实多人网络与跨设备同步待验证。测试未访问玩家主存档。
+- 在本地 main 的 `6ff5fc639e1a7ee7f90a3e14d4aefb6d19335053` 执行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir "$out"`。退出 0，程序集 1.25.1.0，MVID `73842480-169c-4294-a4af-591454a1d573`。杜阿特规则 587 项、原生 270,557 项、墓室与首领 1,252 项、金字塔 18,454 项、天工绘卷 4,060,066 项、钓鱼 2,526 项、物品栏 807 项、书典目标 36,106 项通过，保留书柜与五分类。
+- 补充隔离回放使用 1.25.0 公开包对应 DLL 导出的 256,000 格原布局和本次 Release 构建。在 Local 和 Server 分别按旧布局填充 25 个区块，模拟区块就绪。实际修改 1,817 格，4 批完成。除战斗中的称心台状态外，全部内容和 DATA 与新布局一致。战斗高度的可玩区域没有新增碰撞。两次均通关并回原位。
+- 固定名和版本名安装包逐字节相同。ZIP 完整性、程序集和资源校验通过。与 1.25.0 对比保留全部 307 个条目，仅 `modinfo.json`、`SCIEPort.dll`、`Assets/Blocks/Duat.csv` 有变化，包内仅一个 DLL。
+- 2026-12-21 14:48:24 UTC 通过 `scripts/Publish-WildernessExplorerRelease.ps1 -Direct` 以管理员身份发布至[云天幻境模组更新](https://wxhappylife.top/digital-study/index.html#mod-updates)。[1.25.1 预发布版](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.25.1/netmod) 共 16,012,230 字节，SHA-256 为 `a1bda935c8d658b118271442c88afbb8e08ed59753d44c9d4db2b07c2a750e29`。公开目录首项的版本、预发布标记、大小和摘要正确，独立完整下载逐字节一致。
+- 从已核对公开摘要的 1.25.0 原包提取 DLL，调用 `ReleaseUpdates.FindCloudAssets`，传入公开目录、版本 1.25.0.0、API 1.42 和游戏 2.4.10.6。首项为 1.25.1.0，云端来源、预发布标记、大小、摘要、下载地址全部一致。
+- Android 7723、实际触控与画面、旧世界加载耗时、真实多人网络与跨设备同步待验证。测试未访问玩家主存档。源码和发行记录仅在本地 main 提交，未推送 GitHub。
 
 ## 2026-12-20 · 1.25.0 杜阿特的神话级阿米特
 
