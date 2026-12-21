@@ -1,5 +1,9 @@
 # SCIE-Port 兼容性记录
 
+## 1.25.1 · 杜阿特照明、地形与战后返回
+
+Windows Net_x25.01.17，程序集 2.4.0.0，API 1.42，net472。Survivalcraft.exe SHA-256 为 `3D14B8D698546F13E66FBF49DBCFAC45A2CDDFC97709D738050DF2E1CC74A7AD`。已确认目标的 TerrainUpdater 原生光照、CanvasWidget 父子关系、ClickableWidget 触控模拟和返回流程。沿用 221 号包与原字段布局、锚点、存档键、生成钩子和 827–834。仅场景 834 的 CSV 默认发光上限从 13 提到 15，829、834 按 DATA 调整发光。建议联机各端一起更新。Android 7723、真实联机与旧世界实机待验证。[杜阿特](DUAT-1.24.1.md) · [验证记录](TEST-RESULTS.md)
+
 ## 1.25.0 · 神话级阿米特
 
 Windows Net_x25.01.17，2.4.0.0，API 1.42，net472，Survivalcraft.exe SHA-256 为 `3D14B8D698546F13E66FBF49DBCFAC45A2CDDFC97709D738050DF2E1CC74A7AD`。已确认原生 AICreature + FourLeggedModel（父模板 `76d24f74-5f25-4d30-92ef-658c1a4d66c8`）、七骨骼模型导入、追击、近战和 HUD 排版。新增实体 `SCIEPortAmmit` 和 `Duat.Meta.AmmitId` 可选记录。复用原生命值与动作同步、原有伤害钩子、221 / 222 号包。联机各端需安装同版。方块号、物品与蓝图范围不变。Android 7723、旧世界与真实联机待验证。[机制](DUAT-1.24.1.md) · [测试](TEST-RESULTS.md)

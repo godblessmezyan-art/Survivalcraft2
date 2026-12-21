@@ -1,5 +1,14 @@
 # 测试结果
 
+## 2026-12-21 · 1.25.1 杜阿特照明、地形与战后返回
+
+- 继承本地 main 的 1.25.0 `f5e6198`，远端 main `af6fb86` 已包含在当前历史。相邻 Surviveft2 目录没有 Git 工作副本。目标 Windows Net_x25.01.17、SDK 9.0.300，设置用户级 DOTNET_ROOT、DOTNET_ROLL_FORWARD=Major、NuGet 1.0.3 的 net472 FrameworkPathOverride。运行根目录和 SCIE-Port 各自的 `scripts/Test-Environment.ps1 -GameDir D:/Games/SCNET-x25.01.17`，环境、哈希、ABI 通过。输出目录为 SCIE-Port/artifacts/duat-1.25.1 的绝对路径。
+- 设置 SCNET_GAME_DIR 为上述目录，执行 `dotnet build SCIE-Port/src/SCIEPort/SCIEPort.csproj -c Release -o "$out/probe"`，0 警告、0 错误。用 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File` 分别执行 SCIE-Port/scripts 下的 Test-Duat.ps1 和 Test-TidePalace.ps1，参数为 `-GameDir $game -AssemblyPath "$out/probe/SCIEPort.dll"`。杜阿特 270,557 项、墓室与首领 1,252 项通过。
+- 将天光设为 0，实际调用目标 TerrainUpdater 的 GenerateChunkSunLightAndHeight、GenerateChunkLightSources、PropagateLight，覆盖 25 区块内竞技场 3,236 个可站立位置。旧 1.25.0 DLL 在新增光照断言处按预期失败，视线层平均 1.02，1,688 格为 0。新版脚下及视线层最低均为 8，视线层平均 10.27、全黑 0 格，满值为 15。无 GPU 画面测量。
+- 隔离工程检查完整封闭外壳、64 个玩家落点、首领与两处阿米特落点。模拟 600 处旧地形差异，先扫描后分批修改，首批 512 格。第二批写前插入冲突，触发异常后取消并撤销首批，外来方块保留。移除冲突后再次修复通过。
+- Windows 原生画布复现向不存在的子控件调用 Remove 抛出 InvalidOperationException。新版在 360×740、640×360、960×540、1280×720、2340×1080 检查首次挂载、重挂、原生命中与边界。Local 和 Server 均从半血入场，击败首领后等待拾取，通过原生 WidgetInput 触控模拟点击「返回现世」，验证回原位、清零速度、解除会话。胜利存档在玩家列表为空时保留，玩家加载后回原位且心脏仅一颗。Client 隔离回放验证提交后下一帧、重复 Commit、进出场 Finish 丢失、恢复战斗和过期胜利消息。
+- Android 7723、实际触控与画面、旧世界加载耗时、真实多人网络与跨设备同步待验证。测试未访问玩家主存档。
+
 ## 2026-12-20 · 1.25.0 杜阿特的神话级阿米特
 
 - 以当前 main 快进纳入同仓主线截至 `daaee10` 的六个提交，保留 1.24.5–1.24.7 落地、光效、拾取与返回按钮。另一工作副本的未提交飞行功能保持原样。

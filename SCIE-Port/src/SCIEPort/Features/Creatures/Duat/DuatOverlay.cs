@@ -18,8 +18,10 @@ namespace SCIEPort.Features.Creatures
         private readonly RectangleWidget backdrop;
         private readonly RectangleWidget lineTop, lineBottom;
         private readonly LabelWidget title, subtitle, verse;
-        private readonly BevelledButtonWidget exitButton;
-        private bool attached;
+        private readonly CanvasWidget exitButton;
+        private readonly ClickableWidget exitHit;
+        private readonly RectangleWidget exitFace;
+        private readonly LabelWidget exitText;
 
         internal DuatOverlay(ComponentGui gui)
         {
@@ -39,11 +41,17 @@ namespace SCIEPort.Features.Creatures
             root.Children.Add(title);
             root.Children.Add(subtitle);
             root.Children.Add(verse);
-            exitButton = new BevelledButtonWidget
+            exitButton = new CanvasWidget { IsVisible = false, IsHitTestVisible = false };
+            exitFace = new RectangleWidget
             {
-                Text = "返回现世", FontScale = .6f, IsVisible = false,
-                CenterColor = new Color(63, 24, 18), BevelColor = new Color(216, 166, 60)
+                FillColor = new Color(63, 24, 18), OutlineColor = GoldColor, OutlineThickness = 2,
+                IsHitTestVisible = false
             };
+            exitText = Label("返回现世", IvoryColor, .6f);
+            exitHit = new ClickableWidget();
+            exitButton.Children.Add(exitFace);
+            exitButton.Children.Add(exitText);
+            exitButton.Children.Add(exitHit);
             root.Children.Add(exitButton);
             root.IsVisible = false;
         }
@@ -60,10 +68,10 @@ namespace SCIEPort.Features.Creatures
 
         private void EnsureAttached()
         {
-            if (attached) return;
-            parent.Children.Remove(root);
+            // x25 throws if Remove is called before the child belongs to the canvas.
+            if (root.ParentWidget == parent) return;
+            root.ParentWidget?.Children.Remove(root);
             parent.Children.Add(root);
-            attached = true;
         }
 
         internal void Show(int mode, float alpha)
@@ -89,6 +97,7 @@ namespace SCIEPort.Features.Creatures
         private void ShowCinematic(string titleText, string subtitleText, string verseText, float alpha)
         {
             if (!root.IsVisible) root.IsVisible = true;
+            subtitle.IsVisible = verse.IsVisible = true;
             title.Text = titleText;
             subtitle.Text = subtitleText;
             verse.Text = verseText;
@@ -99,6 +108,7 @@ namespace SCIEPort.Features.Creatures
             float centerX = size.X * .5f;
             float centerY = size.Y * .5f;
             backdrop.Size = size;
+            root.SetWidgetPosition(backdrop, Vector2.Zero);
             backdrop.FillColor = Rgba(12, 8, 20, Alpha(235, alpha));
             float width = MathUtils.Min(size.X * .64f, 720f * scale);
             float lineHeight = MathUtils.Max(3f, 3f * scale);
@@ -127,51 +137,34 @@ namespace SCIEPort.Features.Creatures
             Vector2 size = parent.ActualSize;
             if (size.X < 2f || size.Y < 2f) size = new Vector2(1280f, 720f);
             root.Size = size;
-            float scale = MathUtils.Clamp(size.Y / 720f, .55f, 2.1f);
-            float pad = 8f * scale;
-            float titleHeight = 46f * scale;
-            float subtitleHeight = 27f * scale;
-            float hintHeight = 24f * scale;
-            float buttonGap = 5f * scale;
-            float buttonHeight = MathUtils.Max(48f, 54f * scale);
-            float buttonWidth = MathUtils.Max(208f, 246f * scale);
-            float bandHeight = MathUtils.Min(size.Y * .55f,
-                pad * 2 + titleHeight + subtitleHeight + hintHeight + buttonGap + buttonHeight);
-            float centerX = size.X * .5f;
-            backdrop.Size = new Vector2(size.X, bandHeight);
-            root.SetWidgetPosition(backdrop, Vector2.Zero);
-            backdrop.FillColor = Rgba(10, 7, 18, Alpha(196, alpha));
-            float width = MathUtils.Min(size.X * .72f, 760f * scale);
-            Place(lineTop, centerX - width * .5f, bandHeight - MathUtils.Max(2f, 3f * scale),
-                width, MathUtils.Max(2f, 3f * scale), GoldColor, alpha);
-            lineBottom.Size = Vector2.Zero;
+            float scale = MathUtils.Clamp(size.Y / 720f, .8f, 1.35f);
+            float width = MathUtils.Min(MathUtils.Max(1f, size.X - 16f), 312f * scale);
+            float top = size.X < width + 320f ? 72f : 8f;
+            float height = MathUtils.Max(52f, 54f * scale);
+            float left = (size.X - width) / 2f;
+            float titleHeight = 40f * scale;
+            Place(backdrop, left, top, width, titleHeight + height, new Color(10, 7, 18), alpha);
+            lineBottom.Size = lineTop.Size = Vector2.Zero;
+            subtitle.IsVisible = verse.IsVisible = false;
             title.Text = "恭喜战胜阿努比斯";
-            subtitle.Text = "审判终结 · 阿努比斯已陨落";
-            verse.Text = "拾取战利品后，点击按钮返回现世";
-            title.FontScale = 1.02f * scale;
-            subtitle.FontScale = .5f * scale;
-            verse.FontScale = .46f * scale;
+            title.FontScale = .68f * scale;
             title.Color = Rgba(216, 166, 60, Alpha(255, alpha));
-            subtitle.Color = Rgba(232, 220, 192, Alpha(255, alpha));
-            verse.Color = Rgba(200, 185, 155, Alpha(235, alpha));
-            float y = pad;
-            PlaceLabel(title, 0f, y, size.X, titleHeight);
-            y += titleHeight;
-            PlaceLabel(subtitle, 0f, y, size.X, subtitleHeight);
-            y += subtitleHeight;
-            PlaceLabel(verse, 0f, y, size.X, hintHeight);
-            y += hintHeight + buttonGap;
-            exitButton.Text = waiting ? "正在返回现世…" : "返回现世";
-            exitButton.FontScale = MathUtils.Clamp(.58f * scale, .42f, 1.0f);
+            PlaceLabel(title, left, top, width, titleHeight);
+            exitText.Text = waiting ? "正在返回现世…" : "返回现世";
+            exitText.FontScale = .62f * scale;
+            exitFace.FillColor = exitHit.IsPressed ? new Color(111, 50, 24) : new Color(63, 24, 18);
             exitButton.IsEnabled = !waiting;
             exitButton.IsVisible = true;
-            exitButton.Size = new Vector2(buttonWidth, buttonHeight);
-            root.SetWidgetPosition(exitButton, new Vector2(centerX - buttonWidth * .5f, y));
+            exitButton.Size = new Vector2(width, height);
+            exitText.Size = exitFace.Size = exitButton.Size;
+            root.SetWidgetPosition(exitButton, new Vector2(left, top + titleHeight));
         }
 
         internal bool ConsumeExitClick()
         {
-            return exitButton.IsVisible && exitButton.IsEnabled && exitButton.IsClicked;
+            bool clicked = exitButton.IsVisible && exitButton.IsEnabled && exitHit.IsClicked;
+            exitHit.IsClicked = false;
+            return clicked;
         }
 
         private void Place(RectangleWidget widget, float x, float y, float width, float height, Color color, float alpha)
@@ -206,8 +199,7 @@ namespace SCIEPort.Features.Creatures
 
         internal void Remove()
         {
-            if (attached) parent.Children.Remove(root);
-            attached = false;
+            root.ParentWidget?.Children.Remove(root);
             root.IsVisible = false;
             exitButton.IsVisible = false;
         }

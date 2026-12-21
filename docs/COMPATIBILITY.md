@@ -1,5 +1,9 @@
 # 兼容性矩阵
 
+## 2026-12-21 · 荒野探险家 1.25.1 · 杜阿特照明与回传
+
+Windows Net_x25.01.17 已确认原生光照传播、触控模拟、单机与主机手动返回、普通客户端回传状态。沿用 221 号包、方块编号与原存档格式。Android 7723 和真实联机待验证。[兼容性](../SCIE-Port/docs/COMPATIBILITY.md) · [验证记录](../SCIE-Port/docs/TEST-RESULTS.md)
+
 ## 2026-12-20 · 荒野探险家 1.25.0 · 神话级阿米特
 
 Windows Net_x25.01.17 已确认杜阿特半血进场、原生撕咬和神话双血条的隔离测试。新增实体 SCIEPortAmmit 和可选的 Duat.Meta.AmmitId。沿用原生网络同步及 221、222 号包。Android 7723、原存档和真实多人房间待验证。[兼容性](../SCIE-Port/docs/COMPATIBILITY.md) · [验证记录](../SCIE-Port/docs/TEST-RESULTS.md)

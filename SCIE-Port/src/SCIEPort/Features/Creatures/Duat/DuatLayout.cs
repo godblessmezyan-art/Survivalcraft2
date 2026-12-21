@@ -109,30 +109,42 @@ namespace SCIEPort.Features.Creatures
 
         private static int FloorCell(int x, int z)
         {
-            if (z >= 62)
-            {
-                if (z == 62 || z == 67) return Block(DuatBrickBlock.Index, 0);
-                if (z >= 63 && z <= 66 && System.Math.Abs(x - DuatRules.LandingX) <= 6)
-                    return Block(DuatBrickBlock.Index, 2);
-                return Block(DuatStoneBlock.Index, DuatRules.Mix(x, z, 41) % 13 == 0 ? 1 : 0);
-            }
-            int dx = x - DuatRules.BossX, dz = z - 40;
+            int dx = System.Math.Abs(x - DuatRules.BossX);
+            int dz = System.Math.Abs(z - 40);
             int r2 = dx * dx + dz * dz;
-            if (r2 <= 10) return Block(DuatBrickBlock.Index, 2);
+
+            // Stagger the recessed lamps. The next row covers the gaps in the previous one.
+            // Keep the last row between the even X landing slots on the quay.
             if (z == 12 && (x == 34 || x == 40 || x == 46))
                 return Block(DuatLightBlock.Index, 3);
-            bool borderCell = ((x == 16 || x == 63) && z >= 14 && z <= 61) ||
-                ((z == 14 || z == 61) && x >= 16 && x <= 63);
-            if (!borderCell && x >= 24 && x <= 64 && z >= 16 && z <= 56 &&
-                (x - 40) % 8 == 0 && (z - 40) % 8 == 0)
-                return Block(DuatLightBlock.Index, 2);
-            if (r2 >= 169 && r2 <= 210) return Block(DuatBrickBlock.Index, 0);
-            if (r2 >= 36 && r2 <= 49) return Block(DuatBrickBlock.Index, 2);
-            bool border = ((x == 16 || x == 63) && z >= 14 && z <= 61) ||
-                ((z == 14 || z == 61) && x >= 16 && x <= 63);
-            if (border) return Block(DuatBrickBlock.Index, 0);
-            if (x == DuatRules.AltarX && z >= 14 && z <= 62)
-                return Block(DuatBrickBlock.Index, (z % 4 == 0) ? 2 : 0);
+            if ((z >= 14 && z <= 62 && (z - 14) % 6 == 0) || z == 66)
+            {
+                bool offset = z == 66 || (z - 14) % 12 != 0;
+                if (x >= 10 && x <= 70 && (x - (offset ? 13 : 10)) % 6 == 0)
+                    return Block(DuatLightBlock.Index, 2);
+            }
+
+            // The landing and avenue are flush with the arena so pursuit and strafing stay clear.
+            if (z >= 62)
+            {
+                if (z == 62 || z == 67 || dx == 8) return Block(DuatBrickBlock.Index, 0);
+                if (dx <= 7) return Block(DuatBrickBlock.Index, dx == 6 ? 1 : 2);
+                return Block(DuatStoneBlock.Index, DuatRules.Mix(x, z, 41) % 13 == 0 ? 1 : 0);
+            }
+            if (r2 <= 10 || (r2 >= 36 && r2 <= 49)) return Block(DuatBrickBlock.Index, 2);
+            if (r2 <= 210)
+            {
+                if (r2 >= 169 || dx == dz || dx == 0 || dz == 0) return Block(DuatBrickBlock.Index, 0);
+                return Block(DuatStoneBlock.Index, 2);
+            }
+            if (z >= 14 && dx <= 3)
+            {
+                if (dx == 3) return Block(DuatBrickBlock.Index, 1);
+                if (dx == 0 || z % 6 == 2) return Block(DuatBrickBlock.Index, 2);
+                return Block(DuatStoneBlock.Index, 2);
+            }
+            if (((x == 16 || x == 63) && z >= 14) || ((z == 14 || z == 61) && x >= 16 && x <= 63))
+                return Block(DuatBrickBlock.Index, 0);
             if (x == DuatRules.InteriorMin || x == DuatRules.InteriorMax || z == DuatRules.InteriorMin)
                 return Block(DuatStoneBlock.Index, 2);
             return Block(DuatStoneBlock.Index, DuatRules.Mix(x, z, 43) % 17 == 0 ? 1 : 0);
@@ -140,6 +152,15 @@ namespace SCIEPort.Features.Creatures
 
         private static int InteriorDecor(int x, int y, int z)
         {
+            // Recessed hour gates between stepped piers outside the playable rectangle.
+            int edge = System.Math.Min(x, DuatRules.RegionSize - 1 - x) - DuatRules.InteriorMin;
+            if (edge <= 1 && z >= 9 && z <= 59 && y <= 21)
+            {
+                int side = System.Math.Abs((z - 6) % 8 - 4);
+                if (edge == 0 && side == 0 && (y == 10 || y == 18)) return Block(DuatLightBlock.Index, 0);
+                if ((side == 0 && edge == 0) || (side <= 1 && (y <= 8 || y >= 19)))
+                    return Block(DuatBrickBlock.Index, y == 8 || y == 19 ? 0 : 1);
+            }
             for (int i = 0; i < 4; i++)
             {
                 if (x != PillarX[i] || z != PillarZ[i]) continue;
@@ -164,7 +185,17 @@ namespace SCIEPort.Features.Creatures
 
         private static int RoofCell(int x, int y, int z)
         {
-            if (y == DuatRules.RoofLow) return Block(DuatStoneBlock.Index, 2);
+            if (y == DuatRules.RoofLow)
+            {
+                int dx = System.Math.Abs(x - 40), dz = System.Math.Abs(z - 40);
+                int r2 = dx * dx + dz * dz;
+                if (r2 <= 5 || (r2 >= 90 && r2 <= 110 && (dx % 5 == 0 || dz % 5 == 0)))
+                    return Block(DuatLightBlock.Index, 1);
+                if (r2 >= 81 && r2 <= 121) return Block(DuatBrickBlock.Index, 2);
+                if ((dx == dz && dx <= 16) || dx == 0 || dz == 0 || dx == 20 || dz == 20)
+                    return Block(DuatBrickBlock.Index, 0);
+                return Block(DuatStoneBlock.Index, 2);
+            }
             return Block(DuatStoneBlock.Index, DuatRules.Mix(x, y, z) % 23 == 0 ? 1 : 0);
         }
 
@@ -210,6 +241,7 @@ namespace SCIEPort.Features.Creatures
             if (south)
             {
                 if (y >= DuatRules.FeetY && y <= 12) return Block(DuatStoneBlock.Index, 2);
+                if (y == 9 && x % 8 == 0) return Block(DuatLightBlock.Index, 3);
                 if (y == 13 && (x % 8 == 0)) return Block(DuatLightBlock.Index, 0);
                 if (y == 18 && (x == 24 || x == 40 || x == 56)) return Block(DuatLightBlock.Index, 3);
                 return Unchanged;

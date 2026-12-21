@@ -31,6 +31,7 @@ public static class DuatNativeProbe
     {
         CommonLib.WorkType = WorkType.Local;
         RegisterBlocks(mod, duatCsv);
+        MeasureArena(mod);
         Blocks();
         Layout(mod);
         Console.WriteLine("Duat native: " + checks + " checks passed.");
@@ -99,15 +100,15 @@ public static class DuatNativeProbe
 
         Emits(stone, new[] { 0, 0, 0, 4 });
         Emits(brick, new[] { 0, 0, 0 });
-        Emits(light, new[] { 9, 6, 7, 8 });
+        Emits(light, new[] { 15, 15, 15, 14 });
         Emits(river, new[] { 0, 0, 0 });
         Emits(reed, new[] { 3, 5 });
         Emits(altar, new[] { 5, 8, 14 });
         Emits(glyph, Enumerable.Repeat(3, 12).ToArray());
-        Emits(scale, new[] { 1, 3, 4, 2, 3, 3, 12, 10, 13 });
+        Emits(scale, new[] { 6, 9, 10, 7, 8, 8, 14, 13, 15 });
         Check(stone.DefaultEmittedLightAmount == 4 && light.DefaultEmittedLightAmount == 15 &&
             reed.DefaultEmittedLightAmount == 5 && altar.DefaultEmittedLightAmount == 14 &&
-            glyph.DefaultEmittedLightAmount == 3 && scale.DefaultEmittedLightAmount == 13, "csv default emission");
+            glyph.DefaultEmittedLightAmount == 3 && scale.DefaultEmittedLightAmount == 15, "csv default emission");
         Type altarType = altar.GetType();
         Check((int)altarType.GetField("Idle", Static).GetValue(null) == 0 &&
             (int)altarType.GetField("Weighing", Static).GetValue(null) == 1 &&
@@ -141,6 +142,67 @@ public static class DuatNativeProbe
             int value = Terrain.MakeBlockValue(block.BlockIndex, 0, data);
             Check(block.GetEmittedLightAmount(value) == expected[data], "emission " + block.BlockIndex + " data " + data);
         }
+    }
+
+    // Run the target's actual light flood with the sky disabled, including the 3x3 source window.
+    private static void MeasureArena(Assembly mod)
+    {
+        var cells = new Terrain();
+        BlocksManager.Blocks[0].IsTransparent = true;
+        BlocksManager.Blocks[0].LightAttenuation = 0;
+        var flags = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+        var t = typeof(TerrainUpdater);
+        object updater = System.Runtime.Serialization.FormatterServices.GetUninitializedObject(t);
+        t.GetField("m_terrain", flags).SetValue(updater, cells);
+        var lightField = t.GetField("m_lightSources", flags);
+        var queue = Activator.CreateInstance(lightField.FieldType);
+        lightField.SetValue(updater, queue);
+        var height = t.GetMethod("GenerateChunkSunLightAndHeight", flags);
+        var sources = t.GetMethod("GenerateChunkLightSources", flags);
+        var spread = t.GetMethod("PropagateLight", flags);
+        var layout = mod.GetType("SCIEPort.Features.Creatures.DuatLayout", true).GetMethod("At", Static);
+        var at = (Func<int, int, int, int>)layout.CreateDelegate(typeof(Func<int, int, int, int>));
+        for (int i = 0; i < 5; i++)
+        for (int j = 0; j < 5; j++)
+        {
+            var chunk = cells.AllocateChunk(i, j);
+            for (int x = 0; x < 16; x++)
+            for (int z = 0; z < 16; z++)
+            for (int y = 0; y < Height; y++)
+                chunk.SetCellValueFast(x, BaseY + y, z, at(i * 16 + x, y, j * 16 + z));
+            height.Invoke(updater, new object[] { chunk, 0 });
+        }
+        var seen = new HashSet<TerrainChunk>();
+        for (int i = 0; i < 5; i++)
+        for (int j = 0; j < 5; j++)
+        {
+            queue.GetType().GetMethod("Clear").Invoke(queue, null);
+            for (int dx = -1; dx <= 1; dx++)
+            for (int dz = -1; dz <= 1; dz++)
+            {
+                var c = cells.GetChunkAtCoords(i + dx, j + dz);
+                if (c != null && seen.Add(c)) sources.Invoke(updater, new object[] { c });
+            }
+            spread.Invoke(updater, null);
+        }
+        int minFeet = 15, minEye = 15, total = 0, samples = 0, dark = 0;
+        for (int x = 10; x <= 69; x++)
+        for (int z = 14; z <= 67; z++)
+        {
+            int value = at(x, FeetY, z);
+            if (value != 0 && BlocksManager.Blocks[Terrain.ExtractContents(value)].IsCollidable_(value)) continue;
+            int feet = cells.GetCellLight(x, BaseY + FeetY, z);
+            int eye = cells.GetCellLight(x, BaseY + FeetY + 1, z);
+            minFeet = Math.Min(minFeet, feet);
+            minEye = Math.Min(minEye, eye);
+            samples++;
+            total += eye;
+            if (eye == 0) dark++;
+        }
+        Console.WriteLine("Duat native light: samples={0}, minFeet={1}, minEye={2}, meanEye={3:F2}, unlit={4}",
+            samples, minFeet, minEye, (double)total / samples, dark);
+        Check(samples == 3236 && minFeet >= 8 && minEye >= 7 && total >= samples * 10, "arena light coverage");
+        cells.Dispose();
     }
 
     private static void Layout(Assembly mod)

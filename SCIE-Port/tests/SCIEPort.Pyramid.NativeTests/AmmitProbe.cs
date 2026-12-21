@@ -174,6 +174,171 @@ public static partial class PyramidGuardianProbe
         }
     }
 
+    private static void VictoryButton(Subsystem world, ComponentPlayer player, object session, SubsystemTime time)
+    {
+        var caches = (IDictionary)typeof(ContentManager).GetField("Caches", Static).GetValue(null);
+        var previous = caches["Fonts/Pericles"];
+        caches["Fonts/Pericles"] = new List<object> { hudFont };
+        var gui = (ComponentGui)FormatterServices.GetUninitializedObject(typeof(ComponentGui));
+        gui.m_componentPlayer = player;
+        var root = new CanvasWidget { WidgetsHierarchyInput = new WidgetInput(WidgetInputDevice.Touch) };
+        gui.ControlsContainerWidget = root;
+        var update = world.GetType().GetMethod("UpdateDuatOverlay", Instance);
+        Action render = () => update.Invoke(world, new object[] { gui });
+        try
+        {
+            time.m_gameTime += .6;
+            foreach (var size in new[] { new Vector2(360, 740), new Vector2(640, 360), new Vector2(960, 540),
+                new Vector2(1280, 720), new Vector2(2340, 1080) })
+            {
+                Widget.LayoutWidgetsHierarchy(root, size);
+                render();
+                Widget.LayoutWidgetsHierarchy(root, size);
+                Check(root.Children.Count == 1, "first attach and reattach without duplicate overlays");
+                var hit = root.AllChildren.OfType<ClickableWidget>().Single();
+                var text = root.AllChildren.OfType<LabelWidget>().Single(l => l.Text == "返回现世");
+                var min = hit.WidgetToScreen(Vector2.Zero);
+                var max = hit.WidgetToScreen(hit.ActualSize);
+                Check(hit.IsVisibleGlobal && hit.ActualSize.Y >= 48 && min.X >= 0 && min.Y >= 0 &&
+                    max.X <= size.X && max.Y <= size.Y && (min.Y >= 64 || (min.X >= 144 && max.X <= size.X - 120)),
+                    "touch bounds " + size + " " + min + " to " + max);
+                Check(text.m_lines.Single() == text.Text && hit.HitTestGlobal((min + max) * .5f) == hit,
+                    "return caption and native hit target " + size);
+                root.Children.Remove(root.Children[0]);
+            }
+            render();
+            Widget.LayoutWidgetsHierarchy(root, new Vector2(2340, 1080));
+            var button = root.AllChildren.OfType<ClickableWidget>().Single();
+            var point = button.WidgetToScreen(button.ActualSize * .5f);
+            root.WidgetsHierarchyInput.Click = new Segment2(point, point);
+            button.Update();
+            Check(button.IsClicked, "native touch input activates exit");
+            render();
+            Check(!button.IsClicked && (bool)session.GetType().GetField("ExitRequested", Instance).GetValue(session),
+                "return click consumed by live victory HUD");
+        }
+        finally
+        {
+            if (previous == null) caches.Remove("Fonts/Pericles");
+            else caches["Fonts/Pericles"] = previous;
+        }
+    }
+
+    private static void ClientReturn(Subsystem world, ComponentPlayer player, Vector3 landing, Vector3 origin, int ax, int az,
+        Action step, SubsystemTime time)
+    {
+        var t = world.GetType();
+        var players = world.Project.FindSubsystem<SubsystemPlayers>(true);
+        TidePalaceProbe.Put(players, "m_mainPlayer", player.PlayerData);
+        Check(players.MainPlayer == player, "native client has a main player");
+        var packetType = t.Assembly.GetType("SCIEPort.Features.Creatures.DuatPackage", true);
+        uint serial = 0;
+        Action<int, int, Vector3> send = (kind, phase, point) =>
+        {
+            var packet = Create(packetType);
+            TidePalaceProbe.Put(packet, "Kind", (byte)kind);
+            TidePalaceProbe.Put(packet, "Phase", (byte)phase);
+            TidePalaceProbe.Put(packet, "Sequence", ++serial);
+            TidePalaceProbe.Put(packet, "Caster", (ushort)1);
+            TidePalaceProbe.Put(packet, "Boss", (ushort)2);
+            TidePalaceProbe.Put(packet, "AnchorX", ax);
+            TidePalaceProbe.Put(packet, "AnchorZ", az);
+            TidePalaceProbe.Put(packet, "Point", point);
+            t.GetMethod("ReceiveDuatFromServer", Instance).Invoke(world, new[] { packet });
+            step();
+        };
+        var previous = CommonLib.WorkType;
+        ushort priorId = player.Entity.EntityId;
+        try
+        {
+            CommonLib.WorkType = WorkType.Client;
+            player.Entity.EntityId = 1;
+            foreach (bool loseFinish in new[] { false, true })
+            {
+                send(0, 1, landing);
+                send(1, 2, landing);
+                send(3, 2, landing);
+                if (!loseFinish) send(5, 3, landing);
+                else
+                {
+                    time.m_gameTime += 7;
+                    step();
+                    var views = (IDictionary)t.GetField("duatPresentations", Instance).GetValue(world);
+                    object view = views[player.Entity];
+                    Check((double)view.GetType().GetField("ReleasedAt", Instance).GetValue(view) >= 0 &&
+                        player.ComponentBody.Position == landing, "entry curtain releases even without Finish");
+                }
+                send(6, 3, origin);
+                Check(player.ComponentBody.Position == landing && (bool)t.GetField("duatClientVictory", Instance).GetValue(world),
+                    "client accepted victory");
+                send(1, 4, origin);
+                send(3, 4, origin);
+                step();
+                Check(player.ComponentBody.Position == origin, "no arena clamp after committed return");
+                send(3, 4, origin);
+                if (loseFinish) { time.m_gameTime += 7; step(); }
+                else send(5, 4, origin);
+                Check(player.ComponentBody.Position == origin && !(bool)t.GetField("duatClientInDuat", Instance).GetValue(world) &&
+                    !(bool)t.GetMethod("LocksInput", Instance).Invoke(world, new object[] { player }),
+                    "client free at origin after duplicate Commit, lost Finish=" + loseFinish);
+            }
+            send(6, 3, origin);
+            Check(!(bool)t.GetField("duatClientVictory", Instance).GetValue(world), "ignore stale victory outside the hall");
+            player.ComponentBody.Position = landing;
+            send(6, 3, origin);
+            send(1, 4, origin);
+            send(3, 4, origin);
+            send(5, 4, origin);
+            Check(player.ComponentBody.Position == origin, "restored fight without entry packets can return");
+        }
+        finally { CommonLib.WorkType = previous; player.Entity.EntityId = priorId; }
+    }
+
+    private static void RepairPocket(Subsystem world, Terrain terrain, int ax, int az)
+    {
+        var t = world.GetType();
+        var session = t.GetField("duat", Instance);
+        var repair = t.GetMethod("RunDuatRepair", Instance);
+        var chunk = terrain.GetChunkAtCell(ax, az);
+        var old = Terrain.MakeBlockValue(828, 0, 0);
+        for (int i = 0; i < 600; i++) chunk.SetCellValueFast(i % 16, 80 + i / 256, (i / 16) % 16, old);
+        Func<int, int> id = i => terrain.GetCellContents(ax + i % 16, 80 + i / 256, az + (i / 16) % 16);
+        for (int pass = 0; pass < 2; pass++)
+        {
+            var plan = Create(session.FieldType);
+            TidePalaceProbe.Put(plan, "AnchorX", ax);
+            TidePalaceProbe.Put(plan, "AnchorZ", az);
+            var phase = plan.GetType().GetField("Phase", Instance);
+            phase.SetValue(plan, Enum.ToObject(phase.FieldType, 2));
+            session.SetValue(world, plan);
+            Func<bool> run = () => (bool)repair.Invoke(world, new[] { plan });
+            for (int frame = 0; frame < 31; frame++) Check(!run() && id(0) == 828, "scan before changes");
+            Check(!run() && id(0) == 827 && id(511) == 827 && id(512) == 828, "512 edits per batch");
+            if (pass == 0)
+            {
+                // A new block at the start of batch two must survive the conflict and rollback.
+                chunk.SetCellValueFast(0, 82, 0, 3);
+                bool stopped = false;
+                try { run(); }
+                catch (System.Reflection.TargetInvocationException ex) { stopped = ex.InnerException is InvalidOperationException; }
+                Check(stopped, "stop on a conflicting write");
+                t.GetMethod("CancelDuat", Instance).Invoke(world, new object[] { "repair probe" });
+                t.GetMethod("RollBackDuatRepair", Instance).Invoke(world, new object[] { 0d });
+                Check(Enumerable.Range(0, 600).All(i => id(i) == (i == 512 ? 3 : 828)), "rollback and preserve other edits");
+                chunk.SetCellValueFast(0, 82, 0, old);
+                TidePalaceProbe.Put(world, "duatRetryAt", 0d);
+            }
+            else
+            {
+                Check(!run() && run() && Enumerable.Range(0, 600).All(i => id(i) == 827), "finish bounded repair");
+                session.SetValue(world, null);
+            }
+        }
+        for (int i = 0; i < 5; i++)
+        for (int j = 0; j < 5; j++)
+            terrain.GetChunkAtCell(ax + i * 16, az + j * 16).State = TerrainChunkState.Valid;
+    }
+
     private static void AmmitCombat(Project project, Subsystem world, ComponentChaseBehavior boss, ComponentPlayer player, WorkType role)
     {
         var t = world.GetType();
@@ -213,6 +378,7 @@ public static partial class PyramidGuardianProbe
             Check((bool)apply.Invoke(null, new object[] { chunk, info.WorldSeed }), "generated Duat chunk");
             chunk.State = TerrainChunkState.Valid;
         }
+        if (role == WorkType.Local) RepairPocket(world, terrain, ax, az);
         Action step = () => { time.m_gameTime += .05; ((IUpdateable)world).Update(.05f); };
         leader.ComponentHealth.Health = .51f;
         ((IUpdateable)boss).Update(.05f);
@@ -355,16 +521,20 @@ public static partial class PyramidGuardianProbe
             Check(field.GetValue(world) == null && leader.ComponentHealth.Health == 1, "empty arena resets fight");
             // An altar change invalidates lighting. This fixture has no background chunk worker.
             player.ComponentHealth.Health = 1;
-            player.ComponentBody.Position = origin;
-            leader.ComponentHealth.Health = .5f;
-            ((IUpdateable)boss).Update(.05f);
-            for (int frame = 0; frame < 100 && project.Entities.Count == 1; frame++)
+            Action restart = () =>
             {
-                for (int i = 0; i < 5; i++)
-                for (int j = 0; j < 5; j++)
-                    terrain.GetChunkAtCell(ax + i * 16, az + j * 16).State = TerrainChunkState.Valid;
-                step();
-            }
+                player.ComponentBody.Position = origin;
+                leader.ComponentHealth.Health = .5f;
+                ((IUpdateable)boss).Update(.05f);
+                for (int frame = 0; frame < 100 && project.Entities.Count == 1; frame++)
+                {
+                    for (int i = 0; i < 5; i++)
+                    for (int j = 0; j < 5; j++)
+                        terrain.GetChunkAtCell(ax + i * 16, az + j * 16).State = TerrainChunkState.Valid;
+                    step();
+                }
+            };
+            restart();
             Check(project.Entities.Count == 2, "a fresh encounter gets a new companion");
             player.ComponentHealth.Health = 0;
             step();
@@ -372,17 +542,52 @@ public static partial class PyramidGuardianProbe
             step();
             Check(project.Entities.Count == 1 && field.GetValue(world) == null, "party wipe removes live Ammit");
             player.ComponentHealth.Health = 1;
+            restart();
+            session = field.GetValue(world);
+            entity = project.Entities.Single(e => e != boss.Entity);
         }
-        else
-        {
-            leader.ComponentHealth.Health = 0;
-            ((IUpdateable)world).Update(.05f);
-            Check(!entity.IsAddedToProject && field.GetValue(world) == session &&
-                (bool)field.FieldType.GetField("Victory", Instance).GetValue(session), "boss first, clear Ammit for manual exit");
-            Check(drops.Pickables.Count(item => Terrain.ExtractContents(item.Value) == 861 &&
-                Vector3.DistanceSquared(item.Position, center) < 4) == 1, "one heart in the hall");
-            field.SetValue(world, null);
-        }
+        leader.ComponentHealth.Health = 0;
+        ((IUpdateable)world).Update(.05f);
+        Check(!entity.IsAddedToProject && field.GetValue(world) == session &&
+            (bool)field.FieldType.GetField("Victory", Instance).GetValue(session), "boss first, clear Ammit for manual exit");
+        Check(drops.Pickables.Count(item => Terrain.ExtractContents(item.Value) == 861 &&
+            Vector3.DistanceSquared(item.Position, center) < 4) == 1, "one heart in the hall");
+        time.m_gameTime += 5;
+        step();
+        Check(field.GetValue(world) == session && player.ComponentBody.Position != origin, "wait for looting");
+        var victorySave = new ValuesDictionary();
+        world.Save(victorySave);
+        VictoryButton(world, player, session, time);
+        player.ComponentBody.Velocity = new Vector3(4, 2, -1);
+        step();
+        Check((bool)t.GetMethod("LocksInput", Instance).Invoke(world, new object[] { player }), "lock only during return");
+        int cx = Terrain.ToCell(origin.X) >> 4, cz = Terrain.ToCell(origin.Z) >> 4;
+        for (int i = cx - 1; i <= cx + 1; i++)
+        for (int j = cz - 1; j <= cz + 1; j++)
+            (terrain.GetChunkAtCoords(i, j) ?? terrain.AllocateChunk(i, j)).State = TerrainChunkState.Valid;
+        for (int frame = 0; frame < 20 && field.GetValue(world) != null; frame++) step();
+        Check(field.GetValue(world) == null && player.ComponentBody.Position == origin &&
+            player.ComponentBody.Velocity == Vector3.Zero, "manual victory exit restores origin and stops movement");
+        Check(drops.Pickables.Count(item => Terrain.ExtractContents(item.Value) == 861) == 1, "no duplicate reward");
+        player.ComponentBody.Position = landing;
+        t.GetMethod("LoadDuat", Instance).Invoke(world, new object[] { victorySave });
+        var roster = project.FindSubsystem<SubsystemPlayers>(true);
+        roster.m_playersData.Remove(player.PlayerData);
+        roster.UpdateComponentPlayers();
+        step();
+        var pending = new ValuesDictionary();
+        world.Save(pending);
+        Check(pending.ContainsKey("Duat") && player.ComponentBody.Position == landing, "wait for the player before restoring");
+        roster.m_playersData.Add(player.PlayerData);
+        roster.UpdateComponentPlayers();
+        step();
+        Check(player.ComponentBody.Position == origin && field.GetValue(world) == null &&
+            drops.Pickables.Count(item => Terrain.ExtractContents(item.Value) == 861) == 1,
+            "resume a saved victory at origin without duplicating the heart");
+        for (int i = 0; i < 5; i++)
+        for (int j = 0; j < 5; j++)
+            terrain.GetChunkAtCell(ax + i * 16, az + j * 16).State = TerrainChunkState.Valid;
+        if (role == WorkType.Server) ClientReturn(world, player, landing, origin, ax, az, step, time);
         player.ComponentBody.Position = origin;
         Console.WriteLine(role + " Duat: Ammit spawn, focus, jaw, friendly fire, save and cleanup passed.");
     }

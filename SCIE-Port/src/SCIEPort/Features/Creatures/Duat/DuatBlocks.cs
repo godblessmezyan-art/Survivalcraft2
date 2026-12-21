@@ -58,7 +58,7 @@ namespace SCIEPort.Features.Creatures
     public sealed class DuatLightBlock : DuatCubeBlock
     {
         public const int Index = 829;
-        private static readonly int[] Emission = { 9, 6, 7, 8 };
+        private static readonly int[] Emission = { 15, 15, 15, 14 };
         public override void Initialize() { DefaultEmittedLightAmount = 15; base.Initialize(); }
         public override int GetFaceTextureSlot(int face, int value) => 7 + Terrain.ExtractData(value) % 4;
         public override int GetEmittedLightAmount(int value) => Emission[Terrain.ExtractData(value) % 4];
@@ -159,9 +159,9 @@ namespace SCIEPort.Features.Creatures
         public const int Index = 834;
         public const int Base = 0, Pillar = 1, Beam = 2, Chain = 3, HeartPan = 4,
             FeatherPan = 5, Heart = 6, Feather = 7, Fulcrum = 8;
-        public override void Initialize() { DefaultEmittedLightAmount = 13; base.Initialize(); }
+        public override void Initialize() { DefaultEmittedLightAmount = 15; base.Initialize(); }
         public override int GetFaceTextureSlot(int face, int value) => 31 + Terrain.ExtractData(value) % 9;
-        private static readonly int[] Emission = { 1, 3, 4, 2, 3, 3, 12, 10, 13 };
+        private static readonly int[] Emission = { 6, 9, 10, 7, 8, 8, 14, 13, 15 };
         public override int GetEmittedLightAmount(int value) => Emission[Terrain.ExtractData(value) % 9];
     }
 }
