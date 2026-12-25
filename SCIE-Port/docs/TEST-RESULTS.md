@@ -15,7 +15,9 @@ $env:SCNET_TEST_JSON_DLL = 'D:\VS2022\Common7\Tools\Newtonsoft.Json.dll'
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -Configuration Release -OutputDir E:\Survivalcraft2\SCIE-Port\artifacts\santa-suit\release
 ```
 
-统一包与版本副本逐字节一致，15,929,999 字节、309 个条目，SHA-256 `08E13C890CB7315794FFA86DD6DDEB9F916107D5761B2C503C417BB36EDA38C9`。唯一 DLL 为 SCIEPort 1.23.2.2，MVID `aa4413cb-a167-4885-862d-10a00205f9e6`。压缩包 CRC、七份新增资源哈希及包内 DLL 与两次独立编译产物逐字节核验通过。
+构建源码对应本地提交 `fa374b2`。统一包与版本副本逐字节一致，15,929,999 字节、309 个条目，SHA-256 `08E13C890CB7315794FFA86DD6DDEB9F916107D5761B2C503C417BB36EDA38C9`。唯一 DLL 为 SCIEPort 1.23.2.2，MVID `aa4413cb-a167-4885-862d-10a00205f9e6`。压缩包 CRC、七份新增资源哈希及包内 DLL 与两次独立编译产物逐字节核验通过。
+
+2026-12-25 再次核对[云天幻境公开目录](https://wxhappylife.top/digital-study/api/game-mods/v1/releases?packageName=SCIEPort)，最新预发布为 1.26.0，目录标注 16,151,529 字节、SHA-256 `66074c82a23eed03187098d1b1e1dcda77b4af6997affa525fcdf5cf5043018c`。该信息仅用于版本比对。圣诞套装测试包没有云端下载地址。
 
 ## 2026-12-19 · 1.23.2 阿努比斯战斗修复
 
