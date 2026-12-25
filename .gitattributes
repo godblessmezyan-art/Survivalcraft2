@@ -46,3 +46,6 @@ SCIE-Port/src/SCIEPort/Assets/Models/WinterSanta.dae text eol=lf
 SCIE-Port/src/SCIEPort/Assets/Models/WinterSleigh.dae text eol=lf
 SCIE-Port/src/SCIEPort/Assets/Models/SantaSuit.dae text eol=lf
 SCIE-Port/src/SCIEPort/Assets/SantaSuit.clo text eol=lf
+SCIE-Port/src/SCIEPort/Assets/Models/Christmas*.dae text eol=lf
+SCIE-Port/src/SCIEPort/Assets/Models/CandyCane.dae text eol=lf
+SCIE-Port/src/SCIEPort/Assets/Blocks/Christmas.csv text eol=lf

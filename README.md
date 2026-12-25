@@ -1,6 +1,6 @@
 <div align="center">
 
-**荒野探险家 [1.23.2.2 · 圣诞老人套装](SCIE-Port/docs/SANTA-SUIT.md)**　基于 1.23.2 的本地测试包。绒帽、外套、绒裤和雪靴可独立穿戴。只用于新测试世界，请勿覆盖云端 1.26.0。
+**荒野探险家 [1.23.2.3 · 圣诞礼物与圣诞袜](SCIE-Port/docs/CHRISTMAS.md)**　打开礼盒会飘出彩带，挂在床边的袜子在睡醒后刷新。保留[圣诞老人四件套](SCIE-Port/docs/SANTA-SUIT.md)。基于 1.23.2，仅限新测试世界，请勿覆盖云端 1.26.0。
 
 荒野探险家 [1.23.2 · 阿努比斯战斗修复](SCIE-Port/docs/ANUBIS.md) · [裂界星门](SCIE-Port/docs/SHARED-VOID-PORTALS.md) · 建筑助手 0.25.3 · 遗迹 1.0.3　[法老石棺与墓穴守卫](SCIE-Port/docs/PYRAMID-GUARDIANS-1.5.0.md) · [合成闪退修复](SCIE-Port/docs/CRAFTING-CRASH-FIX-1.22.10.md) · [厨师与夜间休息](SCIE-Port/docs/CHEF.md) · [联机钢琴与 MP3 旁听](SCIE-Port/docs/PIANO.md)
 

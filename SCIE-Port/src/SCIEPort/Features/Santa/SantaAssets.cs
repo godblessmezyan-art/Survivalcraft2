@@ -55,6 +55,8 @@ namespace SCIEPort.Features.Santa
                 giftSlots.Add((random.Next(3) == 0 ? OffroadCarBlock.Index : MountainShelterBlock.Index, 1, 1));
             int clothing = SantaSuit.RandomGift(random);
             if (clothing != 0) giftSlots.Add((ClothingBlock.Index, 1, 1));
+            giftSlots.Add((ChristmasPresentBlock.Index, 1, 1));
+            giftSlots.Add((ChristmasStockingBlock.Index, 1, 1));
             Select(Supplies, count - giftSlots.Count, giftSlots, random);
             for (int i = 0; i < giftSlots.Count; i++)
             {

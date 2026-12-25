@@ -111,6 +111,7 @@ for ($i = 0; $i -lt 1000; $i++) {
         throw 'Santa cargo lost its generous minimum, distinct slots or positive counts.'
     }
     if ($ids -contains 925 -or $ids -contains 947) { $jackpots++ }
+    if ($ids -notcontains 842 -or $ids -notcontains 843) { throw 'Each new sleigh needs a present and a stocking.' }
     $wearables = @($gifts | Where-Object { [Game.Terrain]::ExtractContents($_.Item1) -eq 203 })
     if ($wearables.Count -ne 1 -or $wearables[0].Item2 -ne 1) { throw 'Expected one wearable per new sleigh.' }
     $data = [Game.Terrain]::ExtractData($wearables[0].Item1)

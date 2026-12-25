@@ -8,6 +8,8 @@ namespace SCIEPort.Features.Santa
     public sealed class SantaVisitPackage : IPackage
     {
         internal const byte Take = 0, Land = 1, Depart = 2, Swing = 3, Throw = 4, Arrive = 5, Full = 6, Recall = 7;
+        internal const byte Unwrap = 8;
+        internal Engine.Point3 Point;
         public byte ID => 224;
         public Client To { get; set; }
         public Client Except { get; set; }
@@ -20,6 +22,7 @@ namespace SCIEPort.Features.Santa
         public void WriteData(PackageStreamWriter writer)
         {
             writer.Write(Action);
+            if (Action == Unwrap) { writer.Write(Point); return; }
             writer.Write(EntityId);
             if (Action != Take) return;
             writer.Write(Slot);
@@ -29,6 +32,7 @@ namespace SCIEPort.Features.Santa
         public void ReadData(PackageStreamReader reader)
         {
             Action = reader.ReadByte();
+            if (Action == Unwrap) { Point = reader.ReadPoint3(); return; }
             EntityId = reader.ReadUInt16();
             if (Action != Take) return;
             Slot = reader.ReadByte();
@@ -37,7 +41,14 @@ namespace SCIEPort.Features.Santa
 
         public void Handle(ProjectNet project, NetNode node, bool isServer)
         {
-            if (project == null || node == null || From == null || EntityId == 0) return;
+            if (project == null || node == null || From == null) return;
+            if (Action == Unwrap)
+            {
+                if (!isServer && ReferenceEquals(From, node.Server))
+                    project.FindSubsystem<SubsystemSantaVisit>(false)?.QueueRibbons(Point);
+                return;
+            }
+            if (EntityId == 0) return;
             if (isServer)
             {
                 if (Action != Take || Slot >= 16 || From.State < ClientState.ProjectLoaded) return;
