@@ -1,5 +1,15 @@
 # 测试结果
 
+## 2026-12-25 · 1.27.0 圣诞套装与礼物
+
+- 构建提交 `81cb0328f1bfb98333c27c2cefcffa43b6686cf5` 合并了另一工作副本的 1.26.0 主线 `2165e19` 和远端 `origin/codex/christmas-suit-and-gifts` 的 `c48ced3`。本地正在开发的创造飞行改动已还原到工作区，未纳入构建。
+- 使用 .NET SDK 9.0.300、net472 1.0.3 引用程序集以及 `D:/Games/SCNET-x25.01.17`，分别执行根 `scripts/Test-Environment.ps1 -GameDir D:/Games/SCNET-x25.01.17` 和 `SCIE-Port/scripts/Build-NetMod.ps1 -GameDir D:/Games/SCNET-x25.01.17 -Configuration Release -OutputDir SCIE-Port/artifacts/christmas-1.27.0`，均退出 0，Release 编译 0 警告、0 错误。构建使用绝对输出路径。
+- 圣诞专项 1,172 项通过。衣物原生合并测试覆盖 16 种混搭，雪橇验证浮空岛无雪降落及礼物货箱。浮空岛规则 3,140,810 项、杜阿特原生 270,557 项、物品栏规则 1,336 项、钓鱼规则 2,526 项通过。书柜、天工绘卷和内置云天书典一起通过统一构建检查。
+- 固定名和版本副本逐字节相同，16,323,001 字节，SHA-256 `8cfd3e4d72b8638d5b4f4e8476bbdc8ec1bb82140ae648aac1d4312c09f6065a`。ZIP 327 条目通过 CRC，包含唯一 DLL，程序集 1.27.0.0，MVID `fae92b09-0ebe-4ce3-9d84-77b86383776b`。较 1.26.0 保留全部 314 个条目，新增 13 项圣诞资源。既有资源中 18 份文本仅行尾不同。
+- PowerShell 直连首次超时。确认公开目录未变后，以同一管理员接口重试，于 `2026-12-25T11:58:31.584Z` 预发布。公开目录首项的版本、预发布标记、文件名、大小和摘要正确。[云天幻境模组更新](https://wxhappylife.top/digital-study/index.html#mod-updates) · [1.27.0 完整下载](https://wxhappylife.top/digital-study/api/game-mods/v1/releases/SCIEPort/1.27.0/netmod) 回读 16,323,001 字节，与本地逐字节一致。
+- 使用已验摘要的 1.26.0 公开包 DLL 调用 `ReleaseUpdates.FindCloudAssets`，以 API 1.42、游戏 2.4.10.6 读取实际公开目录，唯一发现 1.27.0.0，云端来源、预发布标记、文件名、大小、摘要和下载 URL 均匹配。
+- Android 7723 实机触屏、穿戴渲染、彩带表现、旧世界读档和真实联机待验证。
+
 ## 2026-12-25 · 1.23.2.3 圣诞礼物、圣诞袜和拐杖糖（本地测试）
 
 - 基于本地 `4cc7c52`，继承远端主线 `af6fb86` 以及可穿戴圣诞套装。核对本机工作副本、GitHub 主线和云天幻境，公开版 1.26.0 的后续源码尚不可用。保留空岛测试分支。只在新建测试世界试用，不可降级存档。[机制、模型和资源哈希](CHRISTMAS.md)
