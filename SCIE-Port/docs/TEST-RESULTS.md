@@ -9,6 +9,7 @@
 - 实机待验证项包括 Android 7723 触屏放置、各分辨率点取、食用、彩带遮挡与帧率、满袜读档、断线重连、真实单机与房主和普通客户端的同步。未创建或修改玩家存档。
 - Windows PowerShell 运行 `SCIE-Port/scripts/Build-NetMod.ps1 -Configuration Release -OutputDir E:\Survivalcraft2\SCIE-Port\artifacts\holiday\release`。DOTNET_ROLL_FORWARD=Major，SCNET_TEST_JSON_DLL 指向本机同指纹的 Newtonsoft.Json.dll。前两次整包回归分别在雪橇和动物测试输出通过后返回异常退出码，单独复测均通过。用独立 Windows PowerShell、标准模块路径、COMPlus_gcConcurrent=0、DOTNET_PROCESSOR_COUNT=4 从头重跑，未跳过检查。完整构建、动物、雪橇、圣诞专项进程均退出 0，专项 1,172 项通过，6 个新增资源与源文件一致。
 - 固定名与版本副本逐字节相同，16,021,559 字节，SHA-256 `6C7AEA71FB35E36DF67ACE02C2DD0D2A03563AB9522F6FDFF2A56C7E4E32BCC5`。315 个条目 CRC 通过。唯一 DLL 为 SCIEPort 1.23.2.3，与构建输出相同。复查五分类、书柜、钓鱼、圣诞套装和云天书典资源及原生测试。
+- 构建对应源码提交 `d02de1d533e3f87f5ea2071773960143d990613b`。交付前再次核对，GitHub main 仍为 `af6fb86`，云天幻境公开目录仍为 1.26.0（16,151,529 字节，目录 SHA-256 `66074c82a23eed03187098d1b1e1dcda77b4af6997affa525fcdf5cf5043018c`）。本地包基线较旧，未上传或覆盖云端，无本版公开下载地址，未执行云端回读和前版发现。未推送源码。
 
 ## 2026-12-25 · 1.23.2.2 圣诞老人套装（本地测试）
 
