@@ -1,5 +1,17 @@
 # SCIE-Port 兼容性记录
 
+## 1.27.0 · 圣诞更新
+
+合并 1.26.0 浮空主岛和圣诞分支。新增方块 842–844、原生衣物块 203 的衣物索引 204–207，以及 224 号包动作 8。Android 7723 和真实联机待验证。各联机端须使用同一版本。
+
+## 1.23.2.3 · 圣诞礼物与圣诞袜（本地测试）
+
+Windows Net_x25.01.17、2.4.0.0、API 1.42、net472。新增 842–844、Christmas.csv、四个 DAE 和共享贴图。原 SubsystemSantaVisit 追加 HandledBlocks 842、843，使用原生 OnInteract、OnNeighborBlockChanged 和 IDrawable。224 号包新增动作 8，后接 Point3，仅供房主广播开盒位置。动作 0–7 布局保持，联机各端需同版。未增 XDB、加载器 Hook 或存档字段。目标程序集离线登记、交互、睡醒补货和消息读写已确认。其它模组 ID、云端基线整合、Android 7723 与真实联机待验证。[专项记录](CHRISTMAS.md)
+
+## 1.23.2.2 · 圣诞老人套装（本地测试）
+
+Windows Net_x25.01.17、2.4.0.0、API 1.42、net472。原生 203 的衣物索引新增 204–207，四圣兽 200–203 不变。包新增 SantaSuit.clo、SantaSuit.dae、共享材质和四张衣物贴图。使用原 BlocksInitalized、OnModelRendererDrawExtra 和衣物页入口，不新增方块号、存档字段或网络包。目标程序集离线穿脱和模型导入已确认。其它模组索引占用、实际画面、Android 7723 与真实联机待验证。仅限新测试世界。[记录](SANTA-SUIT.md)
+
 ## 1.26.0 · 浮空主岛
 
 Windows Net_x25.01.17，程序集 2.4.0.0、API 1.42、net472，Survivalcraft.exe SHA-256 同 1.25.1。已确认原生 260 个方块常量，最大 263。扩展检查至 820–840，新 ID 835–840 各自唯一，外部模组占用同号仍有冲突风险。沿用地形 Pass4、原生 SpawnCreature、FlyOrder、AttackBody 和圣诞访问协议。新增 SkyIsland.csv、SkyIsland.xdb、三份模型和两张纹理，Project 增加 SCIEPortIslandPlants。旧岛仍按原有 3 号站点读取，新岛使用 MiracleSites 键首项 103。联机各端必须统一安装。Android 7723、真实旧世界与多人联机待验证。[专项](SKY-ISLAND-1.26.0.md)

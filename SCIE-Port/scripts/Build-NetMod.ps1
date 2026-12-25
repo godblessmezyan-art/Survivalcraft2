@@ -884,6 +884,12 @@ try {
         'Assets/Blocks/Gungnir.csv',
         'Assets/Database/Gungnir.xdb',
         'Assets/FourSaints.clo',
+        'Assets/Blocks/Christmas.csv',
+        'Assets/Models/ChristmasPresent.dae',
+        'Assets/Models/ChristmasStocking.dae',
+        'Assets/Models/ChristmasStockingFull.dae',
+        'Assets/Models/CandyCane.dae',
+        'Assets/Textures/Christmas.png',
         'Assets/Models/QinglongCrown.dae',
         'Assets/Textures/QinglongCrown.png',
         'Assets/Models/XuanwuArmorV3.dae',
@@ -2302,6 +2308,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Packaged block behavior bindings failed native
 if ($LASTEXITCODE -ne 0) { throw 'Packaged chef entity, model, meals or work cycle failed validation.' }
 & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Test-SantaVisit.ps1') -GameDir $GameDir -AssemblyPath (Join-Path $build 'SCIEPort.dll') -Package $package
 if ($LASTEXITCODE -ne 0) { throw 'Packaged Santa entity, sleigh or gift transactions failed validation.' }
+& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Test-Christmas.ps1') -GameDir $GameDir -AssemblyPath (Join-Path $build 'SCIEPort.dll') -Package $package
+if ($LASTEXITCODE -ne 0) { throw 'Christmas placement, opening, sleep refresh or package checks failed.' }
 & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Test-Fishing.ps1') -GameDir $GameDir -AssemblyPath (Join-Path $build 'SCIEPort.dll') -Package $package
 if ($LASTEXITCODE -ne 0) { throw 'Packaged fishing checks failed.' }
 & (Join-Path $PSScriptRoot 'Test-Tiangong.ps1') -GameDir $GameDir -AssemblyPath (Join-Path $build 'SCIEPort.dll') -Package $package -PackageOnly

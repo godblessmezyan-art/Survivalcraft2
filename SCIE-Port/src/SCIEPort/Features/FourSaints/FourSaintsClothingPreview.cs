@@ -1,6 +1,7 @@
 using Engine;
 using Engine.Graphics;
 using Game;
+using SCIEPort.Features.Santa;
 
 namespace SCIEPort.Features.FourSaints
 {
@@ -79,6 +80,8 @@ namespace SCIEPort.Features.FourSaints
                 QinglongCrownRenderer.QueuePreview(m_renderer, m_player, Model,
                     m_absoluteBoneTransforms, placement, color, m_environment);
                 FourSaintsArmorRenderer.QueuePreview(m_renderer, m_player, Model,
+                    m_absoluteBoneTransforms, placement, color, m_environment);
+                SantaSuitRenderer.Queue(m_renderer, SantaSuit.WornParts(m_player.ComponentClothing), Model,
                     m_absoluteBoneTransforms, placement, color, m_environment);
                 // DrawMeshBlock applies the UI projection above on the CPU. Do not project again
                 // with a world camera; depth and scissor remain the native mannequin's states.

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Game;
 using SCIEPort.Features.Inventory;
+using SCIEPort.Features.Santa;
 
 using Engine;
 using Engine.Graphics;
@@ -16,22 +17,26 @@ namespace SCIEPort.Features.FourSaints
         /// <summary>Preserves the native clothing block ID and all existing save values.</summary>
         public new const int Index = 203;
 
-        /// <summary>Uses the actual V3 armor meshes for data 200-203; other clothes retain native icons.</summary>
+        /// <summary>Use wearable meshes for the two sets and native icons for other clothing.</summary>
         public override void DrawBlock(PrimitivesRenderer3D renderer, int value, Color color, float size,
             ref Matrix matrix, DrawBlockEnvironmentData environment)
         {
-            if (GetClothingIndex(Terrain.ExtractData(value)) == FourSaintsRules.QinglongIndex &&
+            int index = GetClothingIndex(Terrain.ExtractData(value));
+            if (PortInventoryRules.IsSanta(Index, index) &&
+                SantaSuitRenderer.DrawIcon(index, renderer, color, size, ref matrix, environment)) return;
+            if (index == FourSaintsRules.QinglongIndex &&
                 QinglongCrownRenderer.DrawIcon(renderer, color, size, ref matrix, environment)) return;
-            if (FourSaintsArmorRenderer.DrawIcon(GetClothingIndex(Terrain.ExtractData(value)),
-                renderer, color, size, ref matrix, environment)) return;
+            if (FourSaintsArmorRenderer.DrawIcon(index, renderer, color, size, ref matrix, environment)) return;
             base.DrawBlock(renderer, value, color, size, ref matrix, environment);
         }
 
-        /// <summary>Only the four native DATA indices move tabs; ordinary/dyed clothing keeps native categories.</summary>
+        /// <summary>Keep ordinary and dyed clothing in their native categories.</summary>
         public override string GetCategory(int value)
         {
             int clothingIndex=GetClothingIndex(Terrain.ExtractData(value));
-            return PortInventoryRules.IsSaint(Terrain.ExtractContents(value),clothingIndex) ? PortInventoryRules.Gear : base.GetCategory(value);
+            int contents = Terrain.ExtractContents(value);
+            return PortInventoryRules.IsSaint(contents, clothingIndex) || PortInventoryRules.IsSanta(contents, clothingIndex)
+                ? PortInventoryRules.Gear : base.GetCategory(value);
         }
 
         /// <summary>Enumerates native and mod clothing without dereferencing sparse null slots.</summary>

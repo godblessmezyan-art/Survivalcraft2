@@ -1,5 +1,35 @@
 # 测试结果
 
+## 2026-12-25 · 1.23.2.3 圣诞礼物、圣诞袜和拐杖糖（本地测试）
+
+- 基于本地 `4cc7c52`，继承远端主线 `af6fb86` 以及可穿戴圣诞套装。核对本机工作副本、GitHub 主线和云天幻境，公开版 1.26.0 的后续源码尚不可用。保留空岛测试分支。只在新建测试世界试用，不可降级存档。[机制、模型和资源哈希](CHRISTMAS.md)
+- 分别运行根目录和 SCIE-Port 的 `scripts/Test-Environment.ps1`。Windows Net_x25.01.17、2.4.0.0、API 1.42、net472，Survivalcraft.exe SHA-256 为 `3D14B8D698546F13E66FBF49DBCFAC45A2CDDFC97709D738050DF2E1CC74A7AD`。查到 260 个原生方块 ID，最大 263。核对目标程序集和当前模组的 842–844 均无重复。
+- `Test-Christmas.ps1` 在目标程序集上检查原生 CSV、PNG、四个 DAE、BlockMesh、三个创造值、四面挂墙、空满交互框、拒绝覆盖、隔墙、连点、掉落和 224 动作 8 的序列化。图形句柄离线占位。另检查 2,932 个三角面，绕序与法线一致，UV 在范围内。1,000 次开盒涵盖三种苹果数量和全部 12 项随机池，每次都有一根拐杖糖。彩带触发一次、同时 8 组上限和到期清理通过。
+- 本地模拟单机醒来补货、短睡打断、距离、未取更换、拆除满袜和同一轮九只袜子每帧最多四次写入，角色死亡中止剩余队列。模拟房主处理两名玩家的重叠睡眠及争领，仅发一件。普通客户端不自行开盒掉落或写入袜子。雪橇另抽 1,000 车，新增两件、套装和原贵重物品规则均保留。
+- 实机待验证项包括 Android 7723 触屏放置、各分辨率点取、食用、彩带遮挡与帧率、满袜读档、断线重连、真实单机与房主和普通客户端的同步。未创建或修改玩家存档。
+- Windows PowerShell 运行 `SCIE-Port/scripts/Build-NetMod.ps1 -Configuration Release -OutputDir E:\Survivalcraft2\SCIE-Port\artifacts\holiday\release`。DOTNET_ROLL_FORWARD=Major，SCNET_TEST_JSON_DLL 指向本机同指纹的 Newtonsoft.Json.dll。前两次整包回归分别在雪橇和动物测试输出通过后返回异常退出码，单独复测均通过。用独立 Windows PowerShell、标准模块路径、COMPlus_gcConcurrent=0、DOTNET_PROCESSOR_COUNT=4 从头重跑，未跳过检查。完整构建、动物、雪橇、圣诞专项进程均退出 0，专项 1,172 项通过，6 个新增资源与源文件一致。
+- 固定名与版本副本逐字节相同，16,021,559 字节，SHA-256 `6C7AEA71FB35E36DF67ACE02C2DD0D2A03563AB9522F6FDFF2A56C7E4E32BCC5`。315 个条目 CRC 通过。唯一 DLL 为 SCIEPort 1.23.2.3，与构建输出相同。复查五分类、书柜、钓鱼、圣诞套装和云天书典资源及原生测试。
+- 构建对应源码提交 `d02de1d533e3f87f5ea2071773960143d990613b`。交付前再次核对，GitHub main 仍为 `af6fb86`，云天幻境公开目录仍为 1.26.0（16,151,529 字节，目录 SHA-256 `66074c82a23eed03187098d1b1e1dcda77b4af6997affa525fcdf5cf5043018c`）。本地包基线较旧，未上传或覆盖云端，无本版公开下载地址，未执行云端回读和前版发现。未推送源码。
+
+## 2026-12-25 · 1.23.2.2 圣诞老人套装（本地测试）
+
+- 基线为本地及 GitHub 主线 `af6fb86` 的 1.23.2，空岛测试分支 `faf4620` 保留在原分支。公开目录最新为 1.26.0，当前可访问的主线缺少新版源码，未上传、未触发云端更新发现验证。测试包仅限新世界，不可覆盖新版存档。[套装与资源哈希](SANTA-SUIT.md)
+- 运行根目录和 SCIE-Port 的 `scripts/Test-Environment.ps1`。Windows Net_x25.01.17、2.4.0.0、API 1.42、net472 目标指纹与 ABI 已确认。原生方块常量 260 项，最大 263。复用 203，原生衣物未占用 204–207。
+- `SCIE-Port/scripts/Test-SantaVisit.ps1` 调用 `Test-SantaSuit.ps1`。目标 `CombineClo`、衣物加载、缺失项补登、四个创造值、原生穿脱、同层互斥、带损耗的 16 种混搭与全脱、四组男女模型骨架校准、8 个分组和 4 个图标的 BlockMesh 构建与重置均通过。PNG 使用原生解码，图形设备句柄离线占位。另查 3,368 个三角面无退化、法线绕序一致、UV 在界内。1,000 次抽取每辆新雪橇有一件，四种均出现，保留 8–12 格、两组贵重物资与大奖分布检查。
+- 单机与主机沿用原货箱生成和持久化，普通玩家通过原 224 号包取礼。已有货箱不重抽。离线检查已确认，真实单机、主机、普通客户端、Android 7723 触屏、旋转预览、动态穿插、第一人称和读档待验证。
+- 初次编译使用的 NuGet 引用路径不存在，改用已安装的 .NET Framework 4.7.2 目标包。首次完整构建发现新增 Santa 主题与既有 PixelFX 快照不同，按天工绘卷先例仅剔除确切新增行后比对原哈希。再次构建时游戏目录的 JSON 依赖被 Windows 来源标记阻止加载，按仓库测试入口指定本机同字节依赖。未改游戏目录。
+- 完整 Release 构建退出 0。物品栏纯规则 1,336 项、目标 API 633 项、四圣兽、PixelFX、书柜、钓鱼、天工绘卷、内置云天书典与统一包校验已通过。测试引用与游戏目录的 Newtonsoft.Json.dll 均为 SHA-256 `E1E27AF7B07EEEDF5CE71A9255F0422816A6FC5849A483C6714E1B472044FA9D`。
+
+```powershell
+$env:DOTNET_ROLL_FORWARD = 'Major'
+$env:SCNET_TEST_JSON_DLL = 'D:\VS2022\Common7\Tools\Newtonsoft.Json.dll'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -Configuration Release -OutputDir E:\Survivalcraft2\SCIE-Port\artifacts\santa-suit\release
+```
+
+构建源码对应本地提交 `fa374b2`。统一包与版本副本逐字节一致，15,929,999 字节、309 个条目，SHA-256 `08E13C890CB7315794FFA86DD6DDEB9F916107D5761B2C503C417BB36EDA38C9`。唯一 DLL 为 SCIEPort 1.23.2.2，MVID `aa4413cb-a167-4885-862d-10a00205f9e6`。压缩包 CRC、七份新增资源哈希及包内 DLL 与两次独立编译产物逐字节核验通过。
+
+2026-12-25 再次核对[云天幻境公开目录](https://wxhappylife.top/digital-study/api/game-mods/v1/releases?packageName=SCIEPort)，最新预发布为 1.26.0，目录标注 16,151,529 字节、SHA-256 `66074c82a23eed03187098d1b1e1dcda77b4af6997affa525fcdf5cf5043018c`。该信息仅用于版本比对。圣诞套装测试包没有云端下载地址。
+
 ## 1.26.0 · 浮空主岛
 
 - 从本地 main 的 57a023c 开发，已包含 origin/main 的 af6fb86。相邻 Surviveft2 不是 Git 工作副本。Windows Net_x25.01.17 游戏目录 D:/Games/SCNET-x25.01.17。用户目录 .dotnet 的 SDK 9.0.300、DOTNET_ROLL_FORWARD=Major、NuGet 1.0.3 的 net472 FrameworkPathOverride，SCNET_GAME_DIR 指向游戏目录。根和 SCIE-Port 各自的 scripts/Test-Environment.ps1 -GameDir 指定上述目录均通过。

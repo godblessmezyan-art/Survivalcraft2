@@ -376,6 +376,7 @@ namespace SCIEPort.Mod
         {
             QinglongCrownRenderer.Draw(componentModel, camera);
             FourSaintsArmorRenderer.Draw(componentModel, camera);
+            SantaSuitRenderer.Draw(componentModel, camera);
             AwakenedStormhammerVisuals.TouchAvatar(componentModel, camera);
             FourSaintsVisuals.TouchAvatar(componentModel, camera);
         }
@@ -525,6 +526,7 @@ namespace SCIEPort.Mod
             {
                 Log.Error("[SCIEPort] Four Saints clothing registration failed: " + exception);
             }
+            SantaSuit.EnsureRegistered(Entity);
             PortInventoryCatalog.Initialize();
         }
 

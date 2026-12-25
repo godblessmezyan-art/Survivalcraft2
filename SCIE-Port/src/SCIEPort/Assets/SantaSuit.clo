@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<SCIEPortSantaSuit><Clothes>
+  <ClothingData Index="204" DisplayName="圣诞老人绒帽" Description="冬青红果，雪白长须。" Slot="Head" ArmorProtection="0.1" Sturdiness="50" Insulation="2.0" MovementSpeedFactor="1" SteedMovementSpeedFactor="1" DensityModifier="0" IsOuter="True" CanBeDyed="False" Layer="10" PlayerLevelRequired="1" TextureName="Textures/Clothing/SantaHat" ImpactSoundsFolder="Audio/Impacts/Soft" />
+  <ClothingData Index="205" DisplayName="圣诞老人外套" Description="金扣腰带，绒边手套。" Slot="Torso" ArmorProtection="0.15" Sturdiness="80" Insulation="3.0" MovementSpeedFactor="1" SteedMovementSpeedFactor="1" DensityModifier="0" IsOuter="True" CanBeDyed="False" Layer="10" PlayerLevelRequired="1" TextureName="Textures/Clothing/SantaCoat" ImpactSoundsFolder="Audio/Impacts/Soft" />
+  <ClothingData Index="206" DisplayName="圣诞老人绒裤" Description="深红绒布，双层护膝。" Slot="Legs" ArmorProtection="0.1" Sturdiness="60" Insulation="2.0" MovementSpeedFactor="1" SteedMovementSpeedFactor="1" DensityModifier="0" IsOuter="True" CanBeDyed="False" Layer="10" PlayerLevelRequired="1" TextureName="Textures/Clothing/SantaPants" ImpactSoundsFolder="Audio/Impacts/Soft" />
+  <ClothingData Index="207" DisplayName="圣诞老人雪靴" Description="白绒靴口，厚底黑皮。" Slot="Feet" ArmorProtection="0.15" Sturdiness="70" Insulation="2.0" MovementSpeedFactor="1" SteedMovementSpeedFactor="1" DensityModifier="0" IsOuter="True" CanBeDyed="False" Layer="10" PlayerLevelRequired="1" TextureName="Textures/Clothing/SantaBoots" ImpactSoundsFolder="Audio/Impacts/Soft" />
+</Clothes></SCIEPortSantaSuit>

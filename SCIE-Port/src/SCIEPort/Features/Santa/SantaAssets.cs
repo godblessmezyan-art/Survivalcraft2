@@ -53,13 +53,18 @@ namespace SCIEPort.Features.Santa
             Select(Valuables, 2, giftSlots, random);
             if (random.Next(10) == 0)
                 giftSlots.Add((random.Next(3) == 0 ? OffroadCarBlock.Index : MountainShelterBlock.Index, 1, 1));
+            int clothing = SantaSuit.RandomGift(random);
+            if (clothing != 0) giftSlots.Add((ClothingBlock.Index, 1, 1));
+            giftSlots.Add((ChristmasPresentBlock.Index, 1, 1));
+            giftSlots.Add((ChristmasStockingBlock.Index, 1, 1));
             Select(Supplies, count - giftSlots.Count, giftSlots, random);
             for (int i = 0; i < giftSlots.Count; i++)
             {
                 int j = random.Next(i, giftSlots.Count);
                 var gift = giftSlots[j];
                 giftSlots[j] = giftSlots[i];
-                yield return (Terrain.MakeBlockValue(gift.Index), random.Next(gift.Min, gift.Max + 1));
+                int value = gift.Index == ClothingBlock.Index ? clothing : Terrain.MakeBlockValue(gift.Index);
+                yield return (value, random.Next(gift.Min, gift.Max + 1));
             }
         }
 

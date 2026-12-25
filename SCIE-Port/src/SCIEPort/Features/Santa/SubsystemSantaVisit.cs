@@ -10,7 +10,7 @@ using TemplatesDatabase;
 
 namespace SCIEPort.Features.Santa
 {
-    public sealed class SubsystemSantaVisit : SubsystemBlockBehavior, IUpdateable
+    public sealed partial class SubsystemSantaVisit : SubsystemBlockBehavior, IUpdateable, IDrawable
     {
         internal const string GuestTemplate = "SCIEPortWinterSanta", SleighTemplate = "SCIEPortWinterSleigh";
         private const float GiftReach = 6.5f;
@@ -29,7 +29,7 @@ namespace SCIEPort.Features.Santa
 
         internal static bool IsAuthority => CommonLib.WorkType != WorkType.Client;
         internal ComponentWinterSleigh Cargo { get; private set; }
-        public override int[] HandledBlocks => new[] { SantaEggBlock.Index };
+        public override int[] HandledBlocks => new[] { SantaEggBlock.Index, ChristmasPresentBlock.Index, ChristmasStockingBlock.Index };
         // The seat manager captures driver input at -5, before the native player at 0.
         public UpdateOrder UpdateOrder => (UpdateOrder)(-4);
 
@@ -50,6 +50,13 @@ namespace SCIEPort.Features.Santa
             values.SetValue("NextVisit", nextVisit);
         }
 
+        public override void Dispose()
+        {
+            ClearChristmas();
+            SantaSuitRenderer.Reset();
+            base.Dispose();
+        }
+
         public override void OnEntityAdded(Entity entity)
         {
             base.OnEntityAdded(entity);
@@ -61,6 +68,8 @@ namespace SCIEPort.Features.Santa
 
         public override void OnEntityRemoved(Entity entity)
         {
+            ComponentPlayer player = entity.FindComponent<ComponentPlayer>(false);
+            if (player != null) sleepers.Remove(player);
             SantaCargoWidget.Remove(entity);
             if (Cargo?.Entity == entity) Cargo = null;
             if (guest?.Entity == entity) guest = null;
@@ -91,8 +100,10 @@ namespace SCIEPort.Features.Santa
 
         public void Update(float dt)
         {
+            UpdateRibbons(dt);
             if (Cargo != null) UpdatePlayerControls(Cargo, dt);
             if (!IsAuthority) return;
+            UpdateStockings();
             double now = info.TotalElapsedGameTime;
             if (Cargo == null)
             {
