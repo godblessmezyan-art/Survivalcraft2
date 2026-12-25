@@ -9,7 +9,7 @@ namespace SCIEPort.Features.Inventory
         internal const string Structures = "SCIEPort.Structures", Nature = "SCIEPort.Nature", Misc = "SCIEPort.Misc";
         internal static readonly string[] Categories = { Artifacts, Gear, Vehicles, Structures, Nature, Misc };
         internal static readonly string[] Labels = { "神器", "装备与工具", "载具", "建造与家居", "自然与生物", "移植杂项" };
-        internal enum Theme { None, Mjolnir, FalseHammer, Gungnir, Poseidon, OmniscientEye, DevouringEye, AbyssReaper, Qinglong, Xuanwu, Baihu, Zhuque, Artifact, Excalibur, Codex, CelestialCodex, Tiangong }
+        internal enum Theme { None, Mjolnir, FalseHammer, Gungnir, Poseidon, OmniscientEye, DevouringEye, AbyssReaper, Qinglong, Xuanwu, Baihu, Zhuque, Artifact, Excalibur, Codex, CelestialCodex, Tiangong, Santa }
         internal struct Rgba
         {
             internal byte R,G,B,A;
@@ -18,9 +18,12 @@ namespace SCIEPort.Features.Inventory
         internal struct Skin { internal Rgba Center, Border; }
         internal static bool IsCategory(string category) => Array.IndexOf(Categories,category)>=0;
         internal static bool IsSaint(int contents,int clothingIndex) => contents==203 && clothingIndex>=200 && clothingIndex<=203;
+        internal const int SantaHat = 204, SantaBoots = 207;
+        internal static bool IsSanta(int contents,int clothingIndex) => contents==203 && clothingIndex>=SantaHat && clothingIndex<=SantaBoots;
         internal static Theme Select(int contents,int clothingIndex,string category)
         {
             if(IsSaint(contents,clothingIndex))return (Theme)((int)Theme.Qinglong+clothingIndex-200);
+            if(IsSanta(contents,clothingIndex))return Theme.Santa;
             switch(contents)
             {
                 case 942:return Theme.Mjolnir;
@@ -58,6 +61,7 @@ namespace SCIEPort.Features.Inventory
                 case Theme.Xuanwu:return Pair(13,31,63,205,8,18,29,15,98,171,211,225,34,36,30,25,pulse);
                 case Theme.Baihu:return Pair(47,46,43,205,17,17,16,15,202,187,143,225,31,34,38,25,pulse);
                 case Theme.Zhuque:return Pair(65,22,20,205,24,13,8,15,214,119,59,225,36,46,34,25,pulse);
+                case Theme.Santa:return Pair(14,51,46,217,7,19,15,11,236,203,138,234,18,30,49,18,pulse);
                 case Theme.Artifact:return Pair(24,29,57,205,10,10,16,15,187,151,80,225,35,34,30,25,pulse);
                 default:return default(Skin);
             }

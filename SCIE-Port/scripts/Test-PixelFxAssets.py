@@ -115,7 +115,12 @@ def main():
     for path, expected in baseline['files'].items():
         source = (PROJECT / path).read_bytes().replace(b'\r\n', b'\n')
         if path == 'Features/Inventory/PortInventoryRules.cs':
-            # Only Tiangong's additive theme registration is excluded; all old themes stay frozen.
+            # Strip only the exact additive registrations. Keep the original baseline for every old theme.
+            source = source.replace(b'Tiangong, Santa }', b'Tiangong }')
+            source = source.replace(b'        internal const int SantaHat = 204, SantaBoots = 207;\n', b'')
+            source = source.replace(b'        internal static bool IsSanta(int contents,int clothingIndex) => contents==203 && clothingIndex>=SantaHat && clothingIndex<=SantaBoots;\n', b'')
+            source = source.replace(b'            if(IsSanta(contents,clothingIndex))return Theme.Santa;\n', b'')
+            source = source.replace(b'                case Theme.Santa:return Pair(14,51,46,217,7,19,15,11,236,203,138,234,18,30,49,18,pulse);\n', b'')
             source = source.replace(b'Codex, CelestialCodex, Tiangong }', b'Codex, CelestialCodex }')
             source = source.replace(b'                case 971:return Theme.Tiangong;\n', b'')
             source = source.replace(b'                case Theme.Tiangong:return Pair(9,55,63,210,8,20,22,10,213,173,82,235,20,25,28,15,pulse);\n', b'')

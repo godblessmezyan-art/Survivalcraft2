@@ -49,6 +49,12 @@ namespace SCIEPort.Features.Santa
             values.SetValue("NextVisit", nextVisit);
         }
 
+        public override void Dispose()
+        {
+            SantaSuitRenderer.Reset();
+            base.Dispose();
+        }
+
         public override void OnEntityAdded(Entity entity)
         {
             base.OnEntityAdded(entity);

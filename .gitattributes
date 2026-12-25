@@ -44,3 +44,5 @@ SCIE-Port/src/SCIEPort/Assets/Models/RoyalArcher.dae text eol=lf
 # Preserve the documented Santa and sleigh asset hashes on Windows checkouts.
 SCIE-Port/src/SCIEPort/Assets/Models/WinterSanta.dae text eol=lf
 SCIE-Port/src/SCIEPort/Assets/Models/WinterSleigh.dae text eol=lf
+SCIE-Port/src/SCIEPort/Assets/Models/SantaSuit.dae text eol=lf
+SCIE-Port/src/SCIEPort/Assets/SantaSuit.clo text eol=lf

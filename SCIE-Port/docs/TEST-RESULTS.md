@@ -1,5 +1,22 @@
 # 测试结果
 
+## 2026-12-25 · 1.23.2.2 圣诞老人套装（本地测试）
+
+- 基线为本地及 GitHub 主线 `af6fb86` 的 1.23.2，空岛测试分支 `faf4620` 保留在原分支。公开目录最新为 1.26.0，当前可访问的主线缺少新版源码，未上传、未触发云端更新发现验证。测试包仅限新世界，不可覆盖新版存档。[套装与资源哈希](SANTA-SUIT.md)
+- 运行根目录和 SCIE-Port 的 `scripts/Test-Environment.ps1`。Windows Net_x25.01.17、2.4.0.0、API 1.42、net472 目标指纹与 ABI 已确认。原生方块常量 260 项，最大 263。复用 203，原生衣物未占用 204–207。
+- `SCIE-Port/scripts/Test-SantaVisit.ps1` 调用 `Test-SantaSuit.ps1`。目标 `CombineClo`、衣物加载、缺失项补登、四个创造值、原生穿脱、同层互斥、带损耗的 16 种混搭与全脱、四组男女模型骨架校准、8 个分组和 4 个图标的 BlockMesh 构建与重置均通过。PNG 使用原生解码，图形设备句柄离线占位。另查 3,368 个三角面无退化、法线绕序一致、UV 在界内。1,000 次抽取每辆新雪橇有一件，四种均出现，保留 8–12 格、两组贵重物资与大奖分布检查。
+- 单机与主机沿用原货箱生成和持久化，普通玩家通过原 224 号包取礼。已有货箱不重抽。离线检查已确认，真实单机、主机、普通客户端、Android 7723 触屏、旋转预览、动态穿插、第一人称和读档待验证。
+- 初次编译使用的 NuGet 引用路径不存在，改用已安装的 .NET Framework 4.7.2 目标包。首次完整构建发现新增 Santa 主题与既有 PixelFX 快照不同，按天工绘卷先例仅剔除确切新增行后比对原哈希。再次构建时游戏目录的 JSON 依赖被 Windows 来源标记阻止加载，按仓库测试入口指定本机同字节依赖。未改游戏目录。
+- 完整 Release 构建退出 0。物品栏纯规则 1,336 项、目标 API 633 项、四圣兽、PixelFX、书柜、钓鱼、天工绘卷、内置云天书典与统一包校验已通过。测试引用与游戏目录的 Newtonsoft.Json.dll 均为 SHA-256 `E1E27AF7B07EEEDF5CE71A9255F0422816A6FC5849A483C6714E1B472044FA9D`。
+
+```powershell
+$env:DOTNET_ROLL_FORWARD = 'Major'
+$env:SCNET_TEST_JSON_DLL = 'D:\VS2022\Common7\Tools\Newtonsoft.Json.dll'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File SCIE-Port/scripts/Build-NetMod.ps1 -Configuration Release -OutputDir E:\Survivalcraft2\SCIE-Port\artifacts\santa-suit\release
+```
+
+统一包与版本副本逐字节一致，15,929,999 字节、309 个条目，SHA-256 `08E13C890CB7315794FFA86DD6DDEB9F916107D5761B2C503C417BB36EDA38C9`。唯一 DLL 为 SCIEPort 1.23.2.2，MVID `aa4413cb-a167-4885-862d-10a00205f9e6`。压缩包 CRC、七份新增资源哈希及包内 DLL 与两次独立编译产物逐字节核验通过。
+
 ## 2026-12-19 · 1.23.2 阿努比斯战斗修复
 
 - 使用 net472 1.0.3 参考程序集设置 `FrameworkPathOverride`、`DOTNET_ROLL_FORWARD=Major`，运行 `Build-NetMod.ps1`，949 行日志、0 错误，环境、ABI、XDB、模型、PixelFX、绘卷、家居、钓鱼与包校验全部通过。构建前修正两处校验：`Test-Database.ps1` 补入原生 StareBehavior/LookAroundBehavior 模板 GUID；`GuidCompatibilityProbe` 的兼容 shim 调用数由 5 更新为 9（新增裂界星门个人路线读取）。

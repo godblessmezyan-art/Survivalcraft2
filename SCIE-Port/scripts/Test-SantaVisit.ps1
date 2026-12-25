@@ -20,6 +20,13 @@ $content = [IO.Compression.ZipArchive]::new($decoded, [IO.Compression.ZipArchive
 try {
     $reader = [IO.StreamReader]::new($content.GetEntry('Assets/Database.xml').Open())
     try { $databaseXml = [Xml.Linq.XElement]::Parse($reader.ReadToEnd()) } finally { $reader.Dispose() }
+    $reader = [IO.StreamReader]::new($content.GetEntry('Assets/Clothes.xml').Open())
+    try { $nativeClothes = [Xml.Linq.XElement]::Parse($reader.ReadToEnd()) } finally { $reader.Dispose() }
+    $mannequins = @{}
+    foreach ($name in 'HumanMale','HumanFemale','OuterClothingMale','OuterClothingFemale') {
+        $stream = $content.GetEntry("Assets/Models/$name.dae").Open()
+        try { $mannequins[$name] = [Engine.Media.ModelData]::Load($stream) } finally { $stream.Dispose() }
+    }
 } finally { $content.Dispose() }
 foreach ($xdb in Get-ChildItem -LiteralPath (Join-Path $assets 'Database') -Filter *.xdb) {
     $stream = $xdb.OpenRead()
@@ -89,6 +96,8 @@ if ([Math]::Abs($approach.Y - 75.6) -gt .001 -or [Math]::Abs($departure.Y - 75.6
 }
 
 $flags = [Reflection.BindingFlags]'Static,NonPublic'
+& (Join-Path $PSScriptRoot 'Test-SantaSuit.ps1') -Mod $mod -Assets $assets -NativeClothes $nativeClothes -Models $mannequins
+$garments = [Collections.Generic.HashSet[int]]::new()
 $roll = $mod.GetType('SCIEPort.Features.Santa.SantaGifts', $true).GetMethod('Create', $flags)
 $random = [Random]::new(54021)
 $rich = @([Game.DiamondChunkBlock]::Index, [Game.DiamondAxeBlock]::Index, [Game.DiamondPickaxeBlock]::Index,
@@ -102,7 +111,13 @@ for ($i = 0; $i -lt 1000; $i++) {
         throw 'Santa cargo lost its generous minimum, distinct slots or positive counts.'
     }
     if ($ids -contains 925 -or $ids -contains 947) { $jackpots++ }
+    $wearables = @($gifts | Where-Object { [Game.Terrain]::ExtractContents($_.Item1) -eq 203 })
+    if ($wearables.Count -ne 1 -or $wearables[0].Item2 -ne 1) { throw 'Expected one wearable per new sleigh.' }
+    $data = [Game.Terrain]::ExtractData($wearables[0].Item1)
+    if ($data -notin (204..207)) { throw 'Sleigh clothing must be a new Santa garment.' }
+    [void]$garments.Add($data)
 }
+if ($garments.Count -ne 4) { throw 'Missing Santa gift variant.' }
 if ($jackpots -lt 65 -or $jackpots -gt 140) { throw "Unexpected jackpot distribution: $jackpots/1000." }
 
 $inventory = [Activator]::CreateInstance($mod.GetType('SCIEPort.Features.Santa.ComponentSantaCargo', $true))
@@ -439,7 +454,9 @@ if ($Package) {
     $archive = [IO.Compression.ZipFile]::OpenRead([IO.Path]::GetFullPath($Package))
     try {
         foreach ($path in @('Database/SantaVisit.xdb', 'Models/WinterSanta.dae', 'Models/WinterSleigh.dae',
-            'Textures/SantaVisit.png', 'Textures/SantaEgg.png', 'Audio/SCIESantaBell.wav')) {
+            'Textures/SantaVisit.png', 'Textures/SantaEgg.png', 'Audio/SCIESantaBell.wav',
+            'SantaSuit.clo', 'Models/SantaSuit.dae', 'Textures/SantaSuit.png', 'Textures/Clothing/SantaHat.png',
+            'Textures/Clothing/SantaCoat.png', 'Textures/Clothing/SantaPants.png', 'Textures/Clothing/SantaBoots.png')) {
             $item = $archive.GetEntry("Assets/$path")
             if ($null -eq $item -or $item.Length -ne (Get-Item -LiteralPath (Join-Path $assets $path)).Length) {
                 throw "Missing Santa package asset $path."

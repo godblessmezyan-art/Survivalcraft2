@@ -84,11 +84,11 @@ foreach($t in $inventoryTypes){
 }
 $inventoryClothes=[Activator]::CreateInstance($inventoryAssembly.GetType('SCIEPort.Features.FourSaints.ClothingBlock',$true))
 $inventoryClothes.DefaultCategory='Clothes';$inventoryClothes.BlockIndex=203;$inventoryBlocks[203]=$inventoryClothes
-foreach($idx in @(0,200,201,202,203)) { foreach($color in @(0,5,15)){foreach($damage in @(0,8,15)){
+foreach($idx in @(0,199,200,201,202,203,204,205,206,207,208,255)) { foreach($color in @(0,5,15)){foreach($damage in @(0,8,15)){
     $data=[Game.ClothingBlock]::SetClothingColor([Game.ClothingBlock]::SetClothingIndex(0,$idx),$color)
     $value=$inventoryClothes.SetDamage([Game.Terrain]::MakeBlockValue(203,0,$data),$damage)
-    $expected=if($idx -ge 200){'SCIEPort.Gear'}elseif($color -eq 0){'Clothes'}else{'Dyed'}
-    if($inventoryClothes.GetCategory($value) -ne $expected){throw 'Saint DATA/damage/dye category isolation failed.'}
+    $expected=if($idx -ge 200 -and $idx -le 207){'SCIEPort.Gear'}elseif($color -eq 0){'Clothes'}else{'Dyed'}
+    if($inventoryClothes.GetCategory($value) -ne $expected){throw 'Equipment DATA/damage/dye category isolation failed.'}
     $inventoryChecks++
 }}}
 # Exercise the actual target localization merge and idempotent category registration in this headless process.

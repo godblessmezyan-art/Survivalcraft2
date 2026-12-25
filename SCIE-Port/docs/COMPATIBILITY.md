@@ -1,5 +1,9 @@
 # SCIE-Port 兼容性记录
 
+## 1.23.2.2 · 圣诞老人套装（本地测试）
+
+Windows Net_x25.01.17、2.4.0.0、API 1.42、net472。原生 203 的衣物索引新增 204–207，四圣兽 200–203 不变。包新增 SantaSuit.clo、SantaSuit.dae、共享材质和四张衣物贴图。使用原 BlocksInitalized、OnModelRendererDrawExtra 和衣物页入口，不新增方块号、存档字段或网络包。目标程序集离线穿脱和模型导入已确认。其它模组索引占用、实际画面、Android 7723 与真实联机待验证。仅限新测试世界。[记录](SANTA-SUIT.md)
+
 ## 1.23.2 · 阿努比斯战斗修复
 
 目标仍为 Net_x25.01.17、2.4.0.0、API 1.42、net472。将阿努比斯从 LandAnimal 改为 AICreature，移除 RunAwayBehavior 和 MoveAwayBehavior 的继承来源。创造模式仍保护玩家，但阿努比斯会主动锁定并反击。追击和受击范围统一为 36 格。HUD 不再扫描神器技能按钮，改为独立的顶部非交互式血条。Windows 完整构建、目标程序集编译与包校验已确认；Android 7723、实际战斗数值与真实联机待验证。[说明](ANUBIS.md)

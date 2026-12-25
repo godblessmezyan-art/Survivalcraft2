@@ -20,6 +20,9 @@ internal static class Program
         {
             Check(PortInventoryRules.IsSaint(203,index)==(index>=200 && index<=203),"clothing DATA isolation");
             Check(!PortInventoryRules.IsSaint(204,index),"not another block");
+            bool santa = index>=204 && index<=207;
+            Check((PortInventoryRules.Select(203,index,"Clothes")==PortInventoryRules.Theme.Santa)==santa,"Santa clothing isolation");
+            Check(!PortInventoryRules.IsSanta(204,index),"Santa clothing requires block 203");
         }
         foreach(int id in new[]{942,943,948,949,950,951,952,953,955,971})
             Check(PortInventoryRules.Select(id,-1,PortInventoryRules.Artifacts)!=PortInventoryRules.Theme.Artifact,"current artifacts require authored themes");
@@ -49,6 +52,8 @@ internal static class Program
             }
         }
         var g=PortInventoryRules.Colors(PortInventoryRules.Theme.Gungnir,0);
+        var winter=PortInventoryRules.Colors(PortInventoryRules.Theme.Santa,0);
+        Check(winter.Center.G>winter.Center.R && winter.Border.R>winter.Border.B,"Santa pine green/gold skin");
         Check(g.Center.R==34 && g.Center.G==37 && g.Center.B==45 && g.Border.R==197 && g.Border.G==153 && g.Border.B==81,"Gungnir original obsidian/antique gold preserved");
         var holy=PortInventoryRules.Colors(PortInventoryRules.Theme.Excalibur,0);
         Check(holy.Center.R>=160&&holy.Center.G>=120&&holy.Center.B<holy.Center.G&&holy.Border.R>holy.Border.G&&holy.Border.G>holy.Border.B,"Excalibur sacred warm-gold background");
